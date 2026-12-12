@@ -1,6 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useTabBarScroll } from '@/components/tab-bar/TabBarCollapse';
 import { ThemedView } from '@/components/ThemedView';
 import { ValmaxFestivalMap } from '@/modules/valmax-map';
 import { ScreenHeader } from '@/ui-components';
@@ -17,13 +18,14 @@ type MapPageProps = {
  */
 export function MapPage({ pushed = false }: MapPageProps) {
   const insets = useSafeAreaInsets();
+  // As a tab, the floating tab bar sits over the map: keep the HUD and bottom sheet above it.
+  const { bottomSpace } = useTabBarScroll();
 
   return (
     <ThemedView style={styles.container}>
       <ScreenHeader title="Map" showBack={pushed} />
-      {/* ScreenHeader already clears the notch, and the tab bar sits below the screen (never over it),
-          so only a pushed screen needs the home-indicator inset. The map fits between its HUD and this inset. */}
-      <ValmaxFestivalMap safeAreaInsets={{ top: 0, bottom: pushed ? insets.bottom : 0 }} />
+      {/* ScreenHeader clears the notch; the floating tab bar overlaps the screen at the bottom. */}
+      <ValmaxFestivalMap safeAreaInsets={{ top: 0, bottom: pushed ? insets.bottom : bottomSpace }} />
     </ThemedView>
   );
 }

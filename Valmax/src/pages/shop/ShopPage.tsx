@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useTabBarScroll } from '@/components/tab-bar/TabBarCollapse';
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
 import { Spacing } from '@/constants/theme';
@@ -21,6 +22,7 @@ import { useShop } from './use-shop';
 export function ShopPage() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { scrollProps, bottomSpace } = useTabBarScroll();
   const { shop, isLoading, error, reload, buy } = useShop();
   const [filter, setFilter] = useState<ShopFilter>(null);
   const [toBuy, setToBuy] = useState<ShopItemApiResponse | null>(null);
@@ -82,7 +84,12 @@ export function ShopPage() {
 
   return (
     <ThemedView style={styles.container}>
-      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + Spacing.four }]}>
+      <ScrollView
+        {...scrollProps}
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: insets.top + Spacing.four, paddingBottom: Spacing.five + bottomSpace },
+        ]}>
         <ShopHeader coins={shop?.coins ?? null} />
         <CategoryChips value={filter} onChange={setFilter} />
         {renderBody()}
@@ -107,7 +114,6 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: Spacing.three,
-    paddingBottom: Spacing.five,
     gap: Spacing.three,
   },
   loader: {

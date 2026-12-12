@@ -1,0 +1,153 @@
+import type { BottomTabBarProps } from 'expo-router/js-tabs';
+import { useEffect } from 'react';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, { Extrapolation, interpolate, type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
+
+import { useColors } from '@/hooks/use-colors';
+import { TABS } from '@/navigation/tabs';
+
+import { TAB_BAR_GAP, TAB_BAR_HEIGHT, useTabBarCollapse } from './TabBarCollapse';
+
+/** Collapsed bar: icons only, each this wide, inside this much padding. */
+const COLLAPSED_HEIGHT = 48;
+const COLLAPSED_ITEM_WIDTH = 44;
+const PADDING = 6;
+const ICON_SIZE = 22;
+
+/**
+ * Floating pill tab bar. Open: icon + label per tab, the active one in a lighter bubble.
+ * Scrolling down a tab screen (see `useTabBarScroll`) shrinks it to a narrow icons-only pill;
+ * scrolling up opens it again. Switching tabs always opens it.
+ */
+export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
+  const colors = useColors();
+  const { width: screenWidth } = useWindowDimensions();
+  const collapse = useTabBarCollapse();
+  const progress = collapse?.progress;
+  const setCollapsed = collapse?.setCollapsed;
+
+  // A new tab starts at its top, so show the full bar.
+  useEffect(() => {
+    setCollapsed?.(false);
+  }, [state.index, setCollapsed]);
+
+  const openWidth = screenWidth - TAB_BAR_GAP * 2;
+  const collapsedWidth = state.routes.length * COLLAPSED_ITEM_WIDTH + PADDING * 2;
+
+  const barStyle = useAnimatedStyle(() => {
+    const p = progress?.get() ?? 0;
+    return {
+      width: interpolate(p, [0, 1], [openWidth, collapsedWidth]),
+      height: interpolate(p, [0, 1], [TAB_BAR_HEIGHT, COLLAPSED_HEIGHT]),
+    };
+  });
+
+  return (
+    <View style={[styles.wrapper, { bottom: insets.bottom + TAB_BAR_GAP }]}>
+      <Animated.View
+        role="tablist"
+        style={[styles.bar, { backgroundColor: colors.surface.top, borderColor: colors.border.default, shadowColor: colors.shadow.dark }, barStyle]}>
+        {state.routes.map((route, index) => {
+          const tab = TABS.find((t) => t.name === route.name);
+          if (!tab) return null;
+          const isFocused = index === state.index;
+          const onPress = () => {
+            const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+            if (!isFocused && !event.defaultPrevented) navigateToTab(route.key);
+          };
+          return (
+            <TabItem
+              key={route.key}
+              title={tab.title}
+              Icon={tab.icon}
+              isFocused={isFocused}
+              progress={progress}
+              accessibilityLabel={descriptors[route.key]?.options.tabBarAccessibilityLabel ?? tab.title}
+              onPress={onPress}
+            />
+          );
+        })}
+      </Animated.View>
+    </View>
+  );
+}
+
+interface TabItemProps {
+  title: string;
+  Icon: (typeof TABS)[number]['icon'];
+  isFocused: boolean;
+  progress: SharedValue<number> | undefined;
+  accessibilityLabel: string;
+  onPress: () => void;
+}
+
+function TabItem({ title, Icon, isFocused, progress, accessibilityLabel, onPress }: TabItemProps) {
+  const colors = useColors();
+  const color = isFocused ? colors.text.primary : colors.text.tertiary;
+
+  const labelStyle = useAnimatedStyle(() => {
+    const p = progress?.get() ?? 0;
+    return {
+      opacity: interpolate(p, [0, 0.5], [1, 0], Extrapolation.CLAMP),
+      height: interpolate(p, [0, 1], [14, 0]),
+      marginTop: interpolate(p, [0, 1], [2, 0]),
+    };
+  });
+
+  return (
+    <Pressable
+      role="tab"
+      aria-selected={isFocused}
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+      style={styles.item}>
+      <View style={[styles.bubble, isFocused && { backgroundColor: colors.surface.selected }]}>
+        <Icon color={color} size={ICON_SIZE} strokeWidth={isFocused ? 2.4 : 2} />
+        <Animated.Text
+          numberOfLines={1}
+          style={[styles.label, { color }, isFocused && styles.labelFocused, labelStyle]}>
+          {title}
+        </Animated.Text>
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrapper: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    // Touches outside the pill reach the screen behind it.
+    pointerEvents: 'box-none',
+  },
+  bar: {
+    flexDirection: 'row',
+    padding: PADDING,
+    borderRadius: TAB_BAR_HEIGHT / 2,
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
+    shadowOpacity: 0.35,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 10,
+  },
+  item: {
+    flex: 1,
+  },
+  bubble: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: TAB_BAR_HEIGHT / 2,
+  },
+  label: {
+    fontSize: 11,
+    fontWeight: '600',
+    overflow: 'hidden',
+  },
+  labelFocused: {
+    fontWeight: '800',
+  },
+});
