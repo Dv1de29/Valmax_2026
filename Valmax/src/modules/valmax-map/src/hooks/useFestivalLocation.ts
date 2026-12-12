@@ -1,7 +1,7 @@
 import * as Location from 'expo-location';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Easing, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
-import { GPS, GPS_ANCHOR, GPS_ONSITE } from '../config';
+import { GPS, GPS_ANCHOR, GPS_ONSITE, type GpsProfile } from '../config';
 import type { MapModel } from '../data/pins';
 import type { Point } from '../logic/geometry';
 import type { GpsStatus, LocationSource, PlayerFix, VerificationProofDto } from '../types';
@@ -18,6 +18,20 @@ export interface UseFestivalLocationOptions {
   onFix: (fix: PlayerFix) => void;
 }
 
+/** Live GPS health, read on demand (never pushed into React state, so GPS ticks don't re-render the map). */
+export interface GpsDiagnostics {
+  /** When the last accepted fix arrived (ms since epoch), or null. */
+  lastFixAt: number | null;
+  /** Its reported accuracy (m). */
+  accuracyM: number | null;
+  /** How old the fix already was when it reached the app (OS / hardware delay), ms. */
+  osDelayMs: number | null;
+  /** Readings dropped by the accuracy filter since the current profile started. */
+  dropped: number;
+  /** Profile in use: anchor (indoor) or on-site (strict). */
+  profile: 'anchor' | 'onsite';
+}
+
 export interface FestivalLocation {
   /** Player position in source-image px, animated on the UI thread (drives the dot). */
   x: SharedValue<number>;
@@ -25,8 +39,9 @@ export interface FestivalLocation {
   source: LocationSource;
   /** Status of the (anchored, when anchored) GPS position. */
   gpsStatus: GpsStatus;
-  /** Latest smoothed on-site GPS position in source-image px (null while off-site / without GPS). */
-  gpsPosition: Point | null;
+  /** Latest on-site GPS position in source-image px (null while off-site / without GPS), for event handlers. */
+  getGpsPosition: () => Point | null;
+  getDiagnostics: () => GpsDiagnostics;
   anchored: boolean;
   /**
    * on: (re-)anchor the current real GPS fix to the North Entrance (call again to re-anchor where you stand);
@@ -49,26 +64,34 @@ const DEMO_PROOF: VerificationProofDto = { method: 'DEMO' };
 
 type Reading = { lat: number; lng: number; accuracy?: number };
 
+function locationAccuracy(p: GpsProfile): Location.LocationAccuracy {
+  return p.accuracy === 'high' ? Location.Accuracy.High : Location.Accuracy.BestForNavigation;
+}
+
 /**
  * The player's position on the festival map: live GPS (expo-location, filtered and smoothed) when on site,
  * GPS anchored to the North Entrance with scaled steps ("Anchor GPS here", hackathon demo), or simulated walking
  * (Walk Mode, off-site, no permission, desktop web).
+ *
+ * A GPS tick only writes refs and the dot's shared values (plus the trail / unlocks through `onFix`); the only
+ * React state is the on-site / off-site status, which rarely changes.
  */
 export function useFestivalLocation({ model, start, walkMode, onFix }: UseFestivalLocationOptions): FestivalLocation {
   const x = useSharedValue(start.x);
   const y = useSharedValue(start.y);
   const pos = useRef<Point>(start);
   const [gpsStatus, setGpsStatus] = useState<GpsStatus>('locating');
-  const [gpsPosition, setGpsPosition] = useState<Point | null>(null);
   const [anchored, setAnchoredState] = useState(false);
   const [anchorScale, setAnchorScaleState] = useState<number>(GPS.defaultAnchorScale);
   const source: LocationSource = walkMode || gpsStatus !== 'onsite' ? 'demo' : anchored ? 'anchor' : 'gps';
 
-  /** Smoothed real GPS reading, the anchor's real origin, and whether GPS currently moves the dot. */
+  /** Latest real reading (smoothed on site), the anchor's real origin, and whether GPS currently moves the dot. */
   const smoothed = useRef<Reading | null>(null);
   const anchor = useRef<LatLng | null>(null);
   const scaleRef = useRef<number>(GPS.defaultAnchorScale);
   const gpsDriving = useRef(false);
+  const gpsPosition = useRef<Point | null>(null);
+  const diagnostics = useRef<GpsDiagnostics>({ lastFixAt: null, accuracyM: null, osDelayMs: null, dropped: 0, profile: 'onsite' });
   const onFixRef = useRef(onFix);
   const walkModeRef = useRef(walkMode);
   const sourceRef = useRef(source);
@@ -91,7 +114,7 @@ export function useFestivalLocation({ model, start, walkMode, onFix }: UseFestiv
     },
   });
 
-  /** Place the player from a smoothed real reading (anchored if anchoring is on). */
+  /** Place the player from a real reading (anchored if anchoring is on). */
   const applyGps = useCallback(
     (reading: Reading) => {
       const a = anchor.current;
@@ -102,8 +125,8 @@ export function useFestivalLocation({ model, start, walkMode, onFix }: UseFestiv
       const far = distanceMeters(eff.lat, eff.lng, FESTIVAL_CENTER.lat, FESTIVAL_CENTER.lng) > GPS.farOffsiteM;
       const p = far ? null : gpsToPx(eff.lat, eff.lng);
       const onsite = p !== null && metersOutsideFestival(p) <= GPS.onsiteMarginM;
-      setGpsStatus(onsite ? 'onsite' : 'offsite');
-      setGpsPosition(onsite ? p : null);
+      setGpsStatus(onsite ? 'onsite' : 'offsite'); // same value → React bails out, no render
+      gpsPosition.current = onsite ? p : null;
       if (!onsite || !p || walkModeRef.current) {
         gpsDriving.current = false;
         return;
@@ -111,8 +134,8 @@ export function useFestivalLocation({ model, start, walkMode, onFix }: UseFestiv
       const jump = !gpsDriving.current;
       gpsDriving.current = true;
       stopWalking();
-      // glide over one sampling interval so the dot moves continuously between readings
-      const glide = { duration: (a ? GPS_ANCHOR : GPS_ONSITE).timeIntervalMs * 0.9, easing: Easing.linear };
+      // the dot starts gliding on the UI thread the moment the fix arrives
+      const glide = { duration: (a ? GPS_ANCHOR : GPS_ONSITE).glideMs, easing: Easing.out(Easing.quad) };
       x.value = jump ? p.x : withTiming(p.x, glide);
       y.value = jump ? p.y : withTiming(p.y, glide);
       pos.current = p;
@@ -124,15 +147,22 @@ export function useFestivalLocation({ model, start, walkMode, onFix }: UseFestiv
     [stopWalking, x, y],
   );
 
-  /** Anti-jitter: drop imprecise readings, then exponential moving average. */
+  /** Anti-jitter: drop imprecise readings, then (on site only) an exponential moving average. */
   const onReading = useCallback(
-    ({ coords }: Location.LocationObject) => {
-      // anchor mode filters loosely (indoor demo); real festival GPS stays strict
+    ({ coords, timestamp }: Location.LocationObject) => {
       const { maxAccuracyM, smoothing } = anchor.current ? GPS_ANCHOR : GPS_ONSITE;
       const accuracy = coords.accuracy ?? undefined;
-      if (accuracy !== undefined && accuracy > maxAccuracyM) return;
+      const diag = diagnostics.current;
+      if (accuracy !== undefined && accuracy > maxAccuracyM) {
+        diag.dropped += 1;
+        return;
+      }
+      const now = Date.now();
+      diag.lastFixAt = now;
+      diag.accuracyM = accuracy ?? null;
+      diag.osDelayMs = Math.max(0, now - timestamp);
       const prev = smoothed.current;
-      const restart = !prev || distanceMeters(prev.lat, prev.lng, coords.latitude, coords.longitude) > GPS.resmoothBeyondM;
+      const restart = smoothing >= 1 || !prev || distanceMeters(prev.lat, prev.lng, coords.latitude, coords.longitude) > GPS.resmoothBeyondM;
       const next: Reading = restart
         ? { lat: coords.latitude, lng: coords.longitude, accuracy }
         : {
@@ -146,9 +176,10 @@ export function useFestivalLocation({ model, start, walkMode, onFix }: UseFestiv
     [applyGps],
   );
 
-  // (re)subscribe with the active profile's sampling: anchoring switches between strict and indoor settings
+  // (re)subscribe with the active profile: anchoring switches between strict and indoor settings
   useEffect(() => {
-    const { timeIntervalMs, distanceIntervalM } = anchored ? GPS_ANCHOR : GPS_ONSITE;
+    const profile = anchored ? GPS_ANCHOR : GPS_ONSITE;
+    diagnostics.current = { ...diagnostics.current, dropped: 0, profile: anchored ? 'anchor' : 'onsite' };
     let cancelled = false;
     let sub: Location.LocationSubscription | null = null;
     (async () => {
@@ -160,7 +191,7 @@ export function useFestivalLocation({ model, start, walkMode, onFix }: UseFestiv
           return;
         }
         const s = await Location.watchPositionAsync(
-          { accuracy: Location.Accuracy.BestForNavigation, timeInterval: timeIntervalMs, distanceInterval: distanceIntervalM },
+          { accuracy: locationAccuracy(profile), timeInterval: profile.timeIntervalMs, distanceInterval: profile.distanceIntervalM },
           onReading,
           () => {
             if (!cancelled) setGpsStatus('unavailable');
@@ -184,7 +215,7 @@ export function useFestivalLocation({ model, start, walkMode, onFix }: UseFestiv
     if (!walkMode && smoothed.current) applyGps(smoothed.current);
   }, [walkMode, applyGps]);
 
-  /** Latest smoothed reading, or a fresh one-off fix when none passed the filter yet. */
+  /** Latest reading, or a fresh one-off fix when none passed the filter yet. */
   const currentReading = useCallback(async (): Promise<Reading | null> => {
     if (smoothed.current) return smoothed.current;
     try {
@@ -243,6 +274,22 @@ export function useFestivalLocation({ model, start, walkMode, onFix }: UseFestiv
   );
 
   const getPosition = useCallback(() => pos.current, []);
+  const getGpsPosition = useCallback(() => gpsPosition.current, []);
+  const getDiagnostics = useCallback(() => diagnostics.current, []);
 
-  return { x, y, source, gpsStatus, gpsPosition, anchored, setAnchored, anchorScale, setAnchorScale, getPosition, walkTo, teleport };
+  return {
+    x,
+    y,
+    source,
+    gpsStatus,
+    getGpsPosition,
+    getDiagnostics,
+    anchored,
+    setAnchored,
+    anchorScale,
+    setAnchorScale,
+    getPosition,
+    walkTo,
+    teleport,
+  };
 }

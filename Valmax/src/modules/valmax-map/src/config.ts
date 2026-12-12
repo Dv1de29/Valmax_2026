@@ -16,14 +16,27 @@ export const ZOOM = {
 } as const;
 
 /**
- * Unlock radii as a fraction of the map's SHORT side (1500 px on the 2400×1500 render):
- * DISTRICT 0.20 = 300 px, LOCAL 0.09 = 135 px, GATE 0.18 = 270 px.
+ * Fog reveal radii as a fraction of the map's SHORT side (1500 px on the 2400×1500 render):
+ * DISTRICT 0.20 = 300 px (a landmark's district), GATE 0.18 = 270 px, LOCAL 0.035 = 52 px (a stall plus its front,
+ * the most a minor spot gets: see SPOT_FIT and data/spotFootprints.ts).
  */
 export const UNLOCK_RADIUS: Record<RadiusType, number> = {
   GATE: 0.18,
   DISTRICT: 0.2,
-  LOCAL: 0.09,
+  LOCAL: 0.035,
 };
+
+/** Minor spots shrink next to their neighbours, so revealing or unlocking one doesn't uncover the stalls beside it. */
+export const SPOT_FIT = {
+  /** Reveal radius ≤ this share of the distance to the nearest other venue… */
+  neighborShare: 0.55,
+  /** …but never below this (px): the building itself is always fully revealed. */
+  minRevealPx: 26,
+  /** Auto-unlock proximity ≤ this share of the nearest-venue distance (m)… */
+  proximityShare: 0.45,
+  /** …but never below this (m). */
+  minProximityM: 6,
+} as const;
 
 /** Share of the radius that counts as fully discovered (the gradient edge beyond it is soft fog). */
 export const DISCOVERY_CORE = 0.8;
@@ -58,24 +71,46 @@ export const EXPLORE = {
 export const UNLOCK_PROXIMITY_M: Record<RadiusType, number> = {
   GATE: 30,
   DISTRICT: 30,
-  LOCAL: 18,
+  // the most a minor spot gets: clamped by its neighbour spacing (SPOT_FIT)
+  LOCAL: 12,
 };
 
-/** How a GPS stream is sampled and filtered (expo-location watchPositionAsync + anti-jitter). */
+/** How a GPS stream is sampled, filtered and shown (expo-location watchPositionAsync + anti-jitter). */
 export interface GpsProfile {
+  /** navigation = BestForNavigation (GNSS-first, can stall indoors on Android); high = High (fused, responsive). */
+  accuracy: 'navigation' | 'high';
   timeIntervalMs: number;
   distanceIntervalM: number;
-  /** Readings less precise than this are ignored. */
+  /** Readings less precise than this are dropped. */
   maxAccuracyM: number;
-  /** EMA weight of the newest reading (0–1): lower = smoother, laggier. */
+  /** EMA weight of the newest reading (0–1): 1 = use each fix as is, lower = smoother but laggier. */
   smoothing: number;
+  /** The player dot glides to each accepted fix in this long (UI thread), starting the moment it arrives. */
+  glideMs: number;
 }
 
 /** Real festival GPS: strict, high-accuracy readings only. */
-export const GPS_ONSITE: GpsProfile = { timeIntervalMs: 2000, distanceIntervalM: 3, maxAccuracyM: 25, smoothing: 0.4 };
+export const GPS_ONSITE: GpsProfile = {
+  accuracy: 'navigation',
+  timeIntervalMs: 2000,
+  distanceIntervalM: 3,
+  maxAccuracyM: 25,
+  smoothing: 0.4,
+  glideMs: 400,
+};
 
-/** "Anchor GPS here" (indoor demo): looser filter, faster sampling and lighter smoothing, so short walks register. */
-export const GPS_ANCHOR: GpsProfile = { timeIntervalMs: 1000, distanceIntervalM: 1, maxAccuracyM: 85, smoothing: 0.7 };
+/**
+ * "Anchor GPS here" (indoor demo): fused High accuracy every 0.5 s with no distance filter, only obvious spikes
+ * (> 150 m) dropped, and no smoothing, so every indoor step shows up at once.
+ */
+export const GPS_ANCHOR: GpsProfile = {
+  accuracy: 'high',
+  timeIntervalMs: 500,
+  distanceIntervalM: 0,
+  maxAccuracyM: 150,
+  smoothing: 1,
+  glideMs: 350,
+};
 
 /** Live GPS tracking. Calibration lives in utils/gpsCalibration.ts. */
 export const GPS = {

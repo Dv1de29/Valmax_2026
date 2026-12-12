@@ -4,6 +4,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withDecay, withTiming, type SharedValue } from 'react-native-reanimated';
 import { ZOOM } from '../config';
 import { FONT, VX } from '../theme';
+import type { CanvasFrame, MapCamera } from './mapCamera';
 
 export interface CanvasSize {
   width: number;
@@ -38,8 +39,6 @@ export interface MapViewportProps {
   aspectRatio: number;
   /** Zoom shared value (1 = fitted), owned by the parent. */
   scale: SharedValue<number>;
-  /** 1 / zoom, updated only when a zoom settles (never during a pinch): markers counter-scale with it. */
-  counterScale: SharedValue<number>;
   fit?: MapFit;
   /**
    * Floating UI over the viewport: HUD at the top, tab bar / system bar at the bottom. Cover fills the whole
@@ -60,24 +59,18 @@ export interface MapViewportProps {
   showControls?: boolean;
   controlsStyle?: StyleProp<ViewStyle>;
   style?: StyleProp<ViewStyle>;
+  /** Static map content (base map, fog, pins). On Android it is cached as one GPU texture while a gesture runs. */
   renderCanvas: (size: CanvasSize) => React.ReactNode;
+  /** Live, animated canvas content (ripples), drawn above the static layer and never cached. */
+  renderLive?: (size: CanvasSize) => React.ReactNode;
+  /**
+   * Screen-space overlay (pins, labels, packages, the player): drawn at native scale above the canvas, so text and
+   * icons stay sharp at any zoom; position each item on the UI thread from `camera` (see mapCamera.ts).
+   */
+  renderOverlay?: (camera: MapCamera, size: CanvasSize) => React.ReactNode;
 }
 
-/**
- * Canvas size, its centre on screen at zero translation, and the unobstructed area (screen px) that the map's
- * edges may be dragged to. The canvas transform is translate, then scale around its own centre, so at scale s and
- * translation t its left edge sits at cx + tx - s·cw/2 (and so on).
- */
-interface Dims {
-  cw: number;
-  ch: number;
-  cx: number;
-  cy: number;
-  left: number;
-  right: number;
-  top: number;
-  bottom: number;
-}
+type Dims = CanvasFrame;
 
 interface Bounds {
   minX: number;
@@ -127,7 +120,6 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
   {
     aspectRatio,
     scale,
-    counterScale,
     fit = 'auto',
     insets,
     minZoom = ZOOM.min,
@@ -140,6 +132,8 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
     controlsStyle,
     style,
     renderCanvas,
+    renderLive,
+    renderOverlay,
   },
   ref,
 ) {
@@ -162,14 +156,23 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
   const dims = useSharedValue<Dims>({ cw: 0, ch: 0, cx: 0, cy: 0, left: 0, right: 0, top: 0, bottom: 0 });
   const tx = useSharedValue(0);
   const ty = useSharedValue(0);
+  // pinch baseline: scale / gesture scale / translation / focal point when it (re)started, and the finger count
   const s0 = useSharedValue(1);
+  const e0 = useSharedValue(1);
   const tx0 = useSharedValue(0);
   const ty0 = useSharedValue(0);
   const fx0 = useSharedValue(0);
   const fy0 = useSharedValue(0);
+  const pointers = useSharedValue(0);
+  // pan baseline, separate from the pinch's
+  const px0 = useSharedValue(0);
+  const py0 = useSharedValue(0);
   /** While two fingers pinch, the pinch owns the translation; the pan re-bases once it ends. */
   const pinching = useSharedValue(false);
   const rebasePan = useSharedValue(false);
+  const panActive = useSharedValue(false);
+  /** Android: cache the static canvas as a GPU texture while a gesture runs (off at rest, so zoom stays crisp). */
+  const [gpuLayer, setGpuLayer] = useState(false);
   const wheelTarget = useRef<{ s: number; tx: number; ty: number; at: number } | null>(null);
   const placed = useRef(false);
 
@@ -217,17 +220,16 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
     setView((v) => (v.w === width && v.h === height ? v : { w: width, h: height }));
   }, []);
 
-  /** Animate scale + translation (clamped), settle the marker counter-scale and report the final zoom. */
+  /** Animate scale + translation (clamped) and report the final zoom. */
   const settleAt = useCallback(
     (s: number, ntx: number, nty: number, timing: typeof TIMING) => {
       const b = boundsW(s, dims.value);
       scale.value = withTiming(s, timing);
-      counterScale.value = withTiming(1 / s, timing);
       tx.value = withTiming(clampW(ntx, b.minX, b.maxX), timing);
       ty.value = withTiming(clampW(nty, b.minY, b.maxY), timing);
       onZoomEnd?.(s);
     },
-    [counterScale, dims, onZoomEnd, scale, tx, ty],
+    [dims, onZoomEnd, scale, tx, ty],
   );
 
   const animateTo = useCallback(
@@ -318,23 +320,36 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
   // Every pan / pinch callback is an explicit worklet: it runs on the UI thread and only writes shared values, so a
   // gesture never touches React. The marker counter-scale and the zoom report happen once, when the zoom settles.
   const gesture = useMemo(() => {
+    /** (Re)start the pinch from the current transform, so a finger joining or leaving never jumps the map. */
+    const basePinch = (focalX: number, focalY: number, gestureScale: number, fingers: number) => {
+      'worklet';
+      s0.value = scale.value;
+      e0.value = gestureScale;
+      tx0.value = tx.value;
+      ty0.value = ty.value;
+      fx0.value = focalX - dims.value.cx;
+      fy0.value = focalY - dims.value.cy;
+      pointers.value = fingers;
+    };
+
     const pinch = Gesture.Pinch()
       .onStart((e) => {
         'worklet';
         pinching.value = true;
-        s0.value = scale.value;
-        tx0.value = tx.value;
-        ty0.value = ty.value;
-        fx0.value = e.focalX - dims.value.cx;
-        fy0.value = e.focalY - dims.value.cy;
+        // Android reports the scale already reached when the pinch activates, not 1: start from it
+        basePinch(e.focalX, e.focalY, e.scale, e.numberOfPointers);
+        runOnJS(setGpuLayer)(true);
       })
       .onUpdate((e) => {
         'worklet';
-        const s = clampW(s0.value * e.scale, minZoom * 0.85, maxZoom * 1.2);
+        // the frame where a finger lifts has a focal point that jumps to the remaining finger: skip it
+        if (e.numberOfPointers < 2) return;
+        if (e.numberOfPointers !== pointers.value) basePinch(e.focalX, e.focalY, e.scale, e.numberOfPointers);
+        const s = clampW(s0.value * (e.scale / e0.value), minZoom * 0.85, maxZoom * 1.2);
         const k = s / s0.value;
         const fx = e.focalX - dims.value.cx;
         const fy = e.focalY - dims.value.cy;
-        // the canvas point that was under the fingers at the start stays under them (zoom + two-finger drag)
+        // the canvas point that was under the fingers' midpoint stays under it (zoom + two-finger drag together)
         tx.value = fx - k * (fx0.value - tx0.value);
         ty.value = fy - k * (fy0.value - ty0.value);
         scale.value = s;
@@ -345,7 +360,6 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
         const k = target / scale.value;
         const b = boundsW(target, dims.value);
         scale.value = withTiming(target, TIMING);
-        counterScale.value = withTiming(1 / target, TIMING);
         tx.value = withTiming(clampW(tx.value * k, b.minX, b.maxX), TIMING);
         ty.value = withTiming(clampW(ty.value * k, b.minY, b.maxY), TIMING);
         if (onZoomEnd) runOnJS(onZoomEnd)(target);
@@ -354,29 +368,33 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
         'worklet';
         pinching.value = false;
         rebasePan.value = true;
+        if (!panActive.value) runOnJS(setGpuLayer)(false);
       });
 
     const pan = Gesture.Pan()
+      .minPointers(1)
       .maxPointers(1)
       .minDistance(4)
       .onStart(() => {
         'worklet';
-        tx0.value = tx.value;
-        ty0.value = ty.value;
+        panActive.value = true;
+        px0.value = tx.value;
+        py0.value = ty.value;
         rebasePan.value = false;
+        runOnJS(setGpuLayer)(true);
       })
       .onUpdate((e) => {
         'worklet';
         if (pinching.value) return;
         if (rebasePan.value) {
           // a pinch moved the map meanwhile: continue from where it left it, without a jump
-          tx0.value = tx.value - e.translationX;
-          ty0.value = ty.value - e.translationY;
+          px0.value = tx.value - e.translationX;
+          py0.value = ty.value - e.translationY;
           rebasePan.value = false;
         }
         const b = boundsW(scale.value, dims.value);
-        tx.value = clampW(tx0.value + e.translationX, b.minX, b.maxX);
-        ty.value = clampW(ty0.value + e.translationY, b.minY, b.maxY);
+        tx.value = clampW(px0.value + e.translationX, b.minX, b.maxX);
+        ty.value = clampW(py0.value + e.translationY, b.minY, b.maxY);
       })
       .onEnd((e) => {
         'worklet';
@@ -384,6 +402,12 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
         const b = boundsW(scale.value, dims.value);
         tx.value = withDecay({ velocity: e.velocityX, clamp: [b.minX, b.maxX] });
         ty.value = withDecay({ velocity: e.velocityY, clamp: [b.minY, b.maxY] });
+      })
+      .onFinalize(() => {
+        'worklet';
+        if (!panActive.value) return;
+        panActive.value = false;
+        if (!pinching.value) runOnJS(setGpuLayer)(false);
       });
 
     // Walk Mode: tap or hold to walk there (whichever of pan / hold / tap activates first wins)
@@ -401,7 +425,9 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
       .onStart((e) => handlePress(e.x, e.y));
 
     return Gesture.Simultaneous(pinch, Gesture.Race(pan, hold, tap));
-  }, [counterScale, dims, fx0, fy0, handlePress, maxZoom, minZoom, onZoomEnd, pinching, pressEnabled, rebasePan, s0, scale, tx, tx0, ty, ty0]);
+  }, [dims, e0, fx0, fy0, handlePress, maxZoom, minZoom, onZoomEnd, panActive, pinching, pointers, pressEnabled, px0, py0, rebasePan, s0, scale, tx, tx0, ty, ty0]);
+
+  const camera = useMemo<MapCamera>(() => ({ tx, ty, scale, frame: dims }), [dims, scale, tx, ty]);
 
   const canvasStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: tx.value }, { translateY: ty.value }, { scale: scale.value }],
@@ -412,10 +438,19 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
       <GestureDetector gesture={gesture}>
         <View style={StyleSheet.absoluteFill} collapsable={false}>
           {canvas.width > 0 ? (
-            // the ONE canvas box: base map, fog, ripples, pins, drops and the player all live in here
+            // the ONE canvas box: base map, fog and ripples share it; only it is panned and zoomed
             <Animated.View style={[styles.canvas, { left, top, width: canvas.width, height: canvas.height }, canvasStyle]}>
-              {renderCanvas(canvas)}
+              <View style={StyleSheet.absoluteFill} pointerEvents="box-none" collapsable={false} renderToHardwareTextureAndroid={gpuLayer}>
+                {renderCanvas(canvas)}
+              </View>
+              {renderLive?.(canvas)}
             </Animated.View>
+          ) : null}
+          {/* screen-space overlay: inside the gesture area (dragging from a pin still pans), never scaled */}
+          {canvas.width > 0 && renderOverlay ? (
+            <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+              {renderOverlay(camera, canvas)}
+            </View>
           ) : null}
         </View>
       </GestureDetector>

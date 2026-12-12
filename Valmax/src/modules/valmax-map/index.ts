@@ -13,6 +13,7 @@ export {
   type MapFit,
   type CanvasSize,
 } from './src/components/MapViewport';
+export { screenX, screenY, type MapCamera, type CanvasFrame } from './src/components/mapCamera';
 export { FogOfWarLayer, type FogOfWarLayerProps } from './src/components/FogOfWarLayer';
 export { PinOverlay, isPinVisible, type PinOverlayProps } from './src/components/PinOverlay';
 export { SecretDropsLayer, type SecretDropsLayerProps } from './src/components/SecretDropsLayer';

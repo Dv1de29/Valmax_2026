@@ -1,6 +1,8 @@
 import React, { memo, useEffect } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import type { GpsDiagnostics } from '../hooks/useFestivalLocation';
+import { useTick } from '../hooks/useTick';
 import { FONT, VX, formatXp } from '../theme';
 import type { GpsStatus } from '../types';
 import { NeonButton } from './NeonButton';
@@ -23,6 +25,8 @@ export interface DemoDrawerProps {
   onAnchorScale: (scale: number) => void;
   /** Re-anchor at the current real position without toggling off / on. */
   onReanchor: () => void;
+  /** Live GPS health for the diagnostics line (read on demand). */
+  getGpsDiagnostics: () => GpsDiagnostics;
   /** Auto-walk is only possible while the player is simulated (not driven by GPS). */
   canAutoWalk: boolean;
   onSpawnBottleneck: () => void;
@@ -134,6 +138,7 @@ export const DemoDrawer = memo(function DemoDrawer(props: DemoDrawerProps) {
             <Text style={[styles.chipText, { color: VX.success }]}>RE-ANCHOR HERE</Text>
           </Pressable>
         </View>
+        <GpsDiagnosticsLine get={props.getGpsDiagnostics} active={props.visible} />
         <NeonButton label="AUTO-WALK TO NEXT ZONE" variant="secondary" onPress={props.onWalkToNextZone} disabled={!props.canAutoWalk} />
         <NeonButton label="UNLOCK 100% MAP" variant="success" onPress={props.onUnlockAll} disabled={props.stats.discoveredPercent >= 100} />
         <NeonButton label="RESET FOG" variant="danger" onPress={props.onResetFog} loading={busy === 'reset'} disabled={!!busy && busy !== 'reset'} />
@@ -151,6 +156,26 @@ const GPS_LABEL: Record<GpsStatus, string> = {
   offsite: 'OFF-SITE · DEMO WALKING',
   onsite: 'ON THE MAP · LIVE LOCATION',
 };
+
+/**
+ * One line telling app delay from hardware delay: "ago" = since the last accepted fix, "os" = how old that fix
+ * already was when it reached the app, "dropped" = readings rejected by the accuracy filter.
+ */
+function GpsDiagnosticsLine({ get, active }: { get: () => GpsDiagnostics; active: boolean }) {
+  useTick(500, active);
+  const d = get();
+  const mode = d.profile === 'anchor' ? 'ANCHOR' : 'STRICT';
+  const text =
+    d.lastFixAt === null
+      ? `GPS ${mode}: no fix yet · dropped ${d.dropped}`
+      : `GPS ${mode}: ${((Date.now() - d.lastFixAt) / 1000).toFixed(1)}s ago · ±${d.accuracyM === null ? '?' : Math.round(d.accuracyM)}m` +
+        `${d.osDelayMs === null ? '' : ` · os ${(d.osDelayMs / 1000).toFixed(1)}s`} · dropped ${d.dropped}`;
+  return (
+    <Text style={styles.diag} numberOfLines={1}>
+      {text}
+    </Text>
+  );
+}
 
 function Stat({ label, value, color }: { label: string; value: string; color: string }) {
   return (
@@ -191,6 +216,7 @@ const styles = StyleSheet.create({
   hint: { color: VX.textDim, fontSize: 11, lineHeight: 15, fontFamily: FONT.body },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  diag: { color: VX.cyan, fontSize: 10, fontFamily: FONT.mono },
   chip: { height: 30, paddingHorizontal: 11, borderRadius: 15, borderWidth: 1, borderColor: VX.lineStrong, justifyContent: 'center' },
   chipActive: { backgroundColor: VX.success, borderColor: VX.success },
   chipDisabled: { opacity: 0.4 },

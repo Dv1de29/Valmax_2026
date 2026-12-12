@@ -1,5 +1,5 @@
 import React, { memo, useEffect, useId, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { FONT, VX, formatXp } from '../theme';
@@ -35,6 +35,8 @@ export interface ValmaxHudProps {
 export const HUD_BAR_HEIGHT = 40;
 export const HUD_MARGIN = 6;
 export const HUD_SUBROW_HEIGHT = 24;
+/** Below this width (phones) the bar shows just the percentage, without the word DISCOVERED. */
+const WIDE_HUD_MIN_WIDTH = 480;
 
 /** Screen space the HUD can cover (bar + row under it): the map can always be dragged out from under it. */
 export function hudClearance(topInset: number): number {
@@ -49,6 +51,7 @@ const LINE_H = 3;
 export const ValmaxHud = memo(function ValmaxHud(props: ValmaxHudProps) {
   const { topInset, discoveredPercent, totalXp, variant, filters, filter, walkMode, locationSource } = props;
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const wide = useWindowDimensions().width >= WIDE_HUD_MIN_WIDTH;
   // real GPS (on site or anchored) moves the player unless Walk Mode overrides it
   const gpsDriven = !walkMode && locationSource !== 'demo';
 
@@ -59,13 +62,17 @@ export const ValmaxHud = memo(function ValmaxHud(props: ValmaxHudProps) {
           <Text style={[styles.logoText, { color: VX.magenta }]}>VAL</Text>
           <Text style={[styles.logoText, { color: VX.cyan }]}>MAX</Text>
         </View>
-        {/* the value never shrinks; only the label gives way on narrow phones */}
-        <Text style={styles.percentValue} numberOfLines={1}>
+        {/* the value never shrinks; phones show just the value (4-digit XP leaves no room for the word) */}
+        <Text style={styles.percentValue} numberOfLines={1} accessibilityLabel={`${formatPercent(discoveredPercent)} discovered`}>
           {formatPercent(discoveredPercent)}
         </Text>
-        <Text style={styles.percentLabel} numberOfLines={1}>
-          DISCOVERED
-        </Text>
+        {wide ? (
+          <Text style={styles.percentLabel} numberOfLines={1}>
+            DISCOVERED
+          </Text>
+        ) : (
+          <View style={styles.flex} />
+        )}
         <Text style={styles.xp} numberOfLines={1}>
           ★ {formatXp(totalXp)}
         </Text>
@@ -236,6 +243,7 @@ const styles = StyleSheet.create({
   },
   logoText: { fontSize: 11, fontWeight: '900', fontStyle: 'italic', letterSpacing: 0.5, fontFamily: FONT.display },
   percentValue: { flexShrink: 0, color: VX.white, fontSize: 13, fontWeight: '900', fontStyle: 'italic', fontFamily: FONT.display },
+  flex: { flex: 1 },
   percentLabel: { flex: 1, minWidth: 0, color: VX.textDim, fontSize: 9.5, fontWeight: '900', fontStyle: 'italic', letterSpacing: 0.8, fontFamily: FONT.display },
   xp: { color: VX.amber, fontSize: 11, fontWeight: '900', fontStyle: 'italic', fontFamily: FONT.display, flexShrink: 0 },
   btn: {

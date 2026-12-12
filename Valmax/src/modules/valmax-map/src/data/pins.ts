@@ -1,10 +1,12 @@
 import pinsJson from '../../assets/nibiru_pins.json';
 import { DROP_REWARDS, UNLOCK_PROXIMITY_M, UNLOCK_RADIUS, UNLOCK_XP } from '../config';
 import { buildDiscoveryDomain, type DiscoveryDomain } from '../logic/discovery';
+import { fitSpotFootprints } from '../logic/spotFootprints';
 import { CATEGORY_ORDER } from '../theme';
 import type { MapPin, NibiruPinRaw, NibiruPinsFile, PinTier, RadiusType, RevealCircle } from '../types';
 import { DROP_SPOTS, type DropSpot } from './dropSpots';
 import { FESTIVAL_GROUNDS, type Polygon } from './grounds';
+import { SPOT_FOOTPRINT_PX } from './spotFootprints';
 
 /** The bundled nibiru_pins.json (2400×1500, same camera as the map renders). */
 export const NIBIRU_PINS_FILE: NibiruPinsFile = pinsJson as unknown as NibiruPinsFile;
@@ -82,9 +84,10 @@ export function buildMapModel(file: NibiruPinsFile = NIBIRU_PINS_FILE, grounds: 
   const width = file.width;
   const height = file.height;
   const shortSide = Math.min(width, height);
-  const pins = file.pins
-    .filter((p) => Number.isFinite(p.xPercent) && Number.isFinite(p.yPercent))
-    .map((p) => normalizePin(p, width, height));
+  const pins = fitSpotFootprints(
+    file.pins.filter((p) => Number.isFinite(p.xPercent) && Number.isFinite(p.yPercent)).map((p) => normalizePin(p, width, height)),
+    SPOT_FOOTPRINT_PX,
+  );
   const pinById: Record<string, MapPin> = {};
   for (const p of pins) pinById[p.id] = p;
 

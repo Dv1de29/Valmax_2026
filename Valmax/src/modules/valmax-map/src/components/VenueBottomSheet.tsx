@@ -2,6 +2,7 @@ import React, { memo, useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { Easing, interpolate, runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { useTick } from '../hooks/useTick';
 import { FONT, VX, categoryColor, formatXp, pinGlyph, radiusLabel } from '../theme';
 import type { FestivalTaskDto, LocationSource, MapPin, SecretDropDto, TaskType } from '../types';
 import { NeonButton } from './NeonButton';
@@ -17,11 +18,11 @@ export interface VenueBottomSheetProps {
   busyKey: string | null;
   /** demo: offer "Walk here"; gps / anchor: show how far away the spot is. */
   locationSource: LocationSource;
-  /** Real-world metres from the player to the open pin / package (GPS only). */
-  distanceMeters: number | null;
+  /** Real-world metres from the player to the open pin / package (GPS only), read live by the sheet. */
+  getDistanceMeters: () => number | null;
   onClose: () => void;
   /** Demo: walk the player to the open pin / package. */
-  onWalkHere: (xPercent: number, yPercent: number) => void;
+  onWalkHere: () => void;
   onClaimTask: (taskId: string) => void;
   onCompleteTask: (taskId: string) => void;
 }
@@ -178,7 +179,7 @@ function PinContent(props: VenueBottomSheetProps & { content: Extract<VenueSheet
         {!unlocked && pin.unlockXp > 0 ? <Text style={styles.statusXp}>+{pin.unlockXp} XP</Text> : null}
       </View>
 
-      {!unlocked ? <GetThere {...props} xPercent={pin.xPercent} yPercent={pin.yPercent} /> : null}
+      {!unlocked ? <GetThere {...props} /> : null}
 
       <View style={styles.sectionHead}>
         <Text style={styles.section}>TASKS / QUESTS</Text>
@@ -195,20 +196,20 @@ function PinContent(props: VenueBottomSheetProps & { content: Extract<VenueSheet
 }
 
 /** How to reach a spot: simulated walking offers a button, real GPS shows the distance. */
-function GetThere({
-  locationSource,
-  distanceMeters,
-  busyKey,
-  onWalkHere,
-  xPercent,
-  yPercent,
-}: VenueBottomSheetProps & { xPercent: number; yPercent: number }) {
+function GetThere({ locationSource, getDistanceMeters, busyKey, onWalkHere }: VenueBottomSheetProps) {
   if (locationSource === 'demo') {
-    return <NeonButton label="WALK HERE (DEMO)" onPress={() => onWalkHere(xPercent, yPercent)} disabled={!!busyKey} />;
+    return <NeonButton label="WALK HERE (DEMO)" onPress={onWalkHere} disabled={!!busyKey} />;
   }
+  return <DistanceInfo getDistanceMeters={getDistanceMeters} />;
+}
+
+/** Live distance, refreshed every second by this row only (GPS fixes never re-render the map for it). */
+function DistanceInfo({ getDistanceMeters }: { getDistanceMeters: () => number | null }) {
+  useTick(1000);
+  const meters = getDistanceMeters();
   return (
     <View style={[styles.status, { borderColor: VX.cyan }]}>
-      <Text style={[styles.statusText, { color: VX.cyan }]}>{distanceMeters === null ? 'LOCATING YOU…' : `${Math.round(distanceMeters)} M AWAY`}</Text>
+      <Text style={[styles.statusText, { color: VX.cyan }]}>{meters === null ? 'LOCATING YOU…' : `${Math.round(meters)} M AWAY`}</Text>
       <Text style={[styles.statusHint, styles.flex]}>Keep walking: it unlocks when you arrive.</Text>
     </View>
   );
@@ -284,7 +285,7 @@ function DropContent(props: VenueBottomSheetProps & { content: Extract<VenueShee
           <Text style={[styles.statusText, { color: VX.success }]}>COLLECTED</Text>
         </View>
       ) : (
-        <GetThere {...props} xPercent={drop.xPercent} yPercent={drop.yPercent} />
+        <GetThere {...props} />
       )}
     </ScrollView>
   );

@@ -12,15 +12,17 @@ import Animated, {
 } from 'react-native-reanimated';
 import { FONT, VX } from '../theme';
 import type { LocationSource } from '../types';
+import type { MapCamera } from './mapCamera';
 
 export interface PlayerDotProps {
   /** Player position in source-image px (from useFestivalLocation). */
   x: SharedValue<number>;
   y: SharedValue<number>;
-  /** 1 / zoom, updated when a zoom settles, so the marker keeps its on-screen size. */
-  counterScale: SharedValue<number>;
-  canvasWidth: number;
+  /** Live pan / zoom: the dot sits in screen space at native scale, placed on the UI thread. */
+  camera: MapCamera;
+  /** Source image size (2400 × 1500) that `x` / `y` are measured in. */
   imageWidth: number;
+  imageHeight: number;
   source: LocationSource;
 }
 
@@ -28,8 +30,8 @@ const BOX = 84;
 const AVATAR = 20;
 
 /** Vice City player marker: magenta-ringed cyan avatar with a pulsing radar ring. Never blocks taps. */
-export const PlayerDot = memo(function PlayerDot({ x, y, counterScale, canvasWidth, imageWidth, source }: PlayerDotProps) {
-  const k = canvasWidth / imageWidth;
+export const PlayerDot = memo(function PlayerDot({ x, y, camera, imageWidth, imageHeight, source }: PlayerDotProps) {
+  const { tx, ty, scale, frame } = camera;
   const pulse = useSharedValue(0);
 
   useEffect(() => {
@@ -37,9 +39,16 @@ export const PlayerDot = memo(function PlayerDot({ x, y, counterScale, canvasWid
     return () => cancelAnimation(pulse);
   }, [pulse]);
 
-  const place = useAnimatedStyle(() => ({
-    transform: [{ translateX: x.value * k - BOX / 2 }, { translateY: y.value * k - BOX / 2 }, { scale: counterScale.value }],
-  }));
+  const place = useAnimatedStyle(() => {
+    const f = frame.value;
+    const s = scale.value;
+    return {
+      transform: [
+        { translateX: f.cx + tx.value + s * (x.value / imageWidth - 0.5) * f.cw - BOX / 2 },
+        { translateY: f.cy + ty.value + s * (y.value / imageHeight - 0.5) * f.ch - BOX / 2 },
+      ],
+    };
+  });
   const ring = useAnimatedStyle(() => ({
     opacity: interpolate(pulse.value, [0, 0.15, 1], [0, 0.9, 0]),
     transform: [{ scale: interpolate(pulse.value, [0, 1], [0.3, 1]) }],
