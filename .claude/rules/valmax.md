@@ -34,6 +34,8 @@ src/
   theme/        Semantic color tokens (colors.ts). Read via useColors().
   constants/    Fonts, spacing, layout constants (no colors).
   utils/        Pure helper functions, no React.
+  modules/      Self-contained feature packages dropped in whole, with their own internals
+                (valmax-map/). Import only from the module's index: `@/modules/valmax-map`.
 ```
 
 - Pages compose components and call hooks. Shared logic goes in `hooks/`, state in `store/`, backend calls in `services/api/`.
@@ -47,13 +49,18 @@ app/
   _layout.tsx          Providers + root <Stack> (headerShown: false)
   (tabs)/_layout.tsx   <AppTabs />: screens in (tabs)/ show the tab bar
   (tabs)/index.tsx     /          -> HomePage
+  (tabs)/map.tsx       /map       -> MapPage (festival map)
   (tabs)/friends.tsx   /friends   -> FriendsPage
   (tabs)/profile.tsx   /profile   -> ProfilePage
   friends/search.tsx      /friends/search      -> FriendSearchPage, pushed over the tabs
   settings/index.tsx      /settings            -> SettingsPage, pushed over the tabs (no tab bar)
   settings/developer/index.tsx   /settings/developer         -> DeveloperPage, __DEV__ only (Stack.Protected)
   settings/developer/colors.tsx  /settings/developer/colors  -> ColorsPage (token preview), __DEV__ only
+  settings/developer/map.tsx     /settings/developer/map     -> MapPage pushed (back button), __DEV__ only
 ```
+
+- The `settings/developer/*` screens sit outside the signed-in guard (only `__DEV__` guards them), so in dev builds they open signed out too: Login shows a "Developer menu" link. Use this to test features without logging in or running Spring.
+- `GestureHandlerRootView` wraps the whole app in `app/_layout.tsx`. Reanimated needs no Babel config: `babel-preset-expo` adds the worklets plugin by itself.
 
 - Route files are thin, about 5 lines: `export default function XRoute() { return <XPage /> }`. They only turn URL params (always strings) into typed props, e.g. `<TaskPage taskId={Number(taskId)} />`. The UI lives in `pages/`.
 - **New screen:** create `pages/<name>/<Name>Page.tsx` and a route file. Put it in `app/(tabs)/` if it should show the tab bar, or directly in `app/` to push over the tabs with a back button. Register a root-level screen as `<Stack.Screen name="..." />` in `app/_layout.tsx`.
@@ -107,7 +114,7 @@ app/
 - Tokens live only in `src/services/auth/token-storage` (Keychain/Keystore via `expo-secure-store`; AsyncStorage on web through `token-storage.web.ts`). Never put them in Redux or other storage.
 - The API client (`services/api/client.ts`) attaches `Authorization: Bearer <access token>` to every request except `/auth/*`. On a 401 it refreshes once and retries; parallel 401s share one refresh because the backend rotates refresh tokens. If refreshing fails, it wipes the tokens and calls the session-expired listener, which signs out. Pages never handle tokens.
 - `store/auth`: `status` is `unknown` → `signedIn` / `signedOut`, plus `user` (the `/users/me` profile, `null` when offline). Thunks: `restoreSession` (run on launch by `useAppBootstrap`), `logIn`, `signUp`, `logOut`, `sessionExpired`. Read with `selectIsSignedIn` and `selectCurrentUser`.
-- Routing: `app/_layout.tsx` renders nothing while `unknown`, then `<Stack.Protected guard={!isSignedIn}>` shows `(auth)/` (Login) and `guard={isSignedIn}` shows everything else. Logging in or out only dispatches; the guard switch navigates. Signed-out screens live in `app/(auth)/` (`/login`, `/register`) and are built with `pages/auth/components/AuthFormLayout`. Map request errors with `toAuthFormErrors` (`pages/auth/auth-errors.ts`): `validation_failed` messages go under their fields, and specific codes too (e.g. `email_taken` → email).
+- Routing: `app/_layout.tsx` renders nothing while `unknown`, then `<Stack.Protected guard={!isSignedIn}>` shows `(auth)/` (Login) and `guard={isSignedIn}` shows everything else except the dev screens (`__DEV__` only, signed in or out). Logging in or out only dispatches; the guard switch navigates. Signed-out screens live in `app/(auth)/` (`/login`, `/register`) and are built with `pages/auth/components/AuthFormLayout`. Map request errors with `toAuthFormErrors` (`pages/auth/auth-errors.ts`): `validation_failed` messages go under their fields, and specific codes too (e.g. `email_taken` → email).
 - Dev logins: `demo@valmax.dev` or any seeded profile (`alex.rivera@valmax.dev`, `maya_chen@valmax.dev`, … see `DevDataSeeder`), all with password `password123`.
 
 ## Images and uploads
@@ -123,3 +130,10 @@ app/
 - Paged endpoints take `?page=0&size=10` and return `{ items, page, size, totalItems, hasMore }`. Non-paged lists (search, suggestions) are wrapped as one page.
 - Row parts: `UserRow` (avatar, name, @username, action slot), `RowButton` (small `ElevatedButton`), `RelationshipButton` (Add / Requested / Accept / Friends from a search result's `relationship`), and `ActionRow` (icon row like "Add a friend").
 - Initials avatars get a pastel from `colors.avatar` picked by name (same person, same color).
+
+## Festival map
+
+- `src/modules/valmax-map/` is the vendored `valmax-map-rn` module (Nibiru 2026: pan/zoom, fog of war, quests, Hidden Packages, organizer demo drawer). Its `README.md` documents the props and the Spring Boot JSON contract for `/api/map/*`, `/api/tasks/*` and `/api/drops/*`.
+- `pages/map/MapPage` renders `<ScreenHeader title="Map" />` plus `<ValmaxFestivalMap />`, and passes the bottom inset (tab bar or not, via `pushed`). Pass `safeAreaInsets`, don't rely on the module's hardcoded defaults.
+- It runs on the module's in-memory demo backend (`USE_MOCK_API = true` in `src/services/valmaxMapApi.ts`), so it needs no login or Spring. Its HTTP client uses `fetch` and its own base URL. Once the backend has these endpoints, give `<ValmaxFestivalMap api={...} />` an adapter built on `services/api/client.ts` (a `map.api.ts` implementing `ValmaxMapApi`), instead of flipping `USE_MOCK_API`.
+- The module keeps its own neon palette and file layout. App style rules (tokens, `@/` imports) don't apply inside it. Keep edits there minimal so upstream updates stay easy to merge. Local patch so far: `StyleSheet.absoluteFillObject` → `absoluteFill` (removed in RN 0.88).

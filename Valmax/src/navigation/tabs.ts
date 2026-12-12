@@ -18,6 +18,12 @@ export const TABS = [
     icon: { sf: { default: 'house', selected: 'house.fill' }, md: 'home' },
   },
   {
+    name: 'map',
+    href: ROUTES.map,
+    title: 'Map',
+    icon: { sf: { default: 'map', selected: 'map.fill' }, md: 'map' },
+  },
+  {
     name: 'friends',
     href: ROUTES.friends,
     title: 'Friends',

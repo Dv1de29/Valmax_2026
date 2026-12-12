@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
-import { HardDrive, Palette, Server } from 'lucide-react-native';
+import { HardDrive, MapIcon, Palette, Server } from 'lucide-react-native';
 import { useState } from 'react';
 import { Platform, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,7 +18,10 @@ import { ScreenHeader } from '@/ui-components';
 import { SettingRow } from '../components/setting-row';
 import { SettingsSection } from '../components/settings-section';
 
-/** Dev-only tools. Reachable only when `__DEV__` (route guarded in `app/_layout.tsx`). */
+/**
+ * Dev-only tools. Reachable only when `__DEV__` (route guarded in `app/_layout.tsx`),
+ * from Settings or, signed out, from the Login screen.
+ */
 export function DeveloperPage() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -47,6 +50,15 @@ export function DeveloperPage() {
       <ScreenHeader title="Developer" showBack />
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.five }]}>
+        <SettingsSection title="Features">
+          <SettingRow
+            icon={(color, size) => <MapIcon color={color} size={size} />}
+            label="Festival map"
+            value="Demo backend"
+            onPress={() => router.push(ROUTES.developerMap)}
+          />
+        </SettingsSection>
+
         <SettingsSection title="Design">
           <SettingRow
             icon={(color, size) => <Palette color={color} size={size} />}

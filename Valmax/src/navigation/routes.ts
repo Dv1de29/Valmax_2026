@@ -11,10 +11,12 @@ export const ROUTES = {
   login: '/login' as Href,
   register: '/register' as Href,
   home: '/' as Href,
+  map: '/map' as Href,
   friends: '/friends' as Href,
   friendSearch: '/friends/search' as Href,
   profile: '/profile' as Href,
   settings: '/settings' as Href,
   developer: '/settings/developer' as Href,
   developerColors: '/settings/developer/colors' as Href,
+  developerMap: '/settings/developer/map' as Href,
 } as const;
