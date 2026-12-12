@@ -47,7 +47,8 @@ com.example.backend
 - Dev database is H2 in PostgreSQL mode, stored in `backend/data/` (git-ignored). Tests use an in-memory H2 (`src/test/resources/config/application.properties`). The H2 console is at `/h2-console`. Moving to PostgreSQL later means swapping the `h2` dependency for `org.postgresql:postgresql` and changing `spring.datasource.*`.
 - Schema: `ddl-auto=update` for now, so Hibernate creates tables and adds columns from the entities. Before there is real data, switch to Flyway migrations (`src/main/resources/db/migration/V1__init.sql`, …) and set `ddl-auto=validate`.
 - Current model (one package per feature):
-  - `user/User` (`users`)
+  - `user/User` (`users`, incl. `last_spin_at` for the daily wheel spin)
+  - `wheel/WonPrize` (`won_prizes`, prizes won on the wheel with their voucher codes)
   - `auth/RefreshToken` (`refresh_tokens`)
   - `friendship/Friendship` (`friendships`, one row per user pair)
   - `map/MapLocation` (`map_locations`, `x`/`y` are 0..1 fractions of the map image)
@@ -117,3 +118,14 @@ Entity rules:
   - `POST /api/squads/me/invites { userId }` (any member): errors `not_friends` (403), `user_in_squad`, `already_invited`, `squad_full` (409), `cannot_invite_self` (400).
   - Invitee: `GET /api/squads/invites` (newest first, no join code), `POST /api/squads/invites/{id}/accept` (locks the squad; `squad_full` keeps the invite), `POST /api/squads/invites/{id}/decline`. Error `invite_not_found` (404); it's 404 for anyone but the invitee too.
 - LIKE search text goes through `common/persistence/LikePatterns` (`normalize`, `contains`, `startsWith`) with `escape '\'` in the query.
+
+## Prize wheel
+
+- `wheel/WheelService` + `WheelController` (`/api/wheel`):
+  - `GET /api/wheel` returns `{ segments: [{ id, label, icon }], canSpin, nextSpinAt }`. Segments run clockwise from the top, and `icon` is `TICKET | GIFT | STAR | CLOVER`.
+  - `POST /api/wheel/spin` returns `{ segmentIndex, prize, wonPrize, nextSpinAt }`.
+- **One spin per day per user.** `User.lastSpinAt` (`users.last_spin_at`, nullable) records the last spin. A "day" is midnight to midnight in `Europe/Bucharest` (`WheelService.FESTIVAL_ZONE`), and `nextSpinAt` is the next midnight. A second spin that day gets 409 `already_spun_today`. Two spins at once fail on the user's `version` (409 `conflict`). We store a time instead of a `didSpin` boolean, so nothing has to reset it every night.
+  - `GET /api/wheel/prizes?page=0&size=20` (size 1-50) returns my prizes, newest first, as a `PageResponse<WonPrizeResponse>`: `{ id, segmentId, label, icon, voucherCode, wonAt }`.
+- The server picks the prize, weighted by each slice's `weight` (never sent to the app). The app only animates to `segmentIndex`.
+- Every win is saved as `wheel/WonPrize` (`won_prizes`) with a unique voucher code like `VMX-K7P2-Q9MD`. Label and icon are copied in, so a prize stays readable if the wheel changes. The CLOVER slice ("Better luck next time") saves nothing, and `wonPrize` comes back `null`.
+- The slices are a constant list in `WheelService` for now. Move them to a table when organizers need to edit them.

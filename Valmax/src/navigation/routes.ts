@@ -18,4 +18,6 @@ export const ROUTES = {
   settings: '/settings' as Href,
   developer: '/settings/developer' as Href,
   developerColors: '/settings/developer/colors' as Href,
+  spinWheel: '/spin-wheel' as Href,
+  prizes: '/prizes' as Href,
 } as const;

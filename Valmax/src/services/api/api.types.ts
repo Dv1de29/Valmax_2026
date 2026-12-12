@@ -190,3 +190,46 @@ export interface RegisterPayload {
 export interface RefreshTokenPayload {
   refreshToken: string;
 }
+
+/** Picture on a prize-wheel slice (backend `WheelIcon`). */
+export type WheelIconApi = 'TICKET' | 'GIFT' | 'STAR' | 'CLOVER';
+
+/** One slice of the prize wheel (backend `WheelSegmentResponse`). */
+export interface WheelSegmentApiResponse {
+  id: string;
+  label: string;
+  icon: WheelIconApi;
+}
+
+/** `GET /api/wheel` (backend `WheelResponse`): the slices, clockwise from the top. */
+export interface WheelApiResponse {
+  segments: WheelSegmentApiResponse[];
+  /** `false` once I've spun today: one spin per festival day. */
+  canSpin: boolean;
+  /** ISO-8601: when the next spin unlocks (midnight, festival time); `null` if I can spin now. */
+  nextSpinAt: string | null;
+}
+
+/** A prize the signed-in user won (backend `WonPrizeResponse`). */
+export interface WonPrizeApiResponse {
+  id: string;
+  /** The wheel slice it came from, e.g. `free-water`. */
+  segmentId: string;
+  label: string;
+  icon: WheelIconApi;
+  /** Shown at the bar or stand to redeem it, e.g. `VMX-K7P2-Q9MD`. */
+  voucherCode: string;
+  /** ISO-8601. */
+  wonAt: string;
+}
+
+/** `POST /api/wheel/spin` (backend `WheelSpinResponse`): the server picks where the wheel stops. */
+export interface WheelSpinApiResponse {
+  /** Index into `WheelApiResponse.segments`. */
+  segmentIndex: number;
+  prize: WheelSegmentApiResponse;
+  /** The saved prize with its voucher code; `null` on the "better luck next time" slice. */
+  wonPrize: WonPrizeApiResponse | null;
+  /** ISO-8601: when the next spin unlocks (tomorrow at midnight, festival time). */
+  nextSpinAt: string;
+}

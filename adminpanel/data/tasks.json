@@ -1,0 +1,21 @@
+{
+  "tasks": [
+    {
+      "id": "4f6c4c19-28d9-4c7e-9c6f-4216d0602878",
+      "type": "GENERIC",
+      "category": "main",
+      "title": "Smaple",
+      "description": "awdawdawd",
+      "points": 100,
+      "locationId": null,
+      "minParticipants": 1,
+      "maxParticipants": 1,
+      "startsAt": "2026-12-12T16:34:00.000Z",
+      "endsAt": "2026-12-12T21:45:00.000Z",
+      "active": true,
+      "createdAt": "2026-12-12T14:34:27.927Z",
+      "updatedAt": "2026-12-12T14:34:27.927Z",
+      "version": 0
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+.shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--surface-underground);
+  background-image:
+    radial-gradient(circle at 18% -5%, color-mix(in srgb, var(--accent-solid) 24%, transparent), transparent 42%),
+    radial-gradient(circle at 86% 6%, color-mix(in srgb, var(--avatar-lavender) 16%, transparent), transparent 36%),
+    radial-gradient(circle at 50% 105%, color-mix(in srgb, var(--freeze-solid) 14%, transparent), transparent 45%),
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--border-default) 24%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--border-default) 24%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: auto, auto, auto, 48px 48px, 48px 48px;
+  color: var(--text-primary);
+}
+
+.main {
+  padding-top: 36px;
+  padding-bottom: 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 780px;
+}
+
+.heroHeader {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.festivalBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--pro-text);
+  background: color-mix(in srgb, var(--accent-surface) 72%, var(--surface-underground));
+  border: 1px solid color-mix(in srgb, var(--accent-solid) 45%, transparent);
+}
+
+.festivalBadgeDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--avatar-rose);
+  box-shadow: 0 0 8px var(--avatar-rose);
+}
+
+.heroTitle {
+  font-size: clamp(30px, 4.5vw, 42px);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  background: linear-gradient(
+    95deg,
+    var(--text-primary) 0%,
+    var(--accent-text) 55%,
+    var(--avatar-lavender) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.heroSubtitle {
+  font-size: 15px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  max-width: 60ch;
+}
+
+.inserterWrap {
+  width: 100%;
+}

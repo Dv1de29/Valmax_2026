@@ -160,6 +160,20 @@ export interface SemanticColors {
     /** Initials on top of any avatar color. */
     onColor: string;
   };
+
+  /** Prize wheel. A bright object in both modes, so the values are the same in light and dark. */
+  wheel: {
+    /** Even slices (0, 2, 4…) */
+    sliceA: string;
+    /** Odd slices */
+    sliceB: string;
+    /** Outer ring and pointer */
+    rim: string;
+    /** Ticket icons */
+    icon: string;
+    /** Special prizes (gift, star, clover) */
+    iconHighlight: string;
+  };
 }
 
 const lightColors: SemanticColors = {
@@ -258,6 +272,13 @@ const lightColors: SemanticColors = {
     rose: '#FFB3D1',
     onColor: '#111111',
   },
+  wheel: {
+    sliceA: '#F2DCE3',
+    sliceB: '#F7F5F6',
+    rim: '#A8174A',
+    icon: '#2E3A8C',
+    iconHighlight: '#B3123E',
+  },
 };
 
 const darkColors: SemanticColors = {
@@ -355,6 +376,13 @@ const darkColors: SemanticColors = {
     peach: '#FFC7A8',
     rose: '#FFB3D1',
     onColor: '#111111',
+  },
+  wheel: {
+    sliceA: '#F2DCE3',
+    sliceB: '#F7F5F6',
+    rim: '#A8174A',
+    icon: '#2E3A8C',
+    iconHighlight: '#B3123E',
   },
 };
 

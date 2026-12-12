@@ -1,0 +1,151 @@
+import { NextResponse } from 'next/server';
+import { promises as fs } from 'fs';
+import path from 'path';
+import crypto from 'crypto';
+import { TASK_CATEGORIES, TASK_TYPES, type TaskCategory, type TaskRecord, type TaskType } from '@/types/task';
+
+interface TasksStore {
+  tasks: TaskRecord[];
+}
+
+const TASKS_PATH = path.join(process.cwd(), 'data', 'tasks.json');
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function readStore(): Promise<TasksStore> {
+  try {
+    const raw = await fs.readFile(TASKS_PATH, 'utf-8');
+    const parsed = JSON.parse(raw) as Partial<TasksStore>;
+    return { tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [] };
+  } catch {
+    return { tasks: [] };
+  }
+}
+
+async function writeStore(store: TasksStore): Promise<void> {
+  await fs.mkdir(path.dirname(TASKS_PATH), { recursive: true });
+  await fs.writeFile(TASKS_PATH, JSON.stringify(store, null, 2), 'utf-8');
+}
+
+function parseOptionalInstant(value: unknown, fieldName: string): { value: string | null; error?: string } {
+  if (value === null || value === undefined || value === '') {
+    return { value: null };
+  }
+  const parsed = new Date(String(value));
+  if (Number.isNaN(parsed.getTime())) {
+    return { value: null, error: `${fieldName} must be a valid timestamp.` };
+  }
+  return { value: parsed.toISOString() };
+}
+
+export async function GET() {
+  const store = await readStore();
+  return NextResponse.json(store);
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+
+    const type = String(body?.type ?? 'GENERIC').trim().toUpperCase() as TaskType;
+    if (!TASK_TYPES.includes(type)) {
+      return NextResponse.json(
+        { error: `Invalid task type. Allowed values: ${TASK_TYPES.join(', ')}.` },
+        { status: 400 },
+      );
+    }
+
+    const category = String(body?.category ?? 'main').trim().toLowerCase() as TaskCategory;
+    if (!TASK_CATEGORIES.includes(category)) {
+      return NextResponse.json(
+        { error: `Invalid category. Allowed values: ${TASK_CATEGORIES.join(', ')}.` },
+        { status: 400 },
+      );
+    }
+
+    const title = String(body?.title ?? '').trim();
+    if (!title) {
+      return NextResponse.json({ error: 'Title is required.' }, { status: 400 });
+    }
+    if (title.length > 120) {
+      return NextResponse.json({ error: 'Title must be at most 120 characters.' }, { status: 400 });
+    }
+
+    const rawDescription = body?.description;
+    const description =
+      rawDescription === null || rawDescription === undefined || String(rawDescription).trim() === ''
+        ? null
+        : String(rawDescription).trim();
+    if (description && description.length > 2000) {
+      return NextResponse.json({ error: 'Description must be at most 2000 characters.' }, { status: 400 });
+    }
+
+    const points = Number(body?.points);
+    if (!Number.isInteger(points) || points < 0) {
+      return NextResponse.json({ error: 'Points must be an integer greater than or equal to 0.' }, { status: 400 });
+    }
+
+    const rawLocationId = body?.locationId;
+    const locationId =
+      rawLocationId === null || rawLocationId === undefined || String(rawLocationId).trim() === ''
+        ? null
+        : String(rawLocationId).trim();
+    if (locationId && !UUID_REGEX.test(locationId)) {
+      return NextResponse.json({ error: 'Location ID must be a valid UUID.' }, { status: 400 });
+    }
+
+    const minParticipants = Number(body?.minParticipants ?? 1);
+    const maxParticipants = Number(body?.maxParticipants ?? 1);
+    if (
+      !Number.isInteger(minParticipants) ||
+      !Number.isInteger(maxParticipants) ||
+      minParticipants < 1 ||
+      maxParticipants < minParticipants
+    ) {
+      return NextResponse.json(
+        { error: 'Participants must be integers satisfying 1 <= min <= max.' },
+        { status: 400 },
+      );
+    }
+
+    const startsAtResult = parseOptionalInstant(body?.startsAt, 'Starts At');
+    if (startsAtResult.error) {
+      return NextResponse.json({ error: startsAtResult.error }, { status: 400 });
+    }
+    const endsAtResult = parseOptionalInstant(body?.endsAt, 'Ends At');
+    if (endsAtResult.error) {
+      return NextResponse.json({ error: endsAtResult.error }, { status: 400 });
+    }
+    if (startsAtResult.value && endsAtResult.value && endsAtResult.value < startsAtResult.value) {
+      return NextResponse.json({ error: 'Ends At must be after Starts At.' }, { status: 400 });
+    }
+
+    const active = typeof body?.active === 'boolean' ? body.active : true;
+    const now = new Date().toISOString();
+
+    const task: TaskRecord = {
+      id: crypto.randomUUID(),
+      type,
+      category,
+      title,
+      description,
+      points,
+      locationId,
+      minParticipants,
+      maxParticipants,
+      startsAt: startsAtResult.value,
+      endsAt: endsAtResult.value,
+      active,
+      createdAt: now,
+      updatedAt: now,
+      version: 0,
+    };
+
+    const store = await readStore();
+    store.tasks.unshift(task);
+    await writeStore(store);
+
+    return NextResponse.json({ task }, { status: 201 });
+  } catch {
+    return NextResponse.json({ error: 'Failed to parse request payload.' }, { status: 400 });
+  }
+}
