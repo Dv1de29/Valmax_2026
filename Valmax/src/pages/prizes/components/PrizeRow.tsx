@@ -1,25 +1,39 @@
-import { StyleSheet, View } from 'react-native';
+import { ChevronRight, MapPin } from 'lucide-react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/ThemedText';
 import { WheelPrizeIcon } from '@/components/WheelPrizeIcon';
-import { Fonts, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
 import type { WonPrizeApiResponse } from '@/services/api/api.types';
+import { formatDateTime } from '@/utils/format-date-time';
+
+import { VoucherStatusBadge } from './VoucherStatusBadge';
 
 const TILE_SIZE = 48;
 
-/** One won prize: its wheel icon, name, when it was won and the voucher code to show at the stand. */
-export function PrizeRow({ prize }: { prize: WonPrizeApiResponse }) {
+interface PrizeRowProps {
+  prize: WonPrizeApiResponse;
+  /** Opens the voucher with its QR code. */
+  onPress: () => void;
+}
+
+/** One won prize: icon, name, where to redeem it, its status and until when. Used/expired ones are dimmed. */
+export function PrizeRow({ prize, onPress }: PrizeRowProps) {
   const colors = useColors();
-  const wonAt = new Date(prize.wonAt).toLocaleString(undefined, {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  const isActive = prize.status === 'ACTIVE';
 
   return (
-    <View style={[styles.row, { backgroundColor: colors.surface.top, borderColor: colors.border.default }]}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${prize.label}, ${prize.status.toLowerCase()}`}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.row,
+        { backgroundColor: colors.surface.top, borderColor: colors.border.default },
+        !isActive && styles.inactive,
+        pressed && styles.pressed,
+      ]}>
       <View style={[styles.tile, { backgroundColor: colors.wheel.sliceA, borderColor: colors.wheel.rim }]}>
         <WheelPrizeIcon icon={prize.icon} size={TILE_SIZE * 0.5} />
       </View>
@@ -28,16 +42,32 @@ export function PrizeRow({ prize }: { prize: WonPrizeApiResponse }) {
           {prize.label}
         </ThemedText>
         <ThemedText type="small" themeColor="tertiary">
-          Won {wonAt}
+          {prize.source === 'SHOP' ? 'Bought in the shop' : 'Won on the wheel'}
         </ThemedText>
-        <View style={[styles.code, { backgroundColor: colors.surface.selected }]}>
-          <ThemedText type="smallBold" style={styles.codeText} selectable>
-            {prize.voucherCode}
+        {prize.location && (
+          <View style={styles.location}>
+            <MapPin color={colors.text.tertiary} size={14} />
+            <ThemedText type="small" themeColor="tertiary" numberOfLines={1} style={styles.locationText}>
+              {prize.location}
+            </ThemedText>
+          </View>
+        )}
+        <View style={styles.statusRow}>
+          <VoucherStatusBadge status={prize.status} />
+          <ThemedText type="small" themeColor="tertiary">
+            {statusNote(prize)}
           </ThemedText>
         </View>
       </View>
-    </View>
+      <ChevronRight color={colors.text.tertiary} size={20} />
+    </Pressable>
   );
+}
+
+function statusNote(prize: WonPrizeApiResponse): string {
+  if (prize.status === 'USED' && prize.usedAt) return `on ${formatDateTime(prize.usedAt)}`;
+  if (prize.expiresAt) return `${prize.status === 'EXPIRED' ? 'on' : 'until'} ${formatDateTime(prize.expiresAt)}`;
+  return '';
 }
 
 const styles = StyleSheet.create({
@@ -49,6 +79,12 @@ const styles = StyleSheet.create({
     borderRadius: Spacing.four,
     borderWidth: 1,
   },
+  inactive: {
+    opacity: 0.55,
+  },
+  pressed: {
+    opacity: 0.7,
+  },
   tile: {
     width: TILE_SIZE,
     height: TILE_SIZE,
@@ -59,17 +95,19 @@ const styles = StyleSheet.create({
   },
   text: {
     flex: 1,
-    gap: Spacing.half,
+    gap: Spacing.one,
   },
-  code: {
-    alignSelf: 'flex-start',
-    marginTop: Spacing.one,
-    paddingHorizontal: Spacing.two,
-    paddingVertical: Spacing.half,
-    borderRadius: Spacing.two,
+  location: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
   },
-  codeText: {
-    fontFamily: Fonts.mono,
-    letterSpacing: 1,
+  locationText: {
+    flexShrink: 1,
+  },
+  statusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
   },
 });

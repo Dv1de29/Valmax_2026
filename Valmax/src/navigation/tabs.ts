@@ -24,6 +24,12 @@ export const TABS = [
     icon: { sf: { default: 'person.2', selected: 'person.2.fill' }, md: 'group' },
   },
   {
+    name: 'shop',
+    href: ROUTES.shop,
+    title: 'Shop',
+    icon: { sf: { default: 'bag', selected: 'bag.fill' }, md: 'shopping_bag' },
+  },
+  {
     name: 'profile',
     href: ROUTES.profile,
     title: 'Profile',
