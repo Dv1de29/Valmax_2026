@@ -531,5 +531,15 @@ export type SocketEventApi =
   | { type: 'BATTLE_STARTING'; battle: PopBattleApiResponse }
   /** Someone reported taps. */
   | { type: 'BATTLE_PROGRESS'; battle: PopBattleApiResponse }
-  | { type: 'BATTLE_FINISHED'; battle: PopBattleApiResponse };
+  | { type: 'BATTLE_FINISHED'; battle: PopBattleApiResponse }
+  /** Someone sent me a friend request. */
+  | { type: 'FRIEND_REQUEST'; from: UserSummaryApiResponse }
+  /** A friend removed me. */
+  | { type: 'FRIEND_REMOVED'; by: UserSummaryApiResponse }
+  /** A friend invited me to their squad. */
+  | { type: 'SQUAD_INVITE'; invite: SquadInviteApiResponse }
+  /** The leader removed me from the squad. */
+  | { type: 'SQUAD_KICKED'; squadName: string; by: UserSummaryApiResponse }
+  /** The leader deleted my squad. */
+  | { type: 'SQUAD_DELETED'; squadName: string; by: UserSummaryApiResponse };
 

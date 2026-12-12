@@ -183,7 +183,15 @@ app/
 - Staff: scanning a player's QR in the in-app scanner (or its link) opens `StaffClaimPage` (`/tasks/activity/claim/<code>`). It shows the preview (avatar, name, activity, points), then Confirm → "Confirmed!" with "Scan the next player". Server errors (not staff, expired, used, own QR) show as messages.
 - Socket: `services/realtime/task-socket.ts` keeps one WebSocket to `<API_HOST>/ws` while signed in (`useTaskSocket` in the root layout). It authenticates with the access token as its first message, and a 1008 (rejected token) triggers one API call to refresh it. It reconnects with backoff (1 s up to 30 s) and immediately when the app returns to the foreground. `onSocketEvent` / `onSocketReady` subscribe.
 - `TASK_COMPLETED` (staff confirmed my activity) opens `ActivityResultPage` (`/tasks/activity/session/<sessionId>`) from anywhere in the app. That page loads the session from the server, so it also works after a missed event. Done → `router.dismissTo(home)`.
-- Sockets miss events while down. Any screen waiting for one must re-check the server on `onSocketReady` and on returning to the foreground (see `use-activity-claim.ts`). Push notifications for a closed app come later.
+- Sockets miss events while down. Any screen waiting for one must re-check the server on `onSocketReady` and on returning to the foreground (see `use-activity-claim.ts`). No push notifications: a closed app gets nothing (decided; no dev build / Firebase).
+- Handle only the event types you mean: `SocketEventApi` is a union of task, battle and social events, so check `event.type` explicitly (never "anything but X"). To react inside a component, use `useSocketEvent(types, handler)` (`hooks/use-socket-event.ts`).
+
+## Notifications
+
+- Friend and squad events from the socket (`FRIEND_REQUEST`, `FRIEND_REMOVED`, `SQUAD_INVITE`, `SQUAD_KICKED`, `SQUAD_DELETED`) become notifications in `useSocialNotifications` (root layout, signed in). The text and where a tap goes (Friends or Profile) are in `utils/social-notification.ts`; add a case there for a new kind.
+  - **App open:** `showInAppNotification` (`services/notifications/in-app-notifications.ts`) → `components/NotificationBanner` (root layout): slides down under the status bar, hides after 4 s, tap opens the `href`, a newer one replaces it.
+  - **App in the background:** `showPhoneNotification` (`services/notifications/phone-notifications.ts`, `expo-notifications` local notifications, works in Expo Go). Permission is asked once at sign-in. Only while the OS keeps the app and socket alive (minutes on Android, less on iOS); not on web.
+- Screens showing that data reload live: Friends on `FRIEND_REQUEST` / `FRIEND_REMOVED`, Profile's squad section on the three squad events (`useSocketEvent`).
 
 ## Pop battles
 

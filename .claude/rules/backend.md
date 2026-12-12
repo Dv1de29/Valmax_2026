@@ -199,7 +199,11 @@ Entity rules:
 
 - `common/realtime/RealtimeConfig` registers `/ws` (plain WebSocket, JSON text frames, `spring-boot-starter-websocket`). The handshake is public in `SecurityConfig`. The first message must be `{"type":"auth","token":"<access token>"}`: the server answers `{"type":"ready"}`, or closes with 1008 if the token is bad. Tokens never go in the URL.
 - `UserSocketHandler.sendToUser(userId, type, fields)` sends `{type, ...fields}` to all of that user's open sockets (every device). Sockets are kept in memory, which is fine for one instance; several instances would need a broker (Redis).
-- Events: `{"type":"TASK_COMPLETED","result":TaskCompletionResponse}`. Send events only after commit, as `TaskEventsRelay` does.
+- Events: `{"type":"TASK_COMPLETED","result":TaskCompletionResponse}`, the pop-battle ones, and social ones (below). Send events only after commit, as `TaskEventsRelay` does.
+- **Social events** (published as `UserSocketEvent` by the services, type constants on them; `SocialSocketTests`):
+  - `FriendshipService`: `FRIEND_REQUEST { from }` to the person asked (new or re-opened request, not when it auto-accepts), `FRIEND_REMOVED { by }` to the removed friend.
+  - `SquadService`: `SQUAD_INVITE { invite: SquadInviteResponse }` to the invitee, `SQUAD_KICKED { squadName, by }` to the removed member, `SQUAD_DELETED { squadName, by }` to every other member.
+  - `from` / `by` are `UserSummaryResponse`. Only the affected user is told, never the one acting.
 - Tests: `TaskSocketTests` runs a real server (`RANDOM_PORT`) with `StandardWebSocketClient`.
 - To push to several users from any feature, publish `common/realtime/UserSocketEvent(userIds, type, fields)` inside the transaction. `RealtimeEventsRelay` sends it after commit.
 

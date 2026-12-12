@@ -3,9 +3,11 @@ package com.example.backend.squad;
 import java.security.SecureRandom;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -16,6 +18,7 @@ import com.example.backend.common.error.ApiException;
 import com.example.backend.common.error.ConflictException;
 import com.example.backend.common.error.NotFoundException;
 import com.example.backend.common.persistence.LikePatterns;
+import com.example.backend.common.realtime.UserSocketEvent;
 import com.example.backend.common.web.PageResponse;
 import com.example.backend.friendship.FriendshipRepository;
 import com.example.backend.friendship.FriendshipStatus;
@@ -46,7 +49,15 @@ public class SquadService {
     private final SquadMemberRepository memberships;
     private final SquadInviteRepository invites;
     private final UserRepository users;
+    /** Socket event to the person invited: {@code { invite: SquadInviteResponse }}. */
+    public static final String SQUAD_INVITE = "SQUAD_INVITE";
+    /** Socket event to a member the leader removed: {@code { squadName, by: UserSummaryResponse }}. */
+    public static final String SQUAD_KICKED = "SQUAD_KICKED";
+    /** Socket event to the other members when the leader deletes the squad: {@code { squadName, by }}. */
+    public static final String SQUAD_DELETED = "SQUAD_DELETED";
+
     private final FriendshipRepository friendships;
+    private final ApplicationEventPublisher events;
     private final SecureRandom random = new SecureRandom();
 
     public SquadService(
@@ -54,12 +65,14 @@ public class SquadService {
             SquadMemberRepository memberships,
             SquadInviteRepository invites,
             UserRepository users,
-            FriendshipRepository friendships) {
+            FriendshipRepository friendships,
+            ApplicationEventPublisher events) {
         this.squads = squads;
         this.memberships = memberships;
         this.invites = invites;
         this.users = users;
         this.friendships = friendships;
+        this.events = events;
     }
 
     /** The squad {@code me} is in. */
@@ -143,7 +156,9 @@ public class SquadService {
         }
         SquadInvite invite = invites.save(
                 new SquadInvite(squad, users.getReferenceById(friendId), users.getReferenceById(me)));
-        return SquadInviteResponse.from(invite);
+        SquadInviteResponse response = SquadInviteResponse.from(invite);
+        events.publishEvent(new UserSocketEvent(List.of(friendId), SQUAD_INVITE, Map.of("invite", response)));
+        return response;
     }
 
     /** Invites waiting for my answer, newest first. */
@@ -204,6 +219,7 @@ public class SquadService {
             throw new NotFoundException("That person isn't in your squad.");
         }
         squad.removeMember(memberId);
+        events.publishEvent(new UserSocketEvent(List.of(memberId), SQUAD_KICKED, removedFields(squad, me)));
         return SquadResponse.from(squad);
     }
 
@@ -212,8 +228,18 @@ public class SquadService {
     public void delete(UUID me) {
         Squad squad = lockMySquad(me);
         ensureLeader(squad, me);
+        List<UUID> others = squad.getMembers().stream()
+                .map(member -> member.getUser().getId())
+                .filter(userId -> !userId.equals(me))
+                .toList();
+        events.publishEvent(new UserSocketEvent(others, SQUAD_DELETED, removedFields(squad, me)));
         invites.deleteAllForSquad(squad.getId());
         squads.delete(squad);
+    }
+
+    /** What a member taken out of a squad is told: which squad, and by whom. */
+    private Map<String, Object> removedFields(Squad squad, UUID leaderId) {
+        return Map.of("squadName", squad.getName(), "by", UserSummaryResponse.from(users.getReferenceById(leaderId)));
     }
 
     private Squad findMySquad(UUID me) {

@@ -8,9 +8,11 @@ import { Provider } from 'react-redux';
 import { PersistGate } from 'redux-persist/integration/react';
 
 import { AnimatedSplashOverlay } from '@/components/AnimatedIcon';
+import { NotificationBanner } from '@/components/NotificationBanner';
 import { useAppBootstrap } from '@/hooks/use-app-bootstrap';
 import { useTaskSocket } from '@/hooks/use-task-socket';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useSocialNotifications } from '@/hooks/use-social-notifications';
 import { persistor, store, useAppSelector } from '@/store';
 import { selectAuthStatus } from '@/store/auth/auth.slice';
 import { semanticColors } from '@/theme/colors';
@@ -39,6 +41,8 @@ function ThemedApp() {
   const isSignedIn = authStatus === 'signedIn';
   // Live events from the backend while signed in (e.g. staff confirmed my activity → its result screen).
   useTaskSocket(isSignedIn);
+  // Friend requests, squad invites, removals: top banner in the app, phone notification in the background.
+  useSocialNotifications(isSignedIn);
 
   // Paint navigation backgrounds from our tokens, else react-navigation's
   // default white/black shows through behind screens.
@@ -104,6 +108,7 @@ function ThemedApp() {
           </Stack.Protected>
         </Stack>
       )}
+      {isSignedIn && <NotificationBanner />}
       {/* Last, so the launch animation plays on top of everything. */}
       <AnimatedSplashOverlay />
     </ThemeProvider>

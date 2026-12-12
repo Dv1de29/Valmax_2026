@@ -7,6 +7,7 @@ import { useTabBarScroll } from '@/components/tab-bar/TabBarCollapse';
 import { ThemedView } from '@/components/ThemedView';
 import { ScreenPadding, Spacing } from '@/constants/theme';
 import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
+import { useSocketEvent } from '@/hooks/use-socket-event';
 import { ROUTES } from '@/navigation/routes';
 import type { FriendshipApiResponse, UserSearchResultApiResponse } from '@/services/api/api.types';
 import {
@@ -86,6 +87,8 @@ export function FriendsPage() {
     setSuggestionsKey((key) => key + 1);
   }, []);
   useLoadOnFocus(reloadLists, { onMount: false });
+  // Live: a new request shows at once, and a friend who removed me disappears.
+  useSocketEvent(['FRIEND_REQUEST', 'FRIEND_REMOVED'], reloadLists);
 
   return (
     <ThemedView style={styles.container}>
