@@ -339,8 +339,12 @@ export interface CompleteQrTaskPayload {
   token: string;
 }
 
-/** A QR task I just completed (backend `QrTaskCompletionResponse`). */
-export interface QrTaskCompletionApiResponse {
+/**
+ * A task I just completed: from a QR scan, a staff-confirmed activity, or the `TASK_COMPLETED` socket
+ * event (backend `TaskCompletionResponse`).
+ */
+export interface TaskCompletionApiResponse {
+  sessionId: string;
   taskId: string;
   title: string;
   /** The task's base points. */
@@ -365,3 +369,60 @@ export interface QrTaskCodeApiResponse {
   /** Put this in the QR code: `valmax://tasks/qr/<qrToken>`. */
   link: string;
 }
+
+/** An activity I can start (backend `ActivityTaskResponse`). Staff of its organization confirm it. */
+export interface ActivityTaskApiResponse {
+  taskId: string;
+  title: string;
+  description: string | null;
+  points: number;
+  organizationName: string;
+}
+
+/** My started activity with the QR to show staff (backend `ActivityClaimResponse`). */
+export interface ActivityClaimApiResponse {
+  sessionId: string;
+  taskId: string;
+  title: string;
+  points: number;
+  /** One-time code; build the QR's link with `activityClaimLink(claimCode)`. */
+  claimCode: string;
+  /** `valmax://tasks/activity/claim/<claimCode>` (the store-build form). */
+  link: string;
+  /** ISO time the code stops working (15 minutes after starting). */
+  expiresAt: string;
+}
+
+export type TaskSessionStatusApi = 'OPEN' | 'IN_PROGRESS' | 'COMPLETED' | 'ABANDONED';
+
+/** Where my activity attempt stands (backend `ActivitySessionResponse`). */
+export interface ActivitySessionApiResponse {
+  sessionId: string;
+  taskId: string;
+  title: string;
+  status: TaskSessionStatusApi;
+  /** When my QR stops working; `null` once completed. */
+  claimExpiresAt: string | null;
+  /** The reward, once `status` is `COMPLETED`. */
+  result: TaskCompletionApiResponse | null;
+}
+
+/** What staff see after scanning a player's activity QR (backend `ActivityClaimPreviewResponse`). */
+export interface ActivityClaimPreviewApiResponse {
+  sessionId: string;
+  taskId: string;
+  title: string;
+  points: number;
+  player: UserSummaryApiResponse;
+  expiresAt: string;
+}
+
+/** Staff confirmed a player's activity (backend `ActivityConfirmationResponse`). */
+export interface ActivityConfirmationApiResponse {
+  player: UserSummaryApiResponse;
+  result: TaskCompletionApiResponse;
+}
+
+/** Messages the server pushes over the app's socket (`/ws`). */
+export type SocketEventApi = { type: 'TASK_COMPLETED'; result: TaskCompletionApiResponse };
+

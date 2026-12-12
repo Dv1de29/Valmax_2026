@@ -14,7 +14,9 @@ public enum TaskType {
     CREW_TASKS("Crew Tasks"),
     UGC_CONTENT("UGC Content"),
     /** Done by scanning the task's QR code ({@link QrCodeTask}). */
-    QR_CODE("QR Code");
+    QR_CODE("QR Code"),
+    /** Done in person; a staff member of its organization scans the player's QR to confirm it ({@link ActivityTask}). */
+    ACTIVITY("Activity");
 
     private final String value;
 

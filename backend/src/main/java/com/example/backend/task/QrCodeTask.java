@@ -1,8 +1,6 @@
 package com.example.backend.task;
 
-import java.security.SecureRandom;
-import java.util.Base64;
-
+import com.example.backend.common.security.SecureTokens;
 import com.example.backend.organization.Organization;
 
 import jakarta.persistence.Column;
@@ -24,8 +22,6 @@ import jakarta.persistence.UniqueConstraint;
 @DiscriminatorValue("QR Code")
 public class QrCodeTask extends Task {
 
-    private static final SecureRandom RANDOM = new SecureRandom();
-
     /** URL-safe, 43 characters. */
     @Column(nullable = false, length = 64)
     private String qrToken;
@@ -37,7 +33,7 @@ public class QrCodeTask extends Task {
     /** A new task with a fresh random token. */
     public QrCodeTask(String title, int points, Organization organization) {
         super(title, points, organization);
-        this.qrToken = newToken();
+        this.qrToken = SecureTokens.newUrlSafeToken();
     }
 
     public String getQrToken() {
@@ -46,17 +42,11 @@ public class QrCodeTask extends Task {
 
     /** Makes every printed copy of the old QR stop working (e.g. after a photo of it went around). */
     public void rotateQrToken() {
-        this.qrToken = newToken();
+        this.qrToken = SecureTokens.newUrlSafeToken();
     }
 
     @Override
     public TaskType getType() {
         return TaskType.QR_CODE;
-    }
-
-    private static String newToken() {
-        byte[] bytes = new byte[32];
-        RANDOM.nextBytes(bytes);
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 }

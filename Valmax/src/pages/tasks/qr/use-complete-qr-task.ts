@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { ApiError, apiErrorMessage } from '@/services/api/api-error';
-import type { QrTaskCompletionApiResponse } from '@/services/api/api.types';
+import type { TaskCompletionApiResponse } from '@/services/api/api.types';
 import { completeQrTask } from '@/services/api/tasks.api';
 
 export type CompleteQrTaskState =
   | { status: 'idle' | 'loading' }
-  | { status: 'success'; result: QrTaskCompletionApiResponse }
+  | { status: 'success'; result: TaskCompletionApiResponse }
   /** `code` is the backend's error code (`already_completed`, `qr_task_not_found`, …), if any. */
   | { status: 'error'; code: string | undefined; message: string };
 

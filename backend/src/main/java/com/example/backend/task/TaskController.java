@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.example.backend.common.security.CurrentUser;
 import com.example.backend.task.dto.CompleteQrTaskRequest;
-import com.example.backend.task.dto.QrTaskCompletionResponse;
+import com.example.backend.task.dto.TaskCompletionResponse;
 
 import jakarta.validation.Valid;
 
@@ -25,7 +25,7 @@ public class TaskController {
 
     /** {@code POST /api/tasks/qr/complete}: I scanned a task's QR code; complete it and give me the XP. */
     @PostMapping("/qr/complete")
-    public QrTaskCompletionResponse completeQrTask(
+    public TaskCompletionResponse completeQrTask(
             @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CompleteQrTaskRequest request) {
         return qrTaskService.complete(CurrentUser.id(jwt), request.token());
     }

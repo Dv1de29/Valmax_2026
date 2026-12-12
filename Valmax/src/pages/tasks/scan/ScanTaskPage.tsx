@@ -11,13 +11,14 @@ import { Spacing } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
 import { ROUTES } from '@/navigation/routes';
 import { ElevatedButton, IconButton } from '@/ui-components';
-import { qrTaskTokenFrom } from '@/utils/qr-task-link';
+import { parseTaskLink } from '@/utils/task-links';
 
 const FRAME_SIZE = 250;
 
 /**
  * In-app QR scanner for tasks. Works in Expo Go (unlike `valmax://` links opened by the phone camera,
- * which need a dev build). A task QR opens `TaskSuccessPage`, the same screen its deep link opens.
+ * which need a dev build). A QR task's code opens `TaskSuccessPage`; a player's activity QR opens the
+ * staff confirm screen (`StaffClaimPage`). Same screens their deep links open.
  */
 export function ScanTaskPage() {
   const router = useRouter();
@@ -30,13 +31,14 @@ export function ScanTaskPage() {
 
   const onScanned = ({ data }: BarcodeScanningResult) => {
     if (handled.current) return;
-    const token = qrTaskTokenFrom(data);
-    if (!token) {
+    const link = parseTaskLink(data);
+    if (!link) {
       setNotATask(true);
       return;
     }
     handled.current = true;
-    router.replace(ROUTES.taskQr(token));
+    // A task's QR completes it for me; a player's activity QR opens the staff confirm screen.
+    router.replace(link.kind === 'qrTask' ? ROUTES.taskQr(link.token) : ROUTES.activityClaim(link.code));
   };
 
   const closeButton = (
