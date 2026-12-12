@@ -42,3 +42,6 @@ application-local.yml
 *.key
 *.p12
 *.jks
+
+### Local H2 database files ###
+data/

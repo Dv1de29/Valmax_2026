@@ -41,3 +41,26 @@ com.example.backend
 - Configuration goes in `src/main/resources/application.properties`. Use `@ConfigurationProperties` records for groups of settings. No secrets in the repo; use environment variables.
 - Small methods, descriptive names, no commented-out code. Use `Optional` for "may not exist" return values, never as a field or parameter.
 - When an endpoint changes, update the TypeScript types and API call in `Valmax/src/services/api/` too (see the root CLAUDE.md).
+
+## Database and entities
+
+- Dev database is H2 in PostgreSQL mode, stored in `backend/data/` (git-ignored). Tests use an in-memory H2 (`src/test/resources/config/application.properties`). The H2 console is at `/h2-console`. Moving to PostgreSQL later means swapping the `h2` dependency for `org.postgresql:postgresql` and changing `spring.datasource.*`.
+- Schema: `ddl-auto=update` for now, so Hibernate creates tables and adds columns from the entities. Before there is real data, switch to Flyway migrations (`src/main/resources/db/migration/V1__init.sql`, …) and set `ddl-auto=validate`.
+- Current model (one package per feature):
+  - `user/User` (`users`)
+  - `auth/RefreshToken` (`refresh_tokens`)
+  - `friendship/Friendship` (`friendships`, one row per user pair)
+  - `map/MapLocation` (`map_locations`, `x`/`y` are 0..1 fractions of the map image)
+  - `task/Task` (`tasks`), `task/TaskSession` (`task_sessions`), `task/TaskSessionMember` (`task_session_members`). Solo and group attempts are both sessions.
+
+Entity rules:
+- Extend `common/persistence/BaseEntity`, which gives a UUID `id`, `createdAt`/`updatedAt` (UTC `Instant`) and `version` (optimistic locking). Don't redeclare these fields.
+- Table names are plural snake_case. Never use `user`, `order` or `group`, which are reserved in PostgreSQL. Columns are derived from field names (`displayName` → `display_name`).
+- Use a `protected` no-arg constructor for JPA, plus a public constructor (or static factory) taking the required fields. Getters and setters are written by hand; no Lombok.
+- Enums use `@Enumerated(EnumType.STRING)` with a `length`. Times use `Instant`. Avoid database-specific column types (JSON, arrays).
+- Every relation is `fetch = FetchType.LAZY` with an explicit `@JoinColumn(name = "..._id")`. Add an `@Index` on foreign keys that aren't already the first column of a unique constraint. Name constraints `uk_<table>_<cols>` and indexes `idx_<table>_<col>`.
+- Invariants live in the entity (e.g. `Friendship.request` orders the pair, and `Task.setParticipants` checks min ≤ max). Validate column ranges with Jakarta annotations (`@Min`, `@DecimalMax`).
+- Child collections are changed only through the parent (`TaskSession.addMember`); the getter returns an unmodifiable view.
+- **Adding a column:** add the field to the entity, nullable or with a default so existing rows stay valid (later also a Flyway `V<n>__...sql`). Expose it by adding it to the response/request record, and update the matching type in `Valmax/src/services/api/api.types.ts`.
+- **New task completion method:** add a `TaskType` value and a 1-to-1 settings table (`task_<type>_settings`). Never add per-type columns to `tasks`.
+- Entities never leave the service layer. Controllers return DTO records.
