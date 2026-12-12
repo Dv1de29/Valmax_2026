@@ -47,12 +47,13 @@ com.example.backend
 - Dev database is H2 in PostgreSQL mode, stored in `backend/data/` (git-ignored). Tests use an in-memory H2 (`src/test/resources/config/application.properties`). The H2 console is at `/h2-console`. Moving to PostgreSQL later means swapping the `h2` dependency for `org.postgresql:postgresql` and changing `spring.datasource.*`.
 - Schema: `ddl-auto=update` for now, so Hibernate creates tables and adds columns from the entities. Before there is real data, switch to Flyway migrations (`src/main/resources/db/migration/V1__init.sql`, …) and set `ddl-auto=validate`.
 - Current model (one package per feature):
-  - `user/User` (`users`, incl. `last_spin_at` for the daily wheel spin)
+  - `user/User` (`users`, incl. `last_spin_at` for the daily wheel spin, and nullable `organization_id`: a user is in at most one organization; check with `user.isMemberOf(org)`). `role` (`UserRole`: `USER`, `ORGANIZATION_MEMBER`, `ADMIN`) follows the organization: `setOrganization` makes it `ORGANIZATION_MEMBER` or back to `USER`, and `ADMIN` is kept (toggle with `setAdmin`). There's no plain `setRole`, so role and organization can't disagree. The role is in the JWT `roles` claim (`ROLE_ORGANIZATION_MEMBER` for `hasRole(...)`), and a change reaches the token at the next refresh.
+  - `organization/Organization` (`organizations`: unique `name`, `description`). The groups running the festival; every task belongs to one, and its members will get their own role on its tasks (decided in services from `users.organization_id`, not stored on the task). No organization endpoints yet; `GET /api/users/me` (and the `user` in auth responses) includes `organization: { id, name }` or `null` (`organization/dto/OrganizationSummaryResponse.from`, null-safe; build `UserResponse` inside a transaction since the relation is lazy). The dev seed creates "Valmax Festival" with andrei.ionescu and ioana.pop as members.
   - `wheel/WonPrize` (`won_prizes`, prizes won on the wheel with their voucher codes)
   - `auth/RefreshToken` (`refresh_tokens`)
   - `friendship/Friendship` (`friendships`, one row per user pair)
   - `map/MapLocation` (`map_locations`, `x`/`y` are 0..1 fractions of the map image)
-  - `task/Task` (`tasks`, abstract parent) with subclasses such as `task/GenericTask` (`generic_tasks`), plus `task/TaskSession` (`task_sessions`), `task/TaskSessionMember` (`task_session_members`). Solo and group attempts are both sessions.
+  - `task/Task` (`tasks`, abstract parent; required `organization_id`, passed to every subclass constructor and never null; note Hibernate puts `check (type = 'GENERIC')` on `tasks.type`, so a new `TaskType` needs that check dropped on existing databases) with subclasses such as `task/GenericTask` (`generic_tasks`), plus `task/TaskSession` (`task_sessions`), `task/TaskSessionMember` (`task_session_members`). Solo and group attempts are both sessions.
 
 Entity rules:
 - Extend `common/persistence/BaseEntity`, which gives a UUID `id`, `createdAt`/`updatedAt` (UTC `Instant`) and `version` (optimistic locking). Don't redeclare these fields.

@@ -12,6 +12,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.example.backend.organization.Organization;
+import com.example.backend.organization.OrganizationRepository;
 import com.example.backend.squad.Squad;
 import com.example.backend.squad.SquadInvite;
 import com.example.backend.squad.SquadInviteRepository;
@@ -59,7 +61,13 @@ public class DevDataSeeder implements ApplicationRunner {
     /** Gets a pending invite to demo's squad, to show the invites list on Profile. */
     static final String DEMO_INVITEE = "sam_okafor";
 
+    /** The organizers; tasks will belong to it. Its staff accounts must be in {@link #PROFILES}. */
+    static final String ORGANIZATION_NAME = "Valmax Festival";
+    private static final String ORGANIZATION_DESCRIPTION = "The team running the Valmax festival.";
+    static final List<String> ORGANIZATION_MEMBERS = List.of("andrei.ionescu", "ioana.pop");
+
     private final UserRepository users;
+    private final OrganizationRepository organizations;
     private final SquadRepository squads;
     private final SquadMemberRepository squadMembers;
     private final SquadInviteRepository squadInvites;
@@ -70,8 +78,10 @@ public class DevDataSeeder implements ApplicationRunner {
             SquadRepository squads,
             SquadMemberRepository squadMembers,
             SquadInviteRepository squadInvites,
+            OrganizationRepository organizations,
             PasswordEncoder passwordEncoder) {
         this.users = users;
+        this.organizations = organizations;
         this.squads = squads;
         this.squadMembers = squadMembers;
         this.squadInvites = squadInvites;
@@ -84,6 +94,7 @@ public class DevDataSeeder implements ApplicationRunner {
         seedAccounts();
         seedDemoSquad();
         seedDemoInvite();
+        seedOrganization();
     }
 
     private void seedAccounts() {
@@ -133,6 +144,27 @@ public class DevDataSeeder implements ApplicationRunner {
         }
         squadInvites.save(new SquadInvite(squad, invitee, squad.getLeader()));
         log.info("Dev seed: invited @{} to '{}'", DEMO_INVITEE, squad.getName());
+    }
+
+    /**
+     * Creates the festival organizers' organization ({@value #ORGANIZATION_NAME}) if missing and
+     * puts {@link #ORGANIZATION_MEMBERS} in it, unless they already belong to an organization.
+     */
+    private void seedOrganization() {
+        Organization organization = organizations.findByName(ORGANIZATION_NAME).orElseGet(() -> {
+            Organization created = new Organization(ORGANIZATION_NAME);
+            created.setDescription(ORGANIZATION_DESCRIPTION);
+            log.info("Dev seed: created organization '{}'", ORGANIZATION_NAME);
+            return organizations.save(created);
+        });
+        ORGANIZATION_MEMBERS.stream()
+                .map(users::findByUsername)
+                .flatMap(Optional::stream)
+                .filter(user -> user.getOrganization() == null)
+                .forEach(user -> {
+                    user.setOrganization(organization);
+                    log.info("Dev seed: added @{} to '{}'", user.getUsername(), ORGANIZATION_NAME);
+                });
     }
 
     record SeedProfile(String username, String displayName) {

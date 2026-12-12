@@ -21,7 +21,14 @@ export interface HealthApiResponse {
   status: 'ok';
 }
 
-export type UserRoleApi = 'USER' | 'ADMIN';
+/** `ORGANIZATION_MEMBER`: the account works for an organization (festival staff, sponsor, …). */
+export type UserRoleApi = 'USER' | 'ORGANIZATION_MEMBER' | 'ADMIN';
+
+/** An organization embedded in other responses (backend `OrganizationSummaryResponse`). */
+export interface OrganizationSummaryApiResponse {
+  id: string;
+  name: string;
+}
 
 /** `GET /api/users/me` (backend `UserResponse`). Dates are ISO-8601 strings. */
 export interface UserApiResponse {
@@ -32,6 +39,8 @@ export interface UserApiResponse {
   /** Path like `/api/files/avatars/x.jpg` (or a full URL); pass it through `resolveFileUrl`. */
   avatarUrl: string | null;
   role: UserRoleApi;
+  /** Who they work for; `null` for regular festival-goers. */
+  organization: OrganizationSummaryApiResponse | null;
   createdAt: string;
 }
 

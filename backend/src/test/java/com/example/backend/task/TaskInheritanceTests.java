@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 
+import com.example.backend.organization.Organization;
 import com.example.backend.user.User;
 
 import jakarta.persistence.DiscriminatorValue;
@@ -26,9 +27,13 @@ class TaskInheritanceTests {
     @Autowired
     private TaskRepository tasks;
 
+    private Organization organization() {
+        return em.persistAndFlush(new Organization("Organizers"));
+    }
+
     @Test
     void subclassIsStoredInBothTablesWithItsType() {
-        GenericTask task = em.persistAndFlush(new GenericTask("Find the hidden sign", 10));
+        GenericTask task = em.persistAndFlush(new GenericTask("Find the hidden sign", 10, organization()));
 
         Object type = em.getEntityManager()
                 .createNativeQuery("select type from tasks where id = :id")
@@ -45,7 +50,7 @@ class TaskInheritanceTests {
 
     @Test
     void queryingTheParentReturnsSubclassInstances() {
-        em.persistAndFlush(new GenericTask("Dance at the main stage", 50));
+        em.persistAndFlush(new GenericTask("Dance at the main stage", 50, organization()));
         em.clear();
 
         assertThat(tasks.findAll())
@@ -58,7 +63,7 @@ class TaskInheritanceTests {
     @Test
     void asUnwrapsLazyProxiesToTheSubclass() {
         User ana = em.persistAndFlush(new User("ana@example.com", "ana", "hash", "Ana"));
-        Task task = em.persistAndFlush(new GenericTask("Find the hidden sign", 10));
+        Task task = em.persistAndFlush(new GenericTask("Find the hidden sign", 10, organization()));
         TaskSession session = em.persistAndFlush(new TaskSession(task, ana));
         em.clear();
 
@@ -69,7 +74,7 @@ class TaskInheritanceTests {
 
     @Test
     void asRejectsTheWrongSubclass() {
-        Task task = em.persistAndFlush(new GenericTask("Find the hidden sign", 10));
+        Task task = em.persistAndFlush(new GenericTask("Find the hidden sign", 10, organization()));
 
         abstract class OtherTask extends Task {
         }

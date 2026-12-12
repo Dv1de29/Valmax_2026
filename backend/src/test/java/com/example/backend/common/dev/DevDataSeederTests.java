@@ -9,10 +9,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.example.backend.organization.OrganizationRepository;
 import com.example.backend.squad.SquadInviteRepository;
 import com.example.backend.squad.SquadMemberRepository;
 import com.example.backend.squad.SquadRepository;
+import com.example.backend.user.User;
 import com.example.backend.user.UserRepository;
+import com.example.backend.user.UserRole;
 
 @SpringBootTest(properties = {
     "app.dev-seed.enabled=true",
@@ -35,6 +38,9 @@ class DevDataSeederTests {
 
     @Autowired
     private SquadInviteRepository squadInvites;
+
+    @Autowired
+    private OrganizationRepository organizations;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -64,5 +70,13 @@ class DevDataSeederTests {
         assertThat(squadInvites.findPendingFor(invitee.getId()))
                 .singleElement()
                 .satisfies(invite -> assertThat(invite.getSquad().getId()).isEqualTo(squad.getId()));
+
+        assertThat(organizations.count()).isEqualTo(1);
+        var organization = organizations.findByName(DevDataSeeder.ORGANIZATION_NAME).orElseThrow();
+        DevDataSeeder.ORGANIZATION_MEMBERS.forEach(username ->
+                assertThat(users.findByUsername(username).orElseThrow())
+                        .satisfies(member -> assertThat(member.isMemberOf(organization)).isTrue())
+                        .extracting(User::getRole).isEqualTo(UserRole.ORGANIZATION_MEMBER));
+        assertThat(demo.getOrganization()).isNull();
     }
 }
