@@ -44,12 +44,15 @@ export const VenueBottomSheet = memo(function VenueBottomSheet(props: VenueBotto
   if (props.content) last.current = props.content;
   const content = props.content ?? last.current;
 
-  const y = useSharedValue(sheetH);
+  // Closed = pushed down by its whole height, bottom inset included (the sheet is sheetH + bottomInset
+  // tall); otherwise a strip of it peeks out above the screen edge, e.g. under a floating tab bar.
+  const hiddenY = sheetH + props.bottomInset + 40;
+  const y = useSharedValue(hiddenY);
   const dragStart = useSharedValue(0);
 
   useEffect(() => {
-    y.value = open ? withSpring(0, { damping: 20, stiffness: 190, mass: 0.8 }) : withTiming(sheetH + 40, { duration: 240, easing: Easing.in(Easing.cubic) });
-  }, [open, sheetH, y]);
+    y.value = open ? withSpring(0, { damping: 20, stiffness: 190, mass: 0.8 }) : withTiming(hiddenY, { duration: 240, easing: Easing.in(Easing.cubic) });
+  }, [open, hiddenY, y]);
 
   const onClose = props.onClose;
   const drag = Gesture.Pan()
