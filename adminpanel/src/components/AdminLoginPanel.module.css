@@ -1,0 +1,185 @@
+.card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--accent-solid) 35%, var(--border-default));
+  background-color: color-mix(in srgb, var(--surface-background) 92%, transparent);
+  backdrop-filter: blur(16px);
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  box-shadow:
+    0 20px 50px color-mix(in srgb, var(--shadow-dark) 80%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--accent-solid) 14%, transparent);
+}
+
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(
+    90deg,
+    var(--accent-solid),
+    var(--pro-solid),
+    var(--freeze-solid),
+    var(--avatar-lavender),
+    var(--avatar-rose)
+  );
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border-default) 85%, transparent);
+}
+
+.roleBadge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 4px 10px;
+  margin-bottom: 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--caution-text);
+  background-color: color-mix(in srgb, var(--caution-surface) 82%, var(--surface-underground));
+  border: 1px solid color-mix(in srgb, var(--caution-solid) 45%, transparent);
+}
+
+.title {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+}
+
+.subtitle {
+  font-size: 13px;
+  color: var(--text-tertiary);
+  line-height: 1.5;
+  margin-top: 4px;
+}
+
+.subtitle code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  color: var(--accent-text);
+  background-color: color-mix(in srgb, var(--accent-surface) 80%, var(--surface-underground));
+  border: 1px solid color-mix(in srgb, var(--accent-solid) 40%, transparent);
+  padding: 1px 6px;
+  border-radius: 5px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-text);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.input {
+  width: 100%;
+  border: 1px solid var(--border-default);
+  background-color: color-mix(in srgb, var(--surface-underground) 88%, var(--surface-top));
+  color: var(--text-primary);
+  border-radius: 10px;
+  padding: 11px 13px;
+  font-size: 14px;
+  outline: none;
+  color-scheme: dark;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.input::placeholder {
+  color: var(--border-stronger);
+}
+
+.input:hover {
+  border-color: var(--border-strong);
+}
+
+.input:focus {
+  border-color: var(--border-accent);
+  background-color: var(--surface-underground);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-solid) 28%, transparent);
+}
+
+.errorBox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background-color: var(--negative-surface);
+  border: 1px solid var(--negative-solid);
+  color: var(--negative-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--border-default) 85%, transparent);
+}
+
+.notice {
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+.submitBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent-text) 40%, transparent);
+  background: linear-gradient(135deg, var(--cta-primary), var(--pro-solid));
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent-on-solid);
+  cursor: pointer;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--cta-primary) 40%, transparent);
+  transition: transform 0.14s ease, filter 0.15s ease, box-shadow 0.15s ease;
+}
+
+.submitBtn:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--cta-primary) 52%, transparent);
+}
+
+.submitBtn:active:not(:disabled) {
+  transform: translateY(0);
+  background: var(--cta-secondary);
+}
+
+.submitBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

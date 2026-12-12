@@ -34,11 +34,13 @@ import com.example.backend.user.UserRole;
 public class DevDataSeeder implements ApplicationRunner {
 
     public static final String DEMO_EMAIL = "demo@valmax.dev";
+    public static final String ADMIN_EMAIL = "admin@valmax.dev";
     public static final String DEMO_PASSWORD = "password123";
     private static final String EMAIL_DOMAIN = "@valmax.dev";
 
     /** Login emails are {@code <username>@valmax.dev}. */
     static final List<SeedProfile> PROFILES = List.of(
+            new SeedProfile("admin", "Festival Admin", UserRole.ADMIN),
             new SeedProfile("demo", "Demo User"),
             new SeedProfile("alex.rivera", "Alex Rivera"),
             new SeedProfile("maya_chen", "Maya Chen"),
@@ -160,7 +162,6 @@ public class DevDataSeeder implements ApplicationRunner {
         SeedProfile(String username, String displayName) {
             this(username, displayName, UserRole.USER);
         }
-
         String email() {
             return username + EMAIL_DOMAIN;
         }

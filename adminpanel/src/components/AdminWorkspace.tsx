@@ -1,0 +1,50 @@
+'use client';
+
+import React, { useState } from 'react';
+import type { AdminUser } from '@/lib/adminSession';
+import { TopHeader } from '@/components/TopHeader';
+import { AdminLoginPanel } from '@/components/AdminLoginPanel';
+import { TaskInserter } from '@/components/TaskInserter';
+import styles from '@/app/page.module.css';
+
+interface AdminWorkspaceProps {
+  initialUser: AdminUser | null;
+}
+
+export function AdminWorkspace({ initialUser }: AdminWorkspaceProps) {
+  const [adminUser, setAdminUser] = useState<AdminUser | null>(initialUser);
+
+  const handleLogout = async () => {
+    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    setAdminUser(null);
+  };
+
+  return (
+    <div className={styles.shell}>
+      <TopHeader
+        statusLabel="Admin Auth Required"
+        adminUser={adminUser}
+        onLogout={handleLogout}
+      />
+
+      <main className={`container ${styles.main}`}>
+        <section className={styles.heroHeader}>
+          <div className={styles.festivalBadge}>
+            <span className={styles.festivalBadgeDot} aria-hidden="true" />
+            <span>BP!F VI · FESTIVAL CONTROL ROOM</span>
+          </div>
+          <h1 className={styles.heroTitle}>BP!F VI Admin</h1>
+          <p className={styles.heroSubtitle}>
+            {adminUser
+              ? 'Launch main stage quests and optional side challenges for festivalgoers in real time.'
+              : 'Sign in with a verified ADMIN account to manage and publish festival tasks.'}
+          </p>
+        </section>
+
+        <div className={styles.inserterWrap}>
+          {adminUser ? <TaskInserter /> : <AdminLoginPanel onAuthenticated={setAdminUser} />}
+        </div>
+      </main>
+    </div>
+  );
+}
