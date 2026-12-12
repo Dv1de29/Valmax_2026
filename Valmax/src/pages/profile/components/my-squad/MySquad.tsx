@@ -1,7 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/ThemedText';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
 import type { SquadApiResponse, SquadInviteApiResponse, UserSummaryApiResponse } from '@/services/api/api.types';
 import { ElevatedButton } from '@/ui-components';
@@ -59,7 +59,7 @@ export function MySquad({
   onDeclineInvite,
 }: MySquadProps) {
   const colors = useColors();
-  const cardStyle = [styles.card, { backgroundColor: colors.surface.selected }];
+  const cardStyle = [styles.card, { backgroundColor: colors.surface.top, borderColor: colors.border.default }];
 
   if (status === 'loading') {
     return (
@@ -162,7 +162,8 @@ const styles = StyleSheet.create({
   card: {
     gap: Spacing.three,
     padding: Spacing.three,
-    borderRadius: 24,
+    borderRadius: Radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   header: {
     flexDirection: 'row',

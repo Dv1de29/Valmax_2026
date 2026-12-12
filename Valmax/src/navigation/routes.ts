@@ -21,10 +21,26 @@ export const ROUTES = {
   developer: '/settings/developer' as Href,
   developerColors: '/settings/developer/colors' as Href,
   developerMap: '/settings/developer/map' as Href,
-  /** My organization's task QR codes (dev only; organization members). */
+  /** Every QR task's code (dev only). */
   developerTaskCodes: '/settings/developer/task-codes' as Href,
+  /** Activities I can start (dev entry until tasks get their own screens). */
+  developerActivities: '/settings/developer/activities' as Href,
+  /** Pop-battle variants to host (dev entry for now). */
+  developerPopBattles: '/settings/developer/pop-battles' as Href,
   spinWheel: '/spin-wheel' as Href,
   prizes: '/prizes' as Href,
+  /** Start an activity and show my QR for staff. */
+  activity: (taskId: string) => `/tasks/activity/${taskId}` as Href,
+  /** Staff: confirm the player's activity behind a scanned QR code. */
+  activityClaim: (code: string) => `/tasks/activity/claim/${code}` as Href,
+  /** My activity's result (opened by the TASK_COMPLETED socket event). */
+  activityResult: (sessionId: string) => `/tasks/activity/session/${sessionId}` as Href,
+  /** Host a pop battle of a variant: my join QR, waiting for an opponent. */
+  popBattleHost: (taskId: string) => `/battles/pop/host/${taskId}` as Href,
+  /** What a hosted battle's QR opens: join it. */
+  popBattleJoin: (code: string) => `/battles/pop/join/${code}` as Href,
+  /** The battle itself: countdown, the bubble, the result. */
+  popBattle: (battleId: string) => `/battles/pop/${battleId}` as Href,
   /** In-app QR scanner for tasks. */
   taskScan: '/tasks/scan' as Href,
   /** Completes the QR task with this token (what a task QR's `valmax://tasks/qr/<token>` link opens). */

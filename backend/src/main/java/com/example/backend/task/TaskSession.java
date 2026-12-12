@@ -19,6 +19,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 /**
  * One attempt at a {@link Task}. Solo and group tasks work the same way:
@@ -29,6 +30,7 @@ import jakarta.persistence.Table;
 @Entity
 @Table(
         name = "task_sessions",
+        uniqueConstraints = @UniqueConstraint(name = "uk_task_sessions_claim_code", columnNames = "claim_code"),
         indexes = {
             @Index(name = "idx_task_sessions_task", columnList = "task_id"),
             @Index(name = "idx_task_sessions_created_by", columnList = "created_by_id")
@@ -50,6 +52,26 @@ public class TaskSession extends BaseEntity {
     private Instant startedAt;
 
     private Instant completedAt;
+
+    /**
+     * One-time code in the player's QR for tasks a staff member confirms (activities). Random, so it
+     * can't be guessed from ids; cleared once used. {@code null} for tasks without a claim.
+     */
+    @Column(length = 64)
+    private String claimCode;
+
+    /** When {@link #claimCode} stops working; the player then starts again for a fresh code. */
+    private Instant claimExpiresAt;
+
+    /** The organization member who confirmed it; {@code null} for self-completed tasks (QR). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "validated_by_id")
+    private User validatedBy;
+
+    /** XP the player got, and the squad multiplier behind it; set when completed. */
+    private Integer xpAwarded;
+
+    private Double multiplierApplied;
 
     /** Saved and deleted together with the session. */
     @OneToMany(mappedBy = "session", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -103,6 +125,53 @@ public class TaskSession extends BaseEntity {
 
     public void setCompletedAt(Instant completedAt) {
         this.completedAt = completedAt;
+    }
+
+    /** Gives the session a fresh claim code (replacing any older one). */
+    public void issueClaim(String code, Instant expiresAt) {
+        this.claimCode = code;
+        this.claimExpiresAt = expiresAt;
+    }
+
+    public boolean isClaimValidAt(Instant now) {
+        return claimCode != null && claimExpiresAt != null && now.isBefore(claimExpiresAt);
+    }
+
+    /** Marks it completed with the reward paid; a used claim code stops working. */
+    public void complete(Instant at, User validatedBy, int xpAwarded, double multiplierApplied) {
+        if (status == TaskSessionStatus.COMPLETED) {
+            throw new IllegalStateException("Session " + getId() + " is already completed");
+        }
+        this.status = TaskSessionStatus.COMPLETED;
+        if (startedAt == null) {
+            this.startedAt = at;
+        }
+        this.completedAt = at;
+        this.validatedBy = validatedBy;
+        this.xpAwarded = xpAwarded;
+        this.multiplierApplied = multiplierApplied;
+        this.claimCode = null;
+        this.claimExpiresAt = null;
+    }
+
+    public String getClaimCode() {
+        return claimCode;
+    }
+
+    public Instant getClaimExpiresAt() {
+        return claimExpiresAt;
+    }
+
+    public User getValidatedBy() {
+        return validatedBy;
+    }
+
+    public Integer getXpAwarded() {
+        return xpAwarded;
+    }
+
+    public Double getMultiplierApplied() {
+        return multiplierApplied;
     }
 
     /** Read-only view; change membership through {@link #addMember}. */

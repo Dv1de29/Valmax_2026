@@ -8,7 +8,7 @@ import { useColors } from '@/hooks/use-colors';
 /** Horizontal padding of a row; `SettingsSection` insets its dividers by the same amount. */
 export const SETTING_ROW_PADDING = 20;
 
-const ICON_SIZE = 24;
+const ICON_SIZE = 20;
 
 export interface SettingRowProps {
   /** Left icon, given the theme's text color: `(color) => <Bell color={color} size={size} />`. */
@@ -36,8 +36,8 @@ export function SettingRow({ icon, label, value, onPress }: SettingRowProps) {
       accessibilityLabel={value ? `${label}, ${value}` : label}
       disabled={!onPress}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surface.top }]}>
-      <View style={styles.icon}>{icon(colors.text.primary, ICON_SIZE)}</View>
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surface.selected }]}>
+      <View style={[styles.icon, { backgroundColor: colors.accent.surface }]}>{icon(colors.accent.text, ICON_SIZE)}</View>
       <ThemedText style={styles.label} numberOfLines={1}>
         {label}
       </ThemedText>
@@ -46,7 +46,7 @@ export function SettingRow({ icon, label, value, onPress }: SettingRowProps) {
           {value}
         </ThemedText>
       )}
-      <ChevronRight color={colors.text.primary} size={ICON_SIZE} />
+      {onPress ? <ChevronRight color={colors.text.tertiary} size={20} /> : null}
     </Pressable>
   );
 }
@@ -55,18 +55,21 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 16,
-    minHeight: 64,
+    gap: 14,
+    minHeight: 60,
     paddingHorizontal: SETTING_ROW_PADDING,
-    paddingVertical: 16,
+    paddingVertical: 10,
   },
   icon: {
-    width: ICON_SIZE,
+    width: ICON_SIZE + 16,
+    height: ICON_SIZE + 16,
+    borderRadius: 12,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   label: {
     flex: 1,
-    fontSize: 18,
+    fontSize: 16,
     lineHeight: 24,
     fontWeight: 600,
   },

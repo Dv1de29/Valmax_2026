@@ -1,20 +1,20 @@
-import { Check } from 'lucide-react-native';
+import * as Haptics from 'expo-haptics';
+import { Heart } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing, Type } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
 import type { LineupArtistApiResponse } from '@/services/api/api.types';
 
 import { SunsetArt } from './SunsetArt';
 
-/** A set after midnight belongs to the evening before: shift by 6 h so it shows that evening's date. */
+/** A set after midnight belongs to the evening before: shift by 6 h so it shows that evening's day. */
 const NIGHT_SHIFT_MS = 6 * 60 * 60 * 1000;
+const ART_HEIGHT = 168;
 
 function dayLabel(startsAt: string): string {
   const evening = new Date(new Date(startsAt).getTime() - NIGHT_SHIFT_MS);
-  const weekday = evening.toLocaleDateString(undefined, { weekday: 'long' });
-  const date = evening.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-  return `${weekday} · ${date}`.toUpperCase();
+  return evening.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
 function timeLabel(iso: string): string {
@@ -28,45 +28,54 @@ interface LineupCardProps {
   onToggleSave: () => void;
 }
 
-/** One set: drawn sunset, date pill, stage, artist name, genre and time, with a Save set toggle. */
+/**
+ * One performance: artwork with the day and a save (heart) button on top, then stage, artist and
+ * time. Artist photos aren't available yet, so each card gets its own drawn sunset scene.
+ */
 export function LineupCard({ artist, width, variant, onToggleSave }: LineupCardProps) {
   const colors = useColors();
   const art = colors.festival;
 
   return (
-    <View style={[styles.card, { width, backgroundColor: art.night, borderColor: art.glow }]}>
-      <SunsetArt art={art} variant={variant} />
-      <View style={[styles.datePill, { backgroundColor: art.night, borderColor: art.onArtMuted }]}>
-        <Text style={[styles.dateText, { color: art.onArt }]}>{dayLabel(artist.startsAt)}</Text>
-      </View>
-
-      <View style={styles.footer}>
-        <View style={styles.info}>
-          <Text style={[styles.stage, { color: art.neon }]}>{artist.stage}</Text>
-          <Text style={[styles.name, { color: art.onArt }]} numberOfLines={1} adjustsFontSizeToFit>
-            {artist.name.toUpperCase()}
-          </Text>
-          <Text style={[styles.genre, { color: art.onArtMuted }]}>
-            {artist.genre} · {timeLabel(artist.startsAt)}
-          </Text>
+    <View style={[styles.card, { width, backgroundColor: colors.surface.top, borderColor: colors.border.default }]}>
+      <View style={[styles.art, { backgroundColor: art.night }]}>
+        <SunsetArt art={art} variant={variant} />
+        <View style={[styles.day, { backgroundColor: colors.festival.glass }]}>
+          <Text style={[Type.label, { color: art.onArt }]}>{dayLabel(artist.startsAt)}</Text>
         </View>
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ selected: artist.saved }}
-          accessibilityLabel={artist.saved ? `Remove ${artist.name} from saved sets` : `Save ${artist.name}'s set`}
-          onPress={onToggleSave}
+          accessibilityLabel={artist.saved ? `Remove ${artist.name} from your saved sets` : `Save ${artist.name}'s set`}
+          hitSlop={8}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            onToggleSave();
+          }}
           style={({ pressed }) => [
             styles.save,
-            artist.saved
-              ? { backgroundColor: art.neon, borderColor: art.neon }
-              : { backgroundColor: art.night, borderColor: art.onArtMuted },
+            { backgroundColor: artist.saved ? art.neon : colors.festival.glass },
             pressed && styles.pressed,
           ]}>
-          {artist.saved && <Check color={art.night} size={16} strokeWidth={3} />}
-          <Text style={[styles.saveText, { color: artist.saved ? art.night : art.onArt }]}>
-            {artist.saved ? 'Saved' : 'Save set'}
-          </Text>
+          <Heart
+            color={art.onArt}
+            fill={artist.saved ? art.onArt : 'transparent'}
+            size={18}
+            strokeWidth={2.2}
+          />
         </Pressable>
+      </View>
+
+      <View style={styles.info}>
+        <Text style={[Type.label, { color: colors.festival.neon }]} numberOfLines={1}>
+          {artist.stage}
+        </Text>
+        <Text style={[styles.name, { color: colors.text.primary }]} numberOfLines={1}>
+          {artist.name}
+        </Text>
+        <Text style={[Type.caption, { color: colors.text.secondary }]} numberOfLines={1}>
+          {artist.genre} · {timeLabel(artist.startsAt)}
+        </Text>
       </View>
     </View>
   );
@@ -74,63 +83,41 @@ export function LineupCard({ artist, width, variant, onToggleSave }: LineupCardP
 
 const styles = StyleSheet.create({
   card: {
-    height: 300,
-    borderRadius: 24,
-    borderWidth: 1,
+    borderRadius: Radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
-    justifyContent: 'space-between',
-    padding: Spacing.three,
   },
-  datePill: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-    borderRadius: 20,
-    borderWidth: 1,
-  },
-  dateText: {
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 0.5,
-  },
-  footer: {
+  art: {
+    height: ART_HEIGHT,
+    overflow: 'hidden',
+    padding: Spacing.two + 4,
     flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: Spacing.two,
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
   },
-  info: {
-    flex: 1,
-    gap: 2,
-  },
-  stage: {
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  name: {
-    fontSize: 30,
-    lineHeight: 34,
-    fontWeight: '900',
-    fontStyle: 'italic',
-    letterSpacing: -0.5,
-  },
-  genre: {
-    fontSize: 14,
-    fontWeight: '600',
+  day: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: Radius.pill,
   },
   save: {
-    flexDirection: 'row',
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     alignItems: 'center',
-    gap: Spacing.one,
-    minHeight: 44,
-    paddingHorizontal: Spacing.three,
-    borderRadius: 14,
-    borderWidth: 1,
-  },
-  saveText: {
-    fontSize: 14,
-    fontWeight: '800',
+    justifyContent: 'center',
   },
   pressed: {
-    opacity: 0.7,
+    opacity: 0.75,
+  },
+  info: {
+    padding: Spacing.three,
+    gap: 3,
+  },
+  name: {
+    fontSize: 20,
+    lineHeight: 24,
+    fontWeight: '800',
+    letterSpacing: -0.4,
   },
 });

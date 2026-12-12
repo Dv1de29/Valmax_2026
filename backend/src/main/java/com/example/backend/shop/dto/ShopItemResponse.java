@@ -6,7 +6,7 @@ import com.example.backend.shop.ShopIcon;
 /**
  * An item in the shop, seen by the signed-in user.
  *
- * @param featured    the sponsor offer shown in the big card above the grid
+ * @param featured    shown in the featured carousel above the grid
  * @param purchased   whether I already bought it (each item once)
  * @param voucherCode my voucher for it once bought, shown as a QR at {@code location}; otherwise {@code null}
  */

@@ -4,6 +4,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from '
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { WheelPrizeIcon } from '@/components/WheelPrizeIcon';
+import { Elevation } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
 import type { WheelSegmentApiResponse } from '@/services/api/api.types';
 import { pointAt, slicePath } from '@/utils/wheel-geometry';
@@ -12,7 +13,9 @@ const SPIN_DURATION_MS = 4500;
 /** Full turns before the wheel settles on the prize. */
 const EXTRA_TURNS = 5;
 /** Sizes as fractions of the wheel's diameter. */
-const RIM_WIDTH = 0.03;
+const RIM_WIDTH = 0.022;
+/** Fixed hub in the middle, as a fraction of the size. */
+const HUB_SIZE = 0.16;
 const ICON_SIZE = 0.1;
 const POINTER_WIDTH = 0.09;
 /** How far out the icons sit, as a fraction of the slice radius. */
@@ -70,6 +73,9 @@ export function PrizeWheel({ segments, size, spinTo, onSpinEnd }: PrizeWheelProp
               key={segment.id}
               d={slicePath(center, radius, i * sliceAngle, (i + 1) * sliceAngle)}
               fill={i % 2 === 0 ? colors.wheel.sliceA : colors.wheel.sliceB}
+              stroke={colors.wheel.rim}
+              strokeOpacity={0.12}
+              strokeWidth={1}
             />
           ))}
           <Circle cx={center} cy={center} r={center - rim / 2} stroke={colors.wheel.rim} strokeWidth={rim} fill="none" />
@@ -97,6 +103,23 @@ export function PrizeWheel({ segments, size, spinTo, onSpinEnd }: PrizeWheelProp
         })}
       </Animated.View>
 
+      {/* The hub stays still while the wheel turns under it. */}
+      <View
+        style={[
+          styles.hub,
+          {
+            width: size * HUB_SIZE,
+            height: size * HUB_SIZE,
+            borderRadius: (size * HUB_SIZE) / 2,
+            left: center - (size * HUB_SIZE) / 2,
+            top: center - (size * HUB_SIZE) / 2,
+            backgroundColor: colors.surface.top,
+            borderColor: colors.wheel.rim,
+          },
+        ]}>
+        <View style={[styles.hubDot, { backgroundColor: colors.wheel.rim }]} />
+      </View>
+
       <Svg
         width={pointerWidth}
         height={pointerWidth}
@@ -119,5 +142,17 @@ const styles = StyleSheet.create({
   },
   pointer: {
     position: 'absolute',
+  },
+  hub: {
+    position: 'absolute',
+    borderWidth: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...Elevation.low,
+  },
+  hubDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
   },
 });

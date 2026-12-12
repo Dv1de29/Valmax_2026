@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
-import { AppWindow, HardDrive, MapIcon, Palette, QrCode, Server } from 'lucide-react-native';
+import { AppWindow, HardDrive, MapIcon, Palette, PartyPopper, QrCode, Server, Zap } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Platform, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -88,6 +88,20 @@ export function DeveloperPage() {
               icon={(color, size) => <QrCode color={color} size={size} />}
               label="Task QR codes"
               onPress={() => router.push(ROUTES.developerTaskCodes)}
+            />
+          )}
+          {user && (
+            <SettingRow
+              icon={(color, size) => <PartyPopper color={color} size={size} />}
+              label="Activities"
+              onPress={() => router.push(ROUTES.developerActivities)}
+            />
+          )}
+          {user && (
+            <SettingRow
+              icon={(color, size) => <Zap color={color} size={size} />}
+              label="Pop battles"
+              onPress={() => router.push(ROUTES.developerPopBattles)}
             />
           )}
         </SettingsSection>

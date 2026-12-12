@@ -1,25 +1,25 @@
 import { Platform } from 'react-native';
 import type { MapPin } from './types';
 
-/** Valmax / Vice City palette. */
+/** Valmax palette, matched to the app's design tokens (`theme/colors.ts`, dark mode). */
 export const VX = {
-  obsidian: '#0A0814',
-  glass: 'rgba(12, 10, 24, 0.88)',
-  glassStrong: 'rgba(12, 10, 24, 0.96)',
-  glassSoft: 'rgba(12, 10, 24, 0.62)',
-  magenta: '#FF2E93',
-  amber: '#FF9E2C',
-  cyan: '#00F0FF',
-  violet: '#9B5CFF',
+  obsidian: '#080812',
+  glass: 'rgba(22, 20, 38, 0.88)',
+  glassStrong: 'rgba(22, 20, 38, 0.97)',
+  glassSoft: 'rgba(22, 20, 38, 0.62)',
+  magenta: '#F4519E',
+  amber: '#FF9B64',
+  cyan: '#55DDF5',
+  violet: '#A855F7',
   white: '#FFFFFF',
-  text: '#F4F0FF',
-  textDim: 'rgba(244, 240, 255, 0.62)',
-  textMute: 'rgba(244, 240, 255, 0.38)',
+  text: '#FFFFFF',
+  textDim: 'rgba(255, 255, 255, 0.66)',
+  textMute: 'rgba(255, 255, 255, 0.42)',
   line: 'rgba(255, 255, 255, 0.10)',
   lineStrong: 'rgba(255, 255, 255, 0.22)',
-  locked: '#6E6890',
-  success: '#3DFFB4',
-  danger: '#FF4D6A',
+  locked: '#74718A',
+  success: '#45D6A0',
+  danger: '#FF5C8A',
 } as const;
 
 export const FONT = {

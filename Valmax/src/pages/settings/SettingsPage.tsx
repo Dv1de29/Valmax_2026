@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppearancePicker } from '@/components/AppearancePicker';
 import { ThemedView } from '@/components/ThemedView';
-import { Spacing } from '@/constants/theme';
+import { ScreenPadding, Spacing } from '@/constants/theme';
 import { ROUTES } from '@/navigation/routes';
 import { useAppDispatch } from '@/store';
 import { logOut } from '@/store/auth/auth.thunks';
@@ -21,7 +21,7 @@ export function SettingsPage() {
 
   return (
     <ThemedView style={styles.container}>
-      <ScreenHeader title="Settings" showBack />
+      <ScreenHeader eyebrow="Your app" title="Settings" showBack />
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.five }]}>
         {/* Dev builds only; the route itself is also guarded in app/_layout.tsx. */}
@@ -75,9 +75,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    paddingHorizontal: Spacing.three,
-    paddingTop: Spacing.three,
-    gap: Spacing.five,
+    paddingHorizontal: ScreenPadding,
+    paddingTop: Spacing.two,
+    gap: Spacing.four,
   },
   pickerContainer: {
     padding: SETTING_ROW_PADDING,
