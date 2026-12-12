@@ -1,5 +1,6 @@
-import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
+
+import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
 
 import { apiErrorMessage } from '@/services/api/api-error';
 import type { ShopApiResponse, ShopItemApiResponse } from '@/services/api/api.types';
@@ -28,11 +29,7 @@ export function useShop() {
     }
   }, []);
 
-  useFocusEffect(
-    useCallback(() => {
-      void reload();
-    }, [reload]),
-  );
+  useLoadOnFocus(reload);
 
   /** Rejects with the `ApiError` (e.g. `insufficient_coins`); the caller shows it. */
   const buy = useCallback(async (itemId: string): Promise<ShopItemApiResponse> => {

@@ -161,6 +161,15 @@ export interface SemanticColors {
     onColor: string;
   };
 
+  /**
+   * QR codes. Always dark squares on a white background, in dark mode too: many camera scanners
+   * can't read an inverted (light-on-dark) QR. The background also forms the quiet zone around it.
+   */
+  qr: {
+    foreground: string;
+    background: string;
+  };
+
   /** Prize wheel. A bright object in both modes, so the values are the same in light and dark. */
   wheel: {
     /** Even slices (0, 2, 4…) */
@@ -293,6 +302,10 @@ const lightColors: SemanticColors = {
     rose: '#FFB3D1',
     onColor: '#111111',
   },
+  qr: {
+    foreground: '#111111',
+    background: '#FFFFFF',
+  },
   wheel: {
     sliceA: '#F2DCE3',
     sliceB: '#F7F5F6',
@@ -406,6 +419,10 @@ const darkColors: SemanticColors = {
     peach: '#FFC7A8',
     rose: '#FFB3D1',
     onColor: '#111111',
+  },
+  qr: {
+    foreground: '#111111',
+    background: '#FFFFFF',
   },
   wheel: {
     sliceA: '#F2DCE3',

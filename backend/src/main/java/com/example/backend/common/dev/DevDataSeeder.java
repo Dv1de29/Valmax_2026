@@ -19,6 +19,9 @@ import com.example.backend.squad.SquadInvite;
 import com.example.backend.squad.SquadInviteRepository;
 import com.example.backend.squad.SquadMemberRepository;
 import com.example.backend.squad.SquadRepository;
+import com.example.backend.task.QrCodeTask;
+import com.example.backend.task.QrCodeTaskRepository;
+import com.example.backend.task.dto.QrTaskCodeResponse;
 import com.example.backend.user.User;
 import com.example.backend.user.UserRepository;
 import com.example.backend.user.UserRole;
@@ -71,11 +74,21 @@ public class DevDataSeeder implements ApplicationRunner {
     private static final String ORGANIZATION_DESCRIPTION = "The team running the Valmax festival.";
     static final List<String> ORGANIZATION_MEMBERS = List.of("andrei.ionescu", "ioana.pop");
 
+    /**
+     * QR tasks of the organization above, for any player. Their links are logged on every start, and
+     * the app shows their QRs in Developer menu → Task QR codes.
+     */
+    static final List<DemoQrTask> DEMO_QR_TASKS = List.of(
+            new DemoQrTask("Find the hidden Valmax sign", 150,
+                    "Scan the QR code on the hidden Valmax sign near the main stage."));
+
     private final UserRepository users;
     private final OrganizationRepository organizations;
     private final SquadRepository squads;
     private final SquadMemberRepository squadMembers;
     private final SquadInviteRepository squadInvites;
+    private final QrCodeTaskRepository qrTasks;
+    private final TaskTypeCheckFix taskTypeCheck;
     private final PasswordEncoder passwordEncoder;
 
     public DevDataSeeder(
@@ -84,12 +97,16 @@ public class DevDataSeeder implements ApplicationRunner {
             SquadMemberRepository squadMembers,
             SquadInviteRepository squadInvites,
             OrganizationRepository organizations,
+            QrCodeTaskRepository qrTasks,
+            TaskTypeCheckFix taskTypeCheck,
             PasswordEncoder passwordEncoder) {
         this.users = users;
         this.organizations = organizations;
         this.squads = squads;
         this.squadMembers = squadMembers;
         this.squadInvites = squadInvites;
+        this.qrTasks = qrTasks;
+        this.taskTypeCheck = taskTypeCheck;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -101,6 +118,28 @@ public class DevDataSeeder implements ApplicationRunner {
         seedDemoInvite();
         seedOrganization();
         seedDemoProgress();
+        taskTypeCheck.dropOutdatedCheck(); // before saving a kind of task an older dev database doesn't allow
+        seedDemoQrTasks();
+    }
+
+    /** Creates {@link #DEMO_QR_TASKS} for the organizers if missing, and logs their QR links. */
+    private void seedDemoQrTasks() {
+        Organization organization = organizations.findByName(ORGANIZATION_NAME).orElse(null);
+        if (organization == null) {
+            return;
+        }
+        for (DemoQrTask demo : DEMO_QR_TASKS) {
+            QrCodeTask task = qrTasks.findByTitle(demo.title()).orElseGet(() -> {
+                QrCodeTask created = new QrCodeTask(demo.title(), demo.points(), organization);
+                created.setDescription(demo.description());
+                log.info("Dev seed: created QR task '{}'", demo.title());
+                return qrTasks.save(created);
+            });
+            log.info("Dev seed: QR task '{}' link: {}{}", demo.title(), QrTaskCodeResponse.LINK_PREFIX, task.getQrToken());
+        }
+    }
+
+    record DemoQrTask(String title, int points, String description) {
     }
 
     /** Demo's XP and hype for Home's hero card, until tasks award them. Only while demo still has none. */

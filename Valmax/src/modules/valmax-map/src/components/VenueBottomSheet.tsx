@@ -21,7 +21,7 @@ export interface VenueBottomSheetProps {
   distanceMeters: number | null;
   onClose: () => void;
   /** Demo: walk the player to the open pin / package. */
-  onWalkHere: () => void;
+  onWalkHere: (xPercent: number, yPercent: number) => void;
   onClaimTask: (taskId: string) => void;
   onCompleteTask: (taskId: string) => void;
 }
@@ -178,7 +178,7 @@ function PinContent(props: VenueBottomSheetProps & { content: Extract<VenueSheet
         {!unlocked && pin.unlockXp > 0 ? <Text style={styles.statusXp}>+{pin.unlockXp} XP</Text> : null}
       </View>
 
-      {!unlocked ? <GetThere {...props} /> : null}
+      {!unlocked ? <GetThere {...props} xPercent={pin.xPercent} yPercent={pin.yPercent} /> : null}
 
       <View style={styles.sectionHead}>
         <Text style={styles.section}>TASKS / QUESTS</Text>
@@ -195,9 +195,16 @@ function PinContent(props: VenueBottomSheetProps & { content: Extract<VenueSheet
 }
 
 /** How to reach a spot: simulated walking offers a button, real GPS shows the distance. */
-function GetThere({ locationSource, distanceMeters, busyKey, onWalkHere }: VenueBottomSheetProps) {
+function GetThere({
+  locationSource,
+  distanceMeters,
+  busyKey,
+  onWalkHere,
+  xPercent,
+  yPercent,
+}: VenueBottomSheetProps & { xPercent: number; yPercent: number }) {
   if (locationSource === 'demo') {
-    return <NeonButton label="WALK HERE (DEMO)" onPress={onWalkHere} disabled={!!busyKey} />;
+    return <NeonButton label="WALK HERE (DEMO)" onPress={() => onWalkHere(xPercent, yPercent)} disabled={!!busyKey} />;
   }
   return (
     <View style={[styles.status, { borderColor: VX.cyan }]}>
@@ -277,7 +284,7 @@ function DropContent(props: VenueBottomSheetProps & { content: Extract<VenueShee
           <Text style={[styles.statusText, { color: VX.success }]}>COLLECTED</Text>
         </View>
       ) : (
-        <GetThere {...props} />
+        <GetThere {...props} xPercent={drop.xPercent} yPercent={drop.yPercent} />
       )}
     </ScrollView>
   );

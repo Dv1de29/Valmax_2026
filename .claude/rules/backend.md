@@ -54,7 +54,7 @@ com.example.backend
   - `auth/RefreshToken` (`refresh_tokens`)
   - `friendship/Friendship` (`friendships`, one row per user pair)
   - `map/MapLocation` (`map_locations`, `x`/`y` are 0..1 fractions of the map image)
-  - `task/Task` (`tasks`, abstract parent; required `organization_id`, passed to every subclass constructor and never null; note Hibernate puts a `check (type in (...))` with the kinds known at creation on `tasks.type`, so a new `TaskType` needs that check dropped on existing databases) with one subclass per `TaskType`: `TreasureHuntTask`, `SnapshotChallengesTask`, `SkillTrialsTask`, `CrewTasksTask`, `UgcContentTask` (tables `<kind>_tasks`), plus `task/TaskSession` (`task_sessions`), `task/TaskSessionMember` (`task_session_members`). Solo and group attempts are both sessions.
+  - `task/Task` (`tasks`, abstract parent; required `organization_id`, passed to every subclass constructor and never null; note Hibernate puts a `check (type in (...))` with the kinds known at creation on `tasks.type`, so a new `TaskType` needs that check dropped on existing databases: the dev seeder does it with `common/dev/TaskTypeCheckFix`) with one subclass per `TaskType`: `TreasureHuntTask`, `SnapshotChallengesTask`, `SkillTrialsTask`, `CrewTasksTask`, `UgcContentTask`, `QrCodeTask` (tables `<kind>_tasks`; see "QR tasks" below), plus `task/TaskSession` (`task_sessions`), `task/TaskSessionMember` (`task_session_members`). Solo and group attempts are both sessions.
 
 Entity rules:
 - Extend `common/persistence/BaseEntity`, which gives a UUID `id`, `createdAt`/`updatedAt` (UTC `Instant`) and `version` (optimistic locking). Don't redeclare these fields.
@@ -165,3 +165,15 @@ Entity rules:
   - `PUT /api/lineup/{id}/save` saves a set and `DELETE /api/lineup/{id}/save` un-saves it. Both are idempotent and return the artist; an unknown artist is 404.
   - Saved sets are stored in `lineup/SavedSet` (`saved_sets`, unique `(user_id, artist_id)`).
   - The sets are a constant list with **fictional** artists (HACKSTAGE Art. 9). Times are given per festival day, and a start before 06:00 is that night.
+
+## QR tasks
+
+- `task/QrCodeTask` (`qr_code_tasks`, `TaskType.QR_CODE` = `"QR Code"`): a task done by scanning its QR code. It has a random 256-bit `qr_token` (unique, URL-safe), the only secret; never put the task id in a QR. `rotateQrToken()` makes old printouts stop working.
+- The QR holds `valmax://tasks/qr/<qrToken>` (`QrTaskCodeResponse.LINK_PREFIX`), which opens the app's `TaskSuccessPage`. The in-app scanner reads the same link.
+- `task/QrTaskService` + `TaskController` (`/api/tasks`):
+  - `POST /api/tasks/qr/complete { token }` → `{ taskId, title, points, multiplier, xpEarned, totalXp, level }`. Saves a one-member `TaskSession` already `COMPLETED` and adds `round(points × squad multiplier)` XP (`User.addXp`; multiplier from `SquadMultipliers`, 1.0 without a squad). Errors: 404 `qr_task_not_found`, 409 `task_unavailable` (inactive or outside `startsAt`/`endsAt`), 409 `already_completed` (once per player per task, checked with `TaskSessionRepository.existsByTaskAndMemberWithStatus`). Two scans at once fail on the user's `version` (409 `conflict`), so XP can't be paid twice.
+  - Dev only: `GET /api/dev/tasks/qr/codes` (`DevQrCodeController`, exists only with `app.dev-seed.enabled=true`) → every QR task with `organizationName`, `qrToken` and `link`, for any signed-in user (the app's Developer menu). Never add a production endpoint that lists tokens: they complete the tasks.
+- Any player can complete any QR task (once). Tasks only an organization's members can do will be a separate task kind, not a QR-task option.
+- Solo only for now. A photo of a QR works from anywhere (accepted for the hackathon; options later: rotating codes shown by staff, or a location check).
+- Dev seed (`DevDataSeeder.DEMO_QR_TASKS`) for "Valmax Festival": "Find the hidden Valmax sign" (150 points). Its link is logged on every start, and any signed-in tester sees the QR under Settings → Developer menu → Task QR codes.
+
