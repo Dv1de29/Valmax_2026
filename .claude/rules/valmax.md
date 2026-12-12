@@ -48,7 +48,8 @@ src/
 app/
   _layout.tsx          Providers + root <Stack> (headerShown: false)
   (tabs)/_layout.tsx   <AppTabs />: screens in (tabs)/ show the tab bar
-  (tabs)/index.tsx     /          -> HomePage
+  (tabs)/index.tsx     /          -> HomePage: top bar (avatar, search, wheel with a spin badge, prizes), progress hero,
+                                    festival line-up (Save set), map teaser, compact squad card (tap → Profile)
   (tabs)/map.tsx       /map       -> MapPage (festival map)
   (tabs)/friends.tsx   /friends   -> FriendsPage
   (tabs)/shop.tsx      /shop      -> ShopPage: coins, category chips, sponsor offer, 2-column grid, buy sheet, voucher QR

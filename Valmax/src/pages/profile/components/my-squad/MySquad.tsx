@@ -5,7 +5,7 @@ import { Spacing } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
 import type { SquadApiResponse, SquadInviteApiResponse, UserSummaryApiResponse } from '@/services/api/api.types';
 
-import { activeTier, formatMultiplier } from '../../squad-multiplier';
+import { activeTier, formatMultiplier } from '@/utils/squad-multiplier';
 import { MultiplierTiers } from '../multiplier-tiers';
 import { SquadInviteButton } from '../squad-invite-button';
 import { SquadInviteRow } from '../squad-invite-row';

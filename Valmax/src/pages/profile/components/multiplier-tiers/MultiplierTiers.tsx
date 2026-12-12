@@ -5,7 +5,7 @@ import { Spacing } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
 import type { SquadMultiplierTierApi } from '@/services/api/api.types';
 
-import { formatMultiplier } from '../../squad-multiplier';
+import { formatMultiplier } from '@/utils/squad-multiplier';
 
 export interface MultiplierTiersProps {
   /** From the backend, ascending. */

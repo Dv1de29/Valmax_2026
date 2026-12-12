@@ -1,0 +1,45 @@
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+
+import { DEFAULT_MAP_MODEL, valmaxMapApi } from '@/modules/valmax-map';
+import { computeDiscoveredPercent } from '@/modules/valmax-map/src/logic/discovery';
+import { revealCirclesFor } from '@/modules/valmax-map/src/logic/reveal';
+
+export interface MapDiscovery {
+  /** How much of the map is uncovered, 0-100, computed the same way as the Map tab's HUD. */
+  percent: number;
+  /** Names of the unlocked places, most recent first. */
+  places: string[];
+}
+
+/**
+ * How far the player has explored the festival map, for Home's map card. Reads the map module's
+ * state (its own demo backend for now) and refreshes when Home regains focus, e.g. after visiting the Map tab.
+ */
+export function useMapDiscovery(): MapDiscovery | null {
+  const [discovery, setDiscovery] = useState<MapDiscovery | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const state = await valmaxMapApi.getMapState();
+      const unlocked = new Set(state.unlockedPinIds);
+      const circles = revealCirclesFor(DEFAULT_MAP_MODEL, unlocked, state.drops);
+      const places = [...state.unlockedPinIds]
+        .reverse()
+        .map((id) => DEFAULT_MAP_MODEL.pinById[id]?.name)
+        .filter((name): name is string => Boolean(name));
+      setDiscovery({ percent: computeDiscoveredPercent(DEFAULT_MAP_MODEL.domain, circles), places });
+    } catch {
+      // The card still works without numbers: it just hides them.
+      setDiscovery(null);
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
+
+  return discovery;
+}

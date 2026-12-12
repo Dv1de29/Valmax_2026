@@ -87,6 +87,21 @@ public class DevDataSeeder implements ApplicationRunner {
         seedAccounts();
         seedDemoSquad();
         seedDemoInvite();
+        seedDemoProgress();
+    }
+
+    /** Demo's XP and hype for Home's hero card, until tasks award them. Only while demo still has none. */
+    static final int DEMO_XP = 2340;
+    static final int DEMO_HYPE = 3;
+
+    private void seedDemoProgress() {
+        users.findByEmail(DEMO_EMAIL)
+                .filter(demo -> demo.getXp() == 0)
+                .ifPresent(demo -> {
+                    demo.addXp(DEMO_XP);
+                    demo.setHypeLevel(DEMO_HYPE);
+                    log.info("Dev seed: gave {} {} XP and hype {}", DEMO_EMAIL, DEMO_XP, DEMO_HYPE);
+                });
     }
 
     private void seedAccounts() {
