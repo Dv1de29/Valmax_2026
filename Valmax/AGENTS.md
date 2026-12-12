@@ -21,7 +21,7 @@ npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
 ```
 
-Run lint and typecheck before declaring any task done.
+We favor fast iteration: do not run lint routinely (only when asked or before a release build). Run the typecheck only after changes that could break types. See `../.claude/rules/valmax.md` for the full project rules.
 
 ## Navigation & Routing
 
