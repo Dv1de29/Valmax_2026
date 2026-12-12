@@ -4,6 +4,7 @@ import { type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-na
 
 import { useColors } from '@/hooks/use-colors';
 import { resolveFileUrl } from '@/services/api/config';
+import type { SemanticColors } from '@/theme/colors';
 
 export interface AvatarProps {
   /** Used for the initials when there's no photo, and for screen readers. */
@@ -17,6 +18,16 @@ export interface AvatarProps {
   style?: StyleProp<ViewStyle>;
 }
 
+type AvatarColor = Exclude<keyof SemanticColors['avatar'], 'onColor'>;
+const AVATAR_COLORS: AvatarColor[] = ['lavender', 'sky', 'mint', 'sun', 'peach', 'rose'];
+
+/** Same name → same color, every time. */
+function colorFor(name: string): AvatarColor {
+  let hash = 0;
+  for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) | 0;
+  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
+}
+
 const initials = (name: string) =>
   name
     .split(' ')
@@ -27,7 +38,8 @@ const initials = (name: string) =>
     .toUpperCase();
 
 /**
- * Round profile photo, falling back to initials (or an icon) on `surface.underground`.
+ * Round profile photo. Without one: initials on a pastel color picked from the name
+ * (`colors.avatar`), or `icon` on `surface.underground`.
  *
  * @example
  * <Avatar name={user.displayName} imageUrl={user.avatarUrl} size={40} />
@@ -42,7 +54,7 @@ export function Avatar({ name, imageUrl, icon: Icon, size = 32, style }: AvatarP
       style={[
         styles.circle,
         { width: size, height: size, borderRadius: size / 2 },
-        { backgroundColor: colors.surface.underground },
+        { backgroundColor: uri || Icon ? colors.surface.underground : colors.avatar[colorFor(name)] },
         style,
       ]}>
       {Icon ? (
@@ -50,7 +62,7 @@ export function Avatar({ name, imageUrl, icon: Icon, size = 32, style }: AvatarP
       ) : uri ? (
         <Image source={uri} style={styles.image} contentFit="cover" transition={150} />
       ) : (
-        <Text style={[styles.initials, { color: colors.text.primary, fontSize: size * 0.36 }]}>
+        <Text style={[styles.initials, { color: colors.avatar.onColor, fontSize: size * 0.36 }]}>
           {initials(name)}
         </Text>
       )}

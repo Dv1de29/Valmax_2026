@@ -35,6 +35,52 @@ export interface UserApiResponse {
   createdAt: string;
 }
 
+/** Another user's public profile (backend `UserSummaryResponse`). No email. */
+export interface UserSummaryApiResponse {
+  id: string;
+  username: string;
+  displayName: string;
+  /** Pass through `resolveFileUrl` (or just give it to `<Avatar>`). */
+  avatarUrl: string | null;
+}
+
+/** How another user relates to the signed-in user (backend `FriendRelationship`). */
+export type FriendRelationshipApi = 'NONE' | 'FRIENDS' | 'REQUEST_SENT' | 'REQUEST_RECEIVED';
+
+/** `GET /api/users/search` item (backend `UserSearchResultResponse`). */
+export interface UserSearchResultApiResponse {
+  user: UserSummaryApiResponse;
+  relationship: FriendRelationshipApi;
+}
+
+/** A friendship or friend request seen from the signed-in user (backend `FriendshipResponse`). */
+export interface FriendshipApiResponse {
+  /** Use it to accept, decline or cancel a request. */
+  id: string;
+  /** The other person. */
+  user: UserSummaryApiResponse;
+  relationship: FriendRelationshipApi;
+  createdAt: string;
+  respondedAt: string | null;
+}
+
+/** One page of a list endpoint `?page=0&size=10` (backend `PageResponse`). */
+export interface PageApiResponse<T> {
+  items: T[];
+  /** Zero-based page index that was requested. */
+  page: number;
+  size: number;
+  /** Items across all pages, e.g. the "· 6" next to a section title. */
+  totalItems: number;
+  /** Whether `page + 1` has items. */
+  hasMore: boolean;
+}
+
+/** `POST /api/friends/requests` */
+export interface SendFriendRequestPayload {
+  userId: string;
+}
+
 /** `POST /api/auth/login | register | refresh` (backend `AuthResponse`). */
 export interface AuthApiResponse {
   accessToken: string;

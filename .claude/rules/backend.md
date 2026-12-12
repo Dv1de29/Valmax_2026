@@ -51,7 +51,7 @@ com.example.backend
   - `auth/RefreshToken` (`refresh_tokens`)
   - `friendship/Friendship` (`friendships`, one row per user pair)
   - `map/MapLocation` (`map_locations`, `x`/`y` are 0..1 fractions of the map image)
-  - `task/Task` (`tasks`), `task/TaskSession` (`task_sessions`), `task/TaskSessionMember` (`task_session_members`). Solo and group attempts are both sessions.
+  - `task/Task` (`tasks`, abstract parent) with subclasses such as `task/GenericTask` (`generic_tasks`), plus `task/TaskSession` (`task_sessions`), `task/TaskSessionMember` (`task_session_members`). Solo and group attempts are both sessions.
 
 Entity rules:
 - Extend `common/persistence/BaseEntity`, which gives a UUID `id`, `createdAt`/`updatedAt` (UTC `Instant`) and `version` (optimistic locking). Don't redeclare these fields.
@@ -62,7 +62,8 @@ Entity rules:
 - Invariants live in the entity (e.g. `Friendship.request` orders the pair, and `Task.setParticipants` checks min ≤ max). Validate column ranges with Jakarta annotations (`@Min`, `@DecimalMax`).
 - Child collections are changed only through the parent (`TaskSession.addMember`); the getter returns an unmodifiable view.
 - **Adding a column:** add the field to the entity, nullable or with a default so existing rows stay valid (later also a Flyway `V<n>__...sql`). Expose it by adding it to the response/request record, and update the matching type in `Valmax/src/services/api/api.types.ts`.
-- **New task completion method:** add a `TaskType` value and a 1-to-1 settings table (`task_<type>_settings`). Never add per-type columns to `tasks`.
+- **Tasks are a class hierarchy** (`@Inheritance(JOINED)`). `Task` is abstract and holds the shared columns in `tasks`, whose `type` column records the kind. Each kind is a subclass with its own table and fields. **New kind:** add a `TaskType` value, then copy `GenericTask`: `@Entity`, `@Table(name = "<kind>_tasks")`, `@DiscriminatorValue("<TYPE>")`, a protected no-arg constructor, `getType()` returning the new value, and the kind's own fields. `TaskInheritanceTests` checks every subclass's `@DiscriminatorValue` against its `getType()`. Never add kind-specific columns to `Task`.
+- To reach a subclass through a lazy relation (`session.getTask()`), use `Task.as(task, QrCodeTask.class)`: lazy tasks are Hibernate proxies of `Task`, and a plain cast or `instanceof` fails. Keep completion rules in services, not in the entities.
 - Entities never leave the service layer. Controllers return DTO records.
 
 ## Auth and security
@@ -71,7 +72,7 @@ Entity rules:
 - Endpoints: `POST /api/auth/register | login | refresh | logout` are public, as are `/api/health` and `/h2-console`. Everything else needs `Authorization: Bearer <access token>`. Add new public paths in `common/security/SecurityConfig`.
 - In controllers, get the caller with `@AuthenticationPrincipal Jwt jwt` and `CurrentUser.id(jwt)`. Never trust a user id sent in the request body or path for "me" operations.
 - 401 and 403 are handled by `GlobalExceptionHandler` (`unauthorized`, `forbidden`). Login failures return `invalid_credentials`, the same for an unknown email and a wrong password.
-- Passwords are BCrypt-hashed (`PasswordEncoder` bean). `DevDataSeeder` creates `demo@valmax.dev` / `password123` on an empty database when `app.dev-seed.enabled=true`; disable it anywhere but local dev.
+- Passwords are BCrypt-hashed (`PasswordEncoder` bean). `DevDataSeeder` creates `demo@valmax.dev` plus 10 sample profiles (`<username>@valmax.dev`, all `password123`) when `app.dev-seed.enabled=true`. It adds any listed account that is missing, so new entries reach existing dev databases. Disable it anywhere but local dev.
 - Tests: `AuthFlowTests` covers the whole flow. `@WebMvcTest` slices that don't test security use `@AutoConfigureMockMvc(addFilters = false)`.
 
 ## Uploaded files
@@ -86,3 +87,18 @@ Entity rules:
 
 - `common/logging/RequestLoggingFilter` logs one line per request in the `./mvnw spring-boot:run` terminal, in the same format as the app: `[REQUEST/ GET]: /api/users/me Status: 200 (12 ms)`. It runs before Spring Security, so 401/403 are logged too. 5xx lines are WARN. Query strings and bodies are never logged. Toggle it with `app.request-logging.enabled` (off in tests).
 - Log with SLF4J (`LoggerFactory.getLogger(...)`). Never log passwords, tokens or full request bodies.
+
+## Friends and user search
+
+- `friendship/FriendshipService` + `FriendController` (`/api/friends`): paged lists (`?page=0&size=10`, size 1-50, returning `common/web/PageResponse`) of friends (by name), `requests/incoming` and `requests/outgoing` (newest first), plus send, accept, decline, cancel, and unfriend (`DELETE /api/friends/{userId}`). One `Friendship` row per pair holds the history. Change its state only through `accept` / `decline` / `reopen`; there are no setters.
+- Rules:
+  - Sending to someone who already asked you makes you friends.
+  - A declined pair can ask again (the same row is reopened).
+  - Only the addressee can accept or decline (`not_recipient`), and only the sender can cancel (`not_requester`).
+  - Answering a request that's no longer pending gives `not_pending`. A request is 404 to anyone not in it.
+  - Other error codes: `cannot_befriend_self`, `already_friends`, `request_already_sent`.
+- `GET /api/users/search?query=&limit=20` (1-50): username or display name contains the query, case-insensitive. `%` and `_` match literally, and username prefix matches come first. It excludes the caller and returns `{ user: UserSummaryResponse, relationship }`.
+- Other users are always exposed as `UserSummaryResponse` (id, username, displayName, avatarUrl), never with their email. `UserResponse` (with email) is only for the signed-in user themselves.
+- Unique-constraint or optimistic-lock failures (simultaneous changes) map to 409 `conflict` in `GlobalExceptionHandler`.
+- `GET /api/users/suggestions?limit=10` (1-50): random users you have no accepted, pending or blocked friendship with (declined ones can appear again). This is the place to add ranking later (mutual friends, etc.).
+- List endpoints that can grow are paged with `PageResponse.of(page, mapper)`. Write a separate `countQuery` when the query uses `join fetch`.

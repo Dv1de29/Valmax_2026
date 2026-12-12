@@ -142,6 +142,18 @@ export interface SemanticColors {
     solid: string;
     onSolid: string;
   };
+
+  /** Backgrounds for initials avatars (no photo); each user gets one by name. */
+  avatar: {
+    lavender: string;
+    sky: string;
+    mint: string;
+    sun: string;
+    peach: string;
+    rose: string;
+    /** Initials on top of any avatar color. */
+    onColor: string;
+  };
 }
 
 const lightColors: SemanticColors = {
@@ -228,6 +240,15 @@ const lightColors: SemanticColors = {
     solid: '#4FB3C8',
     onSolid: '#FFFFFF',
   },
+  avatar: {
+    lavender: '#D8C8FF',
+    sky: '#A8D8FF',
+    mint: '#BDEFB5',
+    sun: '#FFD166',
+    peach: '#FFC7A8',
+    rose: '#FFB3D1',
+    onColor: '#111111',
+  },
 };
 
 const darkColors: SemanticColors = {
@@ -313,6 +334,15 @@ const darkColors: SemanticColors = {
     surface: '#1D4F5A',
     solid: '#4FB3C8',
     onSolid: '#FFFFFF',
+  },
+  avatar: {
+    lavender: '#D8C8FF',
+    sky: '#A8D8FF',
+    mint: '#BDEFB5',
+    sun: '#FFD166',
+    peach: '#FFC7A8',
+    rose: '#FFB3D1',
+    onColor: '#111111',
   },
 };
 

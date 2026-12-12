@@ -11,6 +11,8 @@ export const ROUTES = {
   login: '/login' as Href,
   register: '/register' as Href,
   home: '/' as Href,
+  friends: '/friends' as Href,
+  friendSearch: '/friends/search' as Href,
   profile: '/profile' as Href,
   settings: '/settings' as Href,
   developer: '/settings/developer' as Href,

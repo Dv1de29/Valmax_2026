@@ -49,6 +49,7 @@ function ThemedApp() {
       {/* Root stack. Headers are drawn by each page with <ScreenHeader>.
           (auth)/              -> signed out only (Login)
           (tabs)/              -> signed in: screens with the tab bar
+          friends/search       -> signed in: people search, pushed over the tabs
           settings/            -> signed in: pushed over the tabs with a back button
           settings/developer/  -> signed in + dev builds only; unreachable (even by deep link) in production
           When the auth status flips, the guards swap groups and Expo Router navigates by itself.
@@ -61,6 +62,7 @@ function ThemedApp() {
           </Stack.Protected>
           <Stack.Protected guard={isSignedIn}>
             <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="friends/search" />
             <Stack.Screen name="settings/index" />
             <Stack.Protected guard={__DEV__}>
               <Stack.Screen name="settings/developer/index" />

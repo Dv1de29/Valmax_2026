@@ -1,6 +1,7 @@
 package com.example.backend.friendship;
 
 import java.time.Instant;
+import java.util.UUID;
 
 import com.example.backend.common.persistence.BaseEntity;
 import com.example.backend.user.User;
@@ -86,15 +87,43 @@ public class Friendship extends BaseEntity {
         return status;
     }
 
-    public void setStatus(FriendshipStatus status) {
-        this.status = status;
-    }
-
     public Instant getRespondedAt() {
         return respondedAt;
     }
 
-    public void setRespondedAt(Instant respondedAt) {
-        this.respondedAt = respondedAt;
+    // --- State changes (the only way status moves; callers check who may do what) ---
+
+    /** The addressee accepted. */
+    public void accept(Instant now) {
+        status = FriendshipStatus.ACCEPTED;
+        respondedAt = now;
+    }
+
+    /** The addressee declined; either user may send a new request later ({@link #reopen}). */
+    public void decline(Instant now) {
+        status = FriendshipStatus.DECLINED;
+        respondedAt = now;
+    }
+
+    /** A new request on a previously declined pair, now sent by {@code from}. */
+    public void reopen(User from) {
+        requestedBy = from;
+        status = FriendshipStatus.PENDING;
+        respondedAt = null;
+    }
+
+    // --- Queries relative to one of the two users ---
+
+    public boolean involves(UUID userId) {
+        return userA.getId().equals(userId) || userB.getId().equals(userId);
+    }
+
+    public boolean isRequestedBy(UUID userId) {
+        return requestedBy.getId().equals(userId);
+    }
+
+    /** The user in this pair who isn't {@code userId}. */
+    public User otherUser(UUID userId) {
+        return userA.getId().equals(userId) ? userB : userA;
     }
 }

@@ -6,6 +6,8 @@ import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -51,6 +53,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         ex.getConstraintViolations().forEach(violation ->
                 fields.putIfAbsent(lastPathSegment(violation.getPropertyPath().toString()), violation.getMessage()));
         return validationFailed(fields);
+    }
+
+    /**
+     * A unique constraint or optimistic-lock check failed: two requests changed the same data
+     * at once (e.g. two users befriending each other at the same instant). Retrying works.
+     */
+    @ExceptionHandler({DataIntegrityViolationException.class, OptimisticLockingFailureException.class})
+    public ResponseEntity<ErrorResponse> handleConcurrentChange(Exception ex) {
+        log.warn("Concurrent change rejected: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ErrorResponse("conflict", "Something changed at the same time. Please try again."));
     }
 
     /** Missing, expired or invalid access token (forwarded from the security filter chain). */

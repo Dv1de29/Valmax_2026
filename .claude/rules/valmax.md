@@ -47,7 +47,9 @@ app/
   _layout.tsx          Providers + root <Stack> (headerShown: false)
   (tabs)/_layout.tsx   <AppTabs />: screens in (tabs)/ show the tab bar
   (tabs)/index.tsx     /          -> HomePage
+  (tabs)/friends.tsx   /friends   -> FriendsPage
   (tabs)/profile.tsx   /profile   -> ProfilePage
+  friends/search.tsx      /friends/search      -> FriendSearchPage, pushed over the tabs
   settings/index.tsx      /settings            -> SettingsPage, pushed over the tabs (no tab bar)
   settings/developer/index.tsx   /settings/developer         -> DeveloperPage, __DEV__ only (Stack.Protected)
   settings/developer/colors.tsx  /settings/developer/colors  -> ColorsPage (token preview), __DEV__ only
@@ -106,10 +108,18 @@ app/
 - The API client (`services/api/client.ts`) attaches `Authorization: Bearer <access token>` to every request except `/auth/*`. On a 401 it refreshes once and retries; parallel 401s share one refresh because the backend rotates refresh tokens. If refreshing fails, it wipes the tokens and calls the session-expired listener, which signs out. Pages never handle tokens.
 - `store/auth`: `status` is `unknown` → `signedIn` / `signedOut`, plus `user` (the `/users/me` profile, `null` when offline). Thunks: `restoreSession` (run on launch by `useAppBootstrap`), `logIn`, `signUp`, `logOut`, `sessionExpired`. Read with `selectIsSignedIn` and `selectCurrentUser`.
 - Routing: `app/_layout.tsx` renders nothing while `unknown`, then `<Stack.Protected guard={!isSignedIn}>` shows `(auth)/` (Login) and `guard={isSignedIn}` shows everything else. Logging in or out only dispatches; the guard switch navigates. Signed-out screens live in `app/(auth)/` (`/login`, `/register`) and are built with `pages/auth/components/AuthFormLayout`. Map request errors with `toAuthFormErrors` (`pages/auth/auth-errors.ts`): `validation_failed` messages go under their fields, and specific codes too (e.g. `email_taken` → email).
-- Dev login: `demo@valmax.dev` / `password123`. The backend creates it on an empty dev database.
+- Dev logins: `demo@valmax.dev` or any seeded profile (`alex.rivera@valmax.dev`, `maya_chen@valmax.dev`, … see `DevDataSeeder`), all with password `password123`.
 
 ## Images and uploads
 
 - Show user photos with `<Avatar name imageUrl size />` from `@/ui-components` (initials when there's no photo). Pass the raw `avatarUrl` from the API: `Avatar` and `ProfileHeader` run it through `resolveFileUrl` (`services/api/config.ts`), because backend paths like `/api/files/...` need the API host in front.
 - Uploads: pick with `expo-image-picker`, shrink with `expo-image-manipulator` (`ImageManipulator.manipulate(uri).resize(...).renderAsync()` → `saveAsync({ format: SaveFormat.JPEG, compress: 0.8 })`), then send it as `FormData` (see `uploadAvatar` in `users.api.ts`, which also handles web). Both libraries work in Expo Go.
 - The Profile photo flow is in `pages/profile/use-avatar-picker.ts`: tap the photo to pick one (or Change / Remove when there is one).
+
+## Friends
+
+- `pages/friends/FriendsPage` (Friends tab) holds two `UserListSection`s, "Friend requests" (hidden when empty) and "Your friends", plus a search bar and an "Add a friend" row that open `pages/friends/search/FriendSearchPage`. The search page shows suggestions while the box is empty and debounced results (`useDebouncedValue`) while typing.
+- `pages/friends/components/UserListSection` is the reusable list. Pass `strings` (`title`, `empty`, `showMore`) and `fetchPage(page)` returning a `PageApiResponse<T>` with `T` having a `user`. It renders a non-scrolling FlatList (the page scrolls, so there's no nested-list warning) of one page (10 by default), shows "{title} · {total}", and "Show more" appends the next page. Row buttons go in `renderAction(item, { removeItem, reload })`. Change `reloadKey` to reload it from outside.
+- Paged endpoints take `?page=0&size=10` and return `{ items, page, size, totalItems, hasMore }`. Non-paged lists (search, suggestions) are wrapped as one page.
+- Row parts: `UserRow` (avatar, name, @username, action slot), `RowButton` (small `ElevatedButton`), `RelationshipButton` (Add / Requested / Accept / Friends from a search result's `relationship`), and `ActionRow` (icon row like "Add a friend").
+- Initials avatars get a pastel from `colors.avatar` picked by name (same person, same color).

@@ -1,13 +1,13 @@
 package com.example.backend.task;
 
 /**
- * How a task gets completed. Only {@code GENERIC} exists until completion rules are designed.
+ * The kinds of task; each value matches one {@link Task} subclass, whose
+ * {@code @DiscriminatorValue} is the value's name (stored in {@code tasks.type}).
  *
- * <p>To add a method (e.g. {@code QR_CODE}, {@code CHECK_IN}, {@code PHOTO}, {@code QUIZ}):
- * add the value here, put its settings in a 1-to-1 table such as
- * {@code task_qr_settings(task_id, secret)}, and verify it in the task service.
- * Don't add per-type columns to {@code tasks}.
+ * <p>To add a kind (e.g. {@code QR_CODE}, {@code CHECK_IN}, {@code PHOTO}, {@code QUIZ}):
+ * add the value here and create its subclass like {@link GenericTask}.
  */
 public enum TaskType {
+    /** {@link GenericTask}: no special completion rule. */
     GENERIC
 }

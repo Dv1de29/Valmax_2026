@@ -12,6 +12,7 @@ import com.example.backend.friendship.Friendship;
 import com.example.backend.friendship.FriendshipStatus;
 import com.example.backend.map.MapLocation;
 import com.example.backend.map.MapLocationCategory;
+import com.example.backend.task.GenericTask;
 import com.example.backend.task.Task;
 import com.example.backend.task.TaskSession;
 import com.example.backend.task.TaskSessionMemberStatus;
@@ -89,7 +90,7 @@ class PersistenceModelTests {
         User ana = user("ana");
         User bob = user("bob");
         MapLocation stage = em.persistAndFlush(new MapLocation("Main stage", MapLocationCategory.STAGE, 0.5, 0.5));
-        Task task = new Task("Dance at the main stage", 50);
+        Task task = new GenericTask("Dance at the main stage", 50);
         task.setLocation(stage);
         task.setParticipants(2, 4);
         em.persistAndFlush(task);
@@ -110,7 +111,7 @@ class PersistenceModelTests {
     @Test
     void sameUserCannotBeInASessionTwice() {
         User ana = user("ana");
-        Task task = em.persistAndFlush(new Task("Find the hidden sign", 10));
+        Task task = em.persistAndFlush(new GenericTask("Find the hidden sign", 10));
 
         TaskSession session = new TaskSession(task, ana);
         session.addMember(ana, TaskSessionMemberStatus.INVITED);
