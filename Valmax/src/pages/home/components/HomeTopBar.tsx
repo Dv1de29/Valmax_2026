@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Gift, Search } from 'lucide-react-native';
+import { Gift, ScanLine, Search } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { WheelGlyph } from '@/components/WheelGlyph';
@@ -17,7 +17,7 @@ interface HomeTopBarProps {
   canSpin: boolean;
 }
 
-/** Avatar (to Profile), people search, the prize wheel (with a badge when a spin waits) and My prizes. */
+/** Avatar (to Profile), people search, the task QR scanner, the prize wheel (with a badge when a spin waits) and My prizes. */
 export function HomeTopBar({ name, avatarUrl, canSpin }: HomeTopBarProps) {
   const router = useRouter();
   const colors = useColors();
@@ -36,6 +36,14 @@ export function HomeTopBar({ name, avatarUrl, canSpin }: HomeTopBarProps) {
         <Search color={colors.text.tertiary} size={18} />
         <Text style={[styles.searchText, { color: colors.text.tertiary }]}>Search</Text>
       </Pressable>
+
+      <IconButton
+        variant="filled"
+        size={BUTTON_SIZE}
+        icon={(color) => <ScanLine color={color} size={22} />}
+        accessibilityLabel="Scan a task QR code"
+        onPress={() => router.push(ROUTES.taskScan)}
+      />
 
       <View>
         <IconButton

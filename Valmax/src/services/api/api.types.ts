@@ -333,3 +333,35 @@ export interface LineupArtistApiResponse {
 export interface LineupApiResponse {
   artists: LineupArtistApiResponse[];
 }
+
+/** `POST /api/tasks/qr/complete` body: the token from the task's QR code (`valmax://tasks/qr/<token>`). */
+export interface CompleteQrTaskPayload {
+  token: string;
+}
+
+/** A QR task I just completed (backend `QrTaskCompletionResponse`). */
+export interface QrTaskCompletionApiResponse {
+  taskId: string;
+  title: string;
+  /** The task's base points. */
+  points: number;
+  /** My squad multiplier when I scanned; 1 without a squad. */
+  multiplier: number;
+  /** `points × multiplier`, rounded. */
+  xpEarned: number;
+  totalXp: number;
+  level: number;
+}
+
+/** A QR task with what its QR code holds (backend `QrTaskCodeResponse`; dev-only list). */
+export interface QrTaskCodeApiResponse {
+  taskId: string;
+  title: string;
+  points: number;
+  active: boolean;
+  /** Who runs the task. */
+  organizationName: string;
+  qrToken: string;
+  /** Put this in the QR code: `valmax://tasks/qr/<qrToken>`. */
+  link: string;
+}

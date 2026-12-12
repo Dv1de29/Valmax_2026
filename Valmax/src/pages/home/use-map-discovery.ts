@@ -1,5 +1,6 @@
-import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
+
+import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
 
 import { DEFAULT_MAP_MODEL, valmaxMapApi } from '@/modules/valmax-map';
 import { COMPLETE_AT_PERCENT } from '@/modules/valmax-map/src/config';
@@ -18,7 +19,7 @@ export interface MapDiscovery {
 
 /**
  * How far the player has explored the festival map, for Home's map card. Reads the map module's
- * state (its own demo backend for now) and refreshes when Home regains focus, e.g. after visiting the Map tab.
+ * state (its own demo backend for now) on mount and refreshes when Home regains focus, e.g. after visiting the Map tab.
  */
 export function useMapDiscovery(): MapDiscovery | null {
   const [discovery, setDiscovery] = useState<MapDiscovery | null>(null);
@@ -41,11 +42,7 @@ export function useMapDiscovery(): MapDiscovery | null {
     }
   }, []);
 
-  useFocusEffect(
-    useCallback(() => {
-      void load();
-    }, [load]),
-  );
+  useLoadOnFocus(load);
 
   return discovery;
 }

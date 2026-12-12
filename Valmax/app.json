@@ -39,6 +39,14 @@
         {
           "locationWhenInUsePermission": "Valmax uses your location to clear the festival map as you walk around Nibiru."
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Valmax uses the camera to scan task QR codes.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
       ]
     ],
     "experiments": {

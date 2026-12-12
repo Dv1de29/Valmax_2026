@@ -1,5 +1,6 @@
-import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
+
+import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
 
 import { apiErrorMessage } from '@/services/api/api-error';
 import type { LineupArtistApiResponse, PlayerProgressApiResponse, SquadApiResponse } from '@/services/api/api.types';
@@ -10,7 +11,7 @@ import { getWheel } from '@/services/api/wheel.api';
 
 /**
  * Data for Home: progress (hero), whether today's wheel spin is waiting, the line-up and my squad.
- * Reloads whenever Home regains focus (after a spin, a purchase, …), quietly once it has data.
+ * Loads on mount and reloads whenever Home regains focus (after a spin, a purchase, …), quietly once it has data.
  * `toggleSave` saves / un-saves a set optimistically and rolls back on failure.
  */
 export function useHome() {
@@ -45,11 +46,7 @@ export function useHome() {
     }
   }, []);
 
-  useFocusEffect(
-    useCallback(() => {
-      void reload();
-    }, [reload]),
-  );
+  useLoadOnFocus(reload);
 
   const toggleSave = useCallback(async (artist: LineupArtistApiResponse) => {
     const setSaved = (saved: boolean) =>

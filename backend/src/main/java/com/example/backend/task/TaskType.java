@@ -12,7 +12,9 @@ public enum TaskType {
     SNAPSHOT_CHALLENGES("Snapshot Challenges"),
     SKILL_TRIALS("Skill Trials"),
     CREW_TASKS("Crew Tasks"),
-    UGC_CONTENT("UGC Content");
+    UGC_CONTENT("UGC Content"),
+    /** Done by scanning the task's QR code ({@link QrCodeTask}). */
+    QR_CODE("QR Code");
 
     private final String value;
 

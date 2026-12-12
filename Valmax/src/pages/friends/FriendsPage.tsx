@@ -1,11 +1,12 @@
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { UserPlus, X } from 'lucide-react-native';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { useTabBarScroll } from '@/components/tab-bar/TabBarCollapse';
 import { ThemedView } from '@/components/ThemedView';
 import { Spacing } from '@/constants/theme';
+import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
 import { ROUTES } from '@/navigation/routes';
 import type { FriendshipApiResponse, UserSearchResultApiResponse } from '@/services/api/api.types';
 import {
@@ -78,18 +79,13 @@ export function FriendsPage() {
   const openSearch = () => router.push(ROUTES.friendSearch);
 
   // Coming back to the tab (e.g. from search, where requests may have been sent or accepted)
-  // reloads every list. The first focus is the mount, which loads anyway.
-  const hasFocusedBefore = useRef(false);
-  useFocusEffect(
-    useCallback(() => {
-      if (hasFocusedBefore.current) {
-        setFriendsKey((key) => key + 1);
-        setRequestsKey((key) => key + 1);
-        setSuggestionsKey((key) => key + 1);
-      }
-      hasFocusedBefore.current = true;
-    }, []),
-  );
+  // reloads every list. Not on mount: each list loads itself then.
+  const reloadLists = useCallback(() => {
+    setFriendsKey((key) => key + 1);
+    setRequestsKey((key) => key + 1);
+    setSuggestionsKey((key) => key + 1);
+  }, []);
+  useLoadOnFocus(reloadLists, { onMount: false });
 
   return (
     <ThemedView style={styles.container}>
