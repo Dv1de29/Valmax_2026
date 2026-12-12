@@ -60,6 +60,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**", "/api/health", "/h2-console/**", "/error").permitAll()
                         // Uploaded images (random names) load in plain <Image> tags, without a token.
                         .requestMatchers(HttpMethod.GET, "/api/files/**").permitAll()
+                        // Stand staff redeem vouchers; customers only see their own prizes.
+                        .requestMatchers("/api/vouchers/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))

@@ -10,6 +10,10 @@ export const getWheel = (): Promise<WheelApiResponse> => getRequest<WheelApiResp
  */
 export const spinWheel = (): Promise<WheelSpinApiResponse> => postRequest<WheelSpinApiResponse>('/wheel/spin');
 
-/** `GET /api/wheel/prizes?page=&size=` — my prizes and voucher codes, newest first (size 1-50). */
+/** `GET /api/wheel/prizes?page=&size=` — my prizes and vouchers, newest first (size 1-50). */
 export const getMyPrizes = (page = 0, size = 20): Promise<PageApiResponse<WonPrizeApiResponse>> =>
   getRequest<PageApiResponse<WonPrizeApiResponse>>('/wheel/prizes', { params: { page, size } });
+
+/** `GET /api/wheel/prizes/{id}` — one of my prizes (404 if it isn't mine). */
+export const getMyPrize = (id: string): Promise<WonPrizeApiResponse> =>
+  getRequest<WonPrizeApiResponse>(`/wheel/prizes/${id}`);

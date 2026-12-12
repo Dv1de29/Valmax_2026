@@ -48,13 +48,15 @@ app/
   (tabs)/_layout.tsx   <AppTabs />: screens in (tabs)/ show the tab bar
   (tabs)/index.tsx     /          -> HomePage
   (tabs)/friends.tsx   /friends   -> FriendsPage
+  (tabs)/shop.tsx      /shop      -> ShopPage: coins, category chips, sponsor offer, 2-column grid, buy sheet, voucher QR
   (tabs)/profile.tsx   /profile   -> ProfilePage
   friends/search.tsx      /friends/search      -> FriendSearchPage, pushed over the tabs
   settings/index.tsx      /settings            -> SettingsPage, pushed over the tabs (no tab bar)
   settings/developer/index.tsx   /settings/developer         -> DeveloperPage, __DEV__ only (Stack.Protected)
   settings/developer/colors.tsx  /settings/developer/colors  -> ColorsPage (token preview), __DEV__ only
   (modals)/spin-wheel.tsx        /spin-wheel                 -> SpinWheelPage, slide-up modal (round wheel button, top right of Home)
-  (modals)/prizes.tsx            /prizes                     -> PrizesPage: won prizes + voucher codes (gift button next to it)
+  (modals)/prizes/index.tsx      /prizes                     -> PrizesPage: won prizes, status Active/Used/Expired (gift button next to it)
+  (modals)/prizes/[id].tsx       /prizes/:id                 -> VoucherPage: QR of the voucher code, stand, expiry; polls until it's used
 ```
 
 - Route files are thin, about 5 lines: `export default function XRoute() { return <XPage /> }`. They only turn URL params (always strings) into typed props, e.g. `<TaskPage taskId={Number(taskId)} />`. The UI lives in `pages/`.

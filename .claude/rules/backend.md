@@ -47,8 +47,9 @@ com.example.backend
 - Dev database is H2 in PostgreSQL mode, stored in `backend/data/` (git-ignored). Tests use an in-memory H2 (`src/test/resources/config/application.properties`). The H2 console is at `/h2-console`. Moving to PostgreSQL later means swapping the `h2` dependency for `org.postgresql:postgresql` and changing `spring.datasource.*`.
 - Schema: `ddl-auto=update` for now, so Hibernate creates tables and adds columns from the entities. Before there is real data, switch to Flyway migrations (`src/main/resources/db/migration/V1__init.sql`, …) and set `ddl-auto=validate`.
 - Current model (one package per feature):
-  - `user/User` (`users`, incl. `last_spin_at` for the daily wheel spin)
-  - `wheel/WonPrize` (`won_prizes`, prizes won on the wheel with their voucher codes)
+  - `user/User` (`users`, incl. `last_spin_at` for the daily wheel spin and `coins`)
+  - `wheel/WonPrize` (`won_prizes`, every voucher in My prizes: won on the wheel or bought in the shop)
+  - `shop/Purchase` (`purchases`, shop items bought, one row per user and item)
   - `auth/RefreshToken` (`refresh_tokens`)
   - `friendship/Friendship` (`friendships`, one row per user pair)
   - `map/MapLocation` (`map_locations`, `x`/`y` are 0..1 fractions of the map image)
@@ -121,11 +122,30 @@ Entity rules:
 
 ## Prize wheel
 
-- `wheel/WheelService` + `WheelController` (`/api/wheel`):
+- `wheel/WheelService` + `WheelController` (`/api/wheel`) + `VoucherController` (`/api/vouchers`):
   - `GET /api/wheel` returns `{ segments: [{ id, label, icon }], canSpin, nextSpinAt }`. Segments run clockwise from the top, and `icon` is `TICKET | GIFT | STAR | CLOVER`.
   - `POST /api/wheel/spin` returns `{ segmentIndex, prize, wonPrize, nextSpinAt }`.
-- **One spin per day per user.** `User.lastSpinAt` (`users.last_spin_at`, nullable) records the last spin. A "day" is midnight to midnight in `Europe/Bucharest` (`WheelService.FESTIVAL_ZONE`), and `nextSpinAt` is the next midnight. A second spin that day gets 409 `already_spun_today`. Two spins at once fail on the user's `version` (409 `conflict`). We store a time instead of a `didSpin` boolean, so nothing has to reset it every night.
-  - `GET /api/wheel/prizes?page=0&size=20` (size 1-50) returns my prizes, newest first, as a `PageResponse<WonPrizeResponse>`: `{ id, segmentId, label, icon, voucherCode, wonAt }`.
+  - `GET /api/wheel/prizes?page=0&size=20` (size 1-50) returns my prizes, newest first, as a `PageResponse<WonPrizeResponse>`.
+  - `GET /api/wheel/prizes/{id}` returns one of my prizes (404 if it isn't mine). The app's voucher screen polls it to see when the voucher gets used.
+  - `POST /api/vouchers/redeem` `{ code }` is for stand staff, `ADMIN` only (`SecurityConfig`). It marks the voucher used. The code is case-insensitive. Errors: 404 for an unknown code, 409 `voucher_used` or `voucher_expired`.
+- `WonPrizeResponse` is `{ id, source, segmentId, label, icon, voucherCode, location, wonAt, expiresAt, usedAt, status }`. `source` is `WHEEL | SHOP` (`PrizeSource`, column default `WHEEL` for older rows). `status` is `ACTIVE | USED | EXPIRED` (`VoucherStatus`), worked out from `usedAt` and `expiresAt` and never stored. A null `location` or `expiresAt` only happens on prizes won before those fields existed.
+- **One spin per day per user.** `User.lastSpinAt` (`users.last_spin_at`, nullable) records the last spin. A "day" is midnight to midnight in `Europe/Bucharest` (`FestivalClock.ZONE`), and `nextSpinAt` is the next midnight. A second spin that day gets 409 `already_spun_today`. Two spins at once fail on the user's `version` (409 `conflict`). We store a time instead of a `didSpin` boolean, so nothing has to reset it every night.
 - The server picks the prize, weighted by each slice's `weight` (never sent to the app). The app only animates to `segmentIndex`.
-- Every win is saved as `wheel/WonPrize` (`won_prizes`) with a unique voucher code like `VMX-K7P2-Q9MD`. Label and icon are copied in, so a prize stays readable if the wheel changes. The CLOVER slice ("Better luck next time") saves nothing, and `wonPrize` comes back `null`.
-- The slices are a constant list in `WheelService` for now. Move them to a table when organizers need to edit them.
+- Every win is saved as `wheel/WonPrize` (`won_prizes`) with:
+  - a unique voucher code like `VMX-K7P2-Q9MD` (shown as a QR in the app);
+  - the slice's `location` (the stand);
+  - `expiresAt`, which is midnight `validDays` days after the win (1 = tonight).
+  Label, icon and location are copied in, so a prize stays readable if the wheel changes. The CLOVER slice ("Better luck next time") saves nothing, and `wonPrize` comes back `null`.
+- The slices (prize, weight, stand, `validDays`) are a constant list in `WheelService` for now. The stands are fictional test data. Move the slices to a table when organizers need to edit them.
+- Dev seed account `store.staff@valmax.dev` (ADMIN) can redeem vouchers.
+
+## Shop and coins
+
+- `User.coins` (`users.coins`, not null, column default 1000 = `User.STARTING_COINS`): every account starts with 1000 coins. Change it only through `User.spendCoins`, which refuses going below zero.
+- `shop/ShopService` + `ShopController` (`/api/shop`):
+  - `GET /api/shop` returns `{ coins, items }`, the featured sponsor offer first. Each item is `{ id, name, category, location, price, icon, featured, purchased, voucherCode }`, where `category` is `FOOD | DRINKS | MERCH | PERKS` and `icon` is `ShopIcon`.
+  - `POST /api/shop/items/{id}/purchase` returns `{ coins, item }`. Errors: 404 for an unknown item, 409 `insufficient_coins` or `already_purchased`.
+- Each item can be bought **once per user** (`shop/Purchase`, table `purchases`, unique `(user_id, item_id)`). A purchase saves the price paid and a voucher code. `voucherCode` is `null` until bought.
+- **A purchase also lands in My prizes.** `ShopService` calls `WheelService.issueVoucher(SHOP, …)`. This saves a `WonPrize` with source `SHOP` and the same code as the `Purchase`, valid until midnight 3 days later. Merch shows as a GIFT icon, the rest as a TICKET. So shop vouchers show a QR, expire and get redeemed by staff exactly like wheel prizes.
+- The catalog is a constant list in `ShopService`, like the wheel's slices. The stands are fictional test data.
+- Voucher codes come from `common/voucher/VoucherCodeGenerator` (`VMX-XXXX-XXXX`). Festival days and expiry come from `common/time/FestivalClock` (`Europe/Bucharest`).
