@@ -1,0 +1,92 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useRouter } from 'expo-router';
+import { HardDrive, Palette, Server } from 'lucide-react-native';
+import { useState } from 'react';
+import { Platform, ScrollView, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { ThemedText } from '@/components/ThemedText';
+import { ThemedView } from '@/components/ThemedView';
+import { Spacing } from '@/constants/theme';
+import { ROUTES } from '@/navigation/routes';
+import { ApiError } from '@/services/api/api-error';
+import { API_URL } from '@/services/api/config';
+import { getHealth } from '@/services/api/health.api';
+import { persistor } from '@/store';
+import { ScreenHeader } from '@/ui-components';
+
+import { SettingRow } from '../components/setting-row';
+import { SettingsSection } from '../components/settings-section';
+
+/** Dev-only tools. Reachable only when `__DEV__` (route guarded in `app/_layout.tsx`). */
+export function DeveloperPage() {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const [healthStatus, setHealthStatus] = useState('Tap to check');
+  const [storageStatus, setStorageStatus] = useState<string>();
+
+  const checkBackend = async () => {
+    setHealthStatus('Checking…');
+    try {
+      const { status } = await getHealth();
+      setHealthStatus(status === 'ok' ? 'OK' : status);
+    } catch (error) {
+      const failure = error instanceof ApiError && error.isNetworkError ? 'Unreachable' : 'Failed';
+      setHealthStatus(error instanceof ApiError && error.status ? `${failure} (${error.status})` : failure);
+    }
+  };
+
+  const clearSavedData = async () => {
+    await persistor.purge();
+    await AsyncStorage.clear();
+    setStorageStatus('Cleared, restart the app');
+  };
+
+  return (
+    <ThemedView style={styles.container}>
+      <ScreenHeader title="Developer" showBack />
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.five }]}>
+        <SettingsSection title="Design">
+          <SettingRow
+            icon={(color, size) => <Palette color={color} size={size} />}
+            label="Colors"
+            onPress={() => router.push(ROUTES.developerColors)}
+          />
+        </SettingsSection>
+
+        <SettingsSection title="Backend">
+          <SettingRow
+            icon={(color, size) => <Server color={color} size={size} />}
+            label="Check connection"
+            value={healthStatus}
+            onPress={checkBackend}
+          />
+        </SettingsSection>
+        <ThemedText type="small" themeColor="secondary" selectable>
+          {API_URL} · {Platform.OS}
+        </ThemedText>
+
+        <SettingsSection title="Storage">
+          <SettingRow
+            icon={(color, size) => <HardDrive color={color} size={size} />}
+            label="Clear saved data"
+            value={storageStatus}
+            onPress={clearSavedData}
+          />
+        </SettingsSection>
+      </ScrollView>
+    </ThemedView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  content: {
+    paddingHorizontal: Spacing.three,
+    paddingTop: Spacing.three,
+    gap: Spacing.five,
+  },
+});

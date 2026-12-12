@@ -25,7 +25,7 @@ src/
   ui-components/ Design-system components (ElevatedButton, IconButton, ScreenHeader). One folder
                 per component: <name>/{Component.tsx, styles.ts, index.ts}; re-export it from
                 ui-components/index.ts and import from `@/ui-components`.
-  navigation/   Navigation config: tabs.ts (the tab list).
+  navigation/   Navigation config: routes.ts (typed URLs), tabs.ts (the tab list).
   hooks/        Shared hooks (use-*.ts).
   services/api/ Backend client (axios): config.ts, client.ts, api-error.ts, api.types.ts,
                 and one <resource>.api.ts per backend resource.
@@ -48,7 +48,9 @@ app/
   (tabs)/_layout.tsx   <AppTabs />: screens in (tabs)/ show the tab bar
   (tabs)/index.tsx     /          -> HomePage
   (tabs)/profile.tsx   /profile   -> ProfilePage
-  settings.tsx         /settings  -> SettingsPage, pushed over the tabs (no tab bar)
+  settings/index.tsx      /settings            -> SettingsPage, pushed over the tabs (no tab bar)
+  settings/developer/index.tsx   /settings/developer         -> DeveloperPage, __DEV__ only (Stack.Protected)
+  settings/developer/colors.tsx  /settings/developer/colors  -> ColorsPage (token preview), __DEV__ only
 ```
 
 - Route files are thin, about 5 lines: `export default function XRoute() { return <XPage /> }`. They only turn URL params (always strings) into typed props, e.g. `<TaskPage taskId={Number(taskId)} />`. The UI lives in `pages/`.
@@ -57,7 +59,9 @@ app/
 - **Modals:** add an `app/(modals)/` group with a Stack layout, registered in the root stack with `options={{ presentation: 'modal' }}`.
 - **Auth (later):** wrap groups in `<Stack.Protected guard={...}>` in the root layout, e.g. `(auth)` when logged out and `(tabs)` when logged in.
 - Headers: navigation headers are off. Every page starts with `<ScreenHeader title="..." />` from `@/ui-components` (`showBack` on pushed screens, `right` for `IconButton` actions). It handles the notch and status-bar inset.
-- Navigate with `useRouter()` from `expo-router`: `router.push('/settings')`, `router.back()`. Typed routes are on, so paths are type-checked.
+- Navigate with `useRouter()` from `expo-router` and the URLs in `src/navigation/routes.ts`: `router.push(ROUTES.settings)`, `router.back()`. Don't write URL strings inline. Typed routes are on, but they mistype index screens (`/settings/index` instead of `/settings`), so `ROUTES` is the one place that types URLs. Add an entry for every new screen.
+- Sub-pages of a screen live inside its page folder and may use its components: `pages/settings/developer/DeveloperPage.tsx` uses `pages/settings/components/`. Once a component is needed by unrelated pages, move it to `ui-components/`.
+- Dev-only UI: gate it with `__DEV__` in the page **and** wrap its route in `<Stack.Protected guard={__DEV__}>` so a production build can't reach it even by deep link.
 - Icons: `lucide-react-native` (`<Settings color={color} size={24} />`). Tab bar icons use SF Symbols (iOS) and Material icons (Android) in `tabs.ts`.
 
 ## Code style
@@ -77,6 +81,7 @@ app/
 - To restyle the app, change the values in `theme/colors.ts`. A new token goes in the `SemanticColors` interface and in both `lightColors` and `darkColors`.
 - Light or dark mode comes from `useColorScheme()` in `@/hooks/use-color-scheme`. It follows the user's choice (the persisted `settings.appearance`: system, light or dark), with `system` resolved to the phone's mode. Never import `useColorScheme` from `react-native`, because it ignores the user's choice.
 - `AppearancePicker` (`@/components/AppearancePicker`) is the light/dark/system switch, used on the Settings screen.
+- To try new colors, use Settings → Developer menu → Colors: tap a token, type a hex or pick a preset, and the page re-renders with it. The changes are listed as `group.token: '#HEX'` lines to copy into `theme/colors.ts`. This works through `ColorsOverrideProvider` (`src/theme/`), which makes `useColors()` return an overridden palette inside it. Only that page uses it.
 - `ThemedText` (`themeColor`: a `text` token, e.g. `"secondary"`) and `ThemedView` (`type`: a `surface` token, e.g. `"top"`) read the same tokens. `src/constants/theme.ts` holds only fonts, spacing and layout constants, no colors.
 
 ## Calling the backend

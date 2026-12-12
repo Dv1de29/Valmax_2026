@@ -1,4 +1,4 @@
-import type { Href } from 'expo-router';
+import { ROUTES } from './routes';
 
 /**
  * The bottom tabs, in order. Single source of truth for both tab bars
@@ -13,14 +13,13 @@ import type { Href } from 'expo-router';
 export const TABS = [
   {
     name: 'index',
-    // Typed routes list a group's index screen as `/index`, but its real URL is `/`.
-    href: '/' as Href,
+    href: ROUTES.home,
     title: 'Home',
     icon: { sf: { default: 'house', selected: 'house.fill' }, md: 'home' },
   },
   {
     name: 'profile',
-    href: '/profile',
+    href: ROUTES.profile,
     title: 'Profile',
     icon: { sf: { default: 'person', selected: 'person.fill' }, md: 'person' },
   },

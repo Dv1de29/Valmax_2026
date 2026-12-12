@@ -42,13 +42,18 @@ function ThemedApp() {
       {/* Inverted: light glyphs on a dark app, dark glyphs on a light one. */}
       <StatusBar style={colorMode === 'dark' ? 'light' : 'dark'} />
       {/* Root stack. Headers are drawn by each page with <ScreenHeader>.
-          (tabs)/    -> screens with the tab bar
-          settings   -> pushed over the tabs with a back button
+          (tabs)/              -> screens with the tab bar
+          settings/            -> pushed over the tabs with a back button
+          settings/developer/  -> dev builds only; unreachable (even by deep link) in production
           Add a (modals)/ group with presentation: 'modal' for slide-up screens,
           and wrap groups in <Stack.Protected guard={...}> once there is auth. */}
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="settings" />
+        <Stack.Screen name="settings/index" />
+        <Stack.Protected guard={__DEV__}>
+          <Stack.Screen name="settings/developer/index" />
+          <Stack.Screen name="settings/developer/colors" />
+        </Stack.Protected>
       </Stack>
       {/* Last, so the launch animation plays on top of everything. */}
       <AnimatedSplashOverlay />

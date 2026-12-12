@@ -3,6 +3,7 @@ import { Settings } from 'lucide-react-native';
 import { StyleSheet } from 'react-native';
 
 import { ThemedView } from '@/components/ThemedView';
+import { ROUTES } from '@/navigation/routes';
 import { IconButton, ScreenHeader } from '@/ui-components';
 
 export function ProfilePage() {
@@ -16,7 +17,7 @@ export function ProfilePage() {
           <IconButton
             icon={(color) => <Settings color={color} size={24} />}
             accessibilityLabel="Settings"
-            onPress={() => router.push('/settings')}
+            onPress={() => router.push(ROUTES.settings)}
           />
         }
       />
