@@ -14,12 +14,18 @@ import {
   getIncomingRequests,
   getSuggestedFriends,
 } from '@/services/api/friends.api';
-import { IconButton, ScreenHeader, SearchBar } from '@/ui-components';
+import {
+  asSinglePage,
+  IconButton,
+  RowButton,
+  ScreenHeader,
+  SearchBar,
+  UserListSection,
+  type UserListSectionActions,
+} from '@/ui-components';
 
 import { ActionRow } from './components/action-row';
 import { RelationshipButton } from './components/relationship-button';
-import { RowButton } from './components/row-button';
-import { asSinglePage, UserListSection, type UserListSectionActions } from './components/user-list-section';
 
 /** Accept / ✕ on an incoming request. */
 function RequestActions({ request, actions, onAccepted }: {

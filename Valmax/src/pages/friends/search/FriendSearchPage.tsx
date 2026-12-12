@@ -10,10 +10,9 @@ import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import type { UserSearchResultApiResponse } from '@/services/api/api.types';
 import { getSuggestedFriends } from '@/services/api/friends.api';
 import { searchUsers } from '@/services/api/users.api';
-import { IconButton, SearchBar } from '@/ui-components';
+import { asSinglePage, IconButton, SearchBar, UserListSection } from '@/ui-components';
 
 import { RelationshipButton } from '../components/relationship-button';
-import { asSinglePage, UserListSection } from '../components/user-list-section';
 
 const RESULT_LIMIT = 20;
 const SUGGESTION_COUNT = 10;

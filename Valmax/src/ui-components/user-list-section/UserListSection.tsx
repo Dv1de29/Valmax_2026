@@ -7,7 +7,7 @@ import { useColors } from '@/hooks/use-colors';
 import { apiErrorMessage } from '@/services/api/api-error';
 import type { PageApiResponse, UserSummaryApiResponse } from '@/services/api/api.types';
 
-import { USER_ROW_PADDING, UserRow } from '../user-row';
+import { USER_ROW_PADDING, UserRow, type UserRowNote } from '../user-row';
 
 /** Anything with a person in it: friendships, requests, search results. */
 type HasUser = { user: UserSummaryApiResponse };
@@ -37,6 +37,8 @@ export interface UserListSectionProps<T extends HasUser> {
   renderAction?: (item: T, actions: UserListSectionActions) => ReactNode;
   /** Second line under the name; defaults to `@username`. */
   getSubtitle?: (item: T) => string | undefined;
+  /** Third line, e.g. why the row's action isn't available (`tone: 'error'` for red). */
+  getNote?: (item: T) => UserRowNote | undefined;
   /** Rows above the list inside the card (e.g. "Add a friend"). */
   header?: ReactNode;
   /** Change it to reload from the first page (e.g. after another section changed the data). */
@@ -66,6 +68,7 @@ export function UserListSection<T extends HasUser>({
   fetchPage,
   renderAction,
   getSubtitle,
+  getNote,
   header,
   reloadKey,
   hideWhenEmpty = false,
@@ -184,6 +187,7 @@ export function UserListSection<T extends HasUser>({
               <UserRow
                 user={item.user}
                 subtitle={getSubtitle?.(item)}
+                note={getNote?.(item)}
                 action={renderAction?.(item, { removeItem: () => removeItem(item.user.id), reload: () => void reload() })}
               />
             )}

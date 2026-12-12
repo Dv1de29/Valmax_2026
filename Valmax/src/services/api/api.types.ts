@@ -99,6 +99,54 @@ export interface SquadApiResponse {
   members: SquadMemberApiResponse[];
   /** The limit, leader included (6). */
   maxMembers: number;
+  /** XP multiplier per squad size, ascending. The one that applies: highest `minMembers` reached. */
+  multiplierTiers: SquadMultiplierTierApi[];
+  createdAt: string;
+}
+
+/** One row of the squad XP multiplier table (backend `SquadMultipliers.Tier`). */
+export interface SquadMultiplierTierApi {
+  /** Members needed, leader included. */
+  minMembers: number;
+  /** e.g. 1.5 */
+  multiplier: number;
+}
+
+/** `GET /api/squads/me/invitable` item (backend `InvitableFriendResponse`): a friend not in my squad. */
+export interface InvitableFriendApiResponse {
+  user: UserSummaryApiResponse;
+  /** Whether an invite can be sent now. */
+  canInvite: boolean;
+  /** Why not, when `canInvite` is false. */
+  reason: CannotInviteReasonApi | null;
+}
+
+/** Backend `CannotInviteReason`. */
+export type CannotInviteReasonApi =
+  /** They're already in a squad (one squad per user). */
+  | 'IN_SQUAD'
+  /** They already have a pending invite to my squad. */
+  | 'ALREADY_INVITED';
+
+/** `POST /api/squads/me/invites` */
+export interface InviteToSquadPayload {
+  userId: string;
+}
+
+/**
+ * A pending squad invite (backend `SquadInviteResponse`), as the invited person sees it.
+ * Invites only exist while pending: accepting or declining removes them.
+ */
+export interface SquadInviteApiResponse {
+  /** Use it to accept or decline. */
+  id: string;
+  squadId: string;
+  squadName: string;
+  memberCount: number;
+  maxMembers: number;
+  leader: UserSummaryApiResponse;
+  invitee: UserSummaryApiResponse;
+  invitedBy: UserSummaryApiResponse;
   createdAt: string;
 }
 

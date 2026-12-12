@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -49,4 +50,25 @@ public interface UserRepository extends JpaRepository<User, UUID> {
               )
             """)
     List<UUID> findSuggestionCandidateIds(UUID userId);
+
+    /**
+     * {@code userId}'s friends who aren't members of {@code squadId}, whose username or display name
+     * matches {@code contains} (a lowercase LIKE pattern escaped with {@code \}; {@code %} for all),
+     * by name.
+     */
+    @Query(value = """
+            select u from User u, Friendship f
+            where f.status = com.example.backend.friendship.FriendshipStatus.ACCEPTED
+              and ((f.userA.id = :userId and f.userB = u) or (f.userB.id = :userId and f.userA = u))
+              and not exists (select 1 from SquadMember m where m.user = u and m.squad.id = :squadId)
+              and (u.username like :contains escape '\\' or lower(u.displayName) like :contains escape '\\')
+            order by lower(u.displayName), u.username
+            """, countQuery = """
+            select count(u) from User u, Friendship f
+            where f.status = com.example.backend.friendship.FriendshipStatus.ACCEPTED
+              and ((f.userA.id = :userId and f.userB = u) or (f.userB.id = :userId and f.userA = u))
+              and not exists (select 1 from SquadMember m where m.user = u and m.squad.id = :squadId)
+              and (u.username like :contains escape '\\' or lower(u.displayName) like :contains escape '\\')
+            """)
+    Page<User> findFriendsNotInSquad(UUID userId, UUID squadId, String contains, Pageable page);
 }

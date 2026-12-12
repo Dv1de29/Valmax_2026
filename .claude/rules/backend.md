@@ -110,3 +110,10 @@ Entity rules:
 - Endpoints (`/api/squads`, "me" = the caller's squad): `POST` create (caller leads), `GET /me`, `POST /join { code }` (case and a `VALMAX-` prefix are ignored), `POST /me/leave`, `DELETE /me/members/{userId}` (leader only), `DELETE /me` (leader only). A leaving leader hands over to the longest-standing member; the last member leaving deletes the squad.
 - Error codes: `not_in_squad` (404), `squad_not_found` (404), `already_in_squad` (409), `squad_full` (409), `not_leader` (403), `cannot_remove_self` (400).
 - Join codes are 6 characters from an alphabet without 0/O or 1/I, random and unique.
+- XP multiplier by squad size: `squad/SquadMultipliers.TIERS` (2→1.3 … 6→1.7), sent whole in `SquadResponse.multiplierTiers`. Change the numbers there only; `SquadMultipliersTests` checks they ascend and fit `MAX_MEMBERS`. `forMemberCount(n)` gives the applying one for backend use.
+- The dev seed also puts `demo` in "Valmax Squad" (code `DEMO42`) with alex.rivera, maya_chen and jordan.lee, unless demo is already in a squad, and gives `sam_okafor` a pending invite to it.
+- Invites: `squad/SquadInvite` (`squad_invites`; unique per squad and invitee) exists only while pending, with no status column. Accepting or declining deletes it, joining any squad (create, join by code, accept) deletes all of that user's invites, and deleting a squad deletes its invites.
+  - `GET /api/squads/me/invitable?query=&page=&size=20`: your accepted friends not in your squad (paged, by name, searchable), each with `canInvite` and a `reason` (`IN_SQUAD`, `ALREADY_INVITED`) when not.
+  - `POST /api/squads/me/invites { userId }` (any member): errors `not_friends` (403), `user_in_squad`, `already_invited`, `squad_full` (409), `cannot_invite_self` (400).
+  - Invitee: `GET /api/squads/invites` (newest first, no join code), `POST /api/squads/invites/{id}/accept` (locks the squad; `squad_full` keeps the invite), `POST /api/squads/invites/{id}/decline`. Error `invite_not_found` (404); it's 404 for anyone but the invitee too.
+- LIKE search text goes through `common/persistence/LikePatterns` (`normalize`, `contains`, `startsWith`) with `escape '\'` in the query.

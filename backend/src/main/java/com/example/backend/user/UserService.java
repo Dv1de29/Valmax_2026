@@ -3,7 +3,6 @@ package com.example.backend.user;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
@@ -18,6 +17,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.example.backend.common.error.BadRequestException;
 import com.example.backend.common.error.NotFoundException;
+import com.example.backend.common.persistence.LikePatterns;
 import com.example.backend.common.storage.FileController;
 import com.example.backend.common.storage.FileStorage;
 import com.example.backend.common.storage.ImageType;
@@ -57,12 +57,12 @@ public class UserService {
      */
     @Transactional(readOnly = true)
     public List<UserSearchResultResponse> search(UUID me, String query, int limit) {
-        String text = query == null ? "" : query.trim().replaceFirst("^@", "").toLowerCase(Locale.ROOT);
+        String text = LikePatterns.normalize(query);
         if (text.isEmpty()) {
             return List.of();
         }
-        String escaped = escapeLike(text);
-        List<User> found = users.search(me, "%" + escaped + "%", escaped + "%", PageRequest.of(0, limit));
+        List<User> found = users.search(
+                me, LikePatterns.contains(text), LikePatterns.startsWith(text), PageRequest.of(0, limit));
         if (found.isEmpty()) {
             return List.of();
         }
@@ -75,11 +75,6 @@ public class UserService {
                         UserSummaryResponse.from(user),
                         FriendRelationship.of(friendshipByUser.get(user.getId()), me)))
                 .toList();
-    }
-
-    /** Makes {@code %} and {@code _} (common in usernames) match literally in a LIKE pattern. */
-    private static String escapeLike(String text) {
-        return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     /**

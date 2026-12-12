@@ -143,6 +143,12 @@ export interface SemanticColors {
     onSolid: string;
   };
 
+  /** Overlays drawn over the screen. */
+  overlay: {
+    /** Dims the screen behind dialogs and sheets. */
+    scrim: string;
+  };
+
   /** Backgrounds for initials avatars (no photo); each user gets one by name. */
   avatar: {
     lavender: string;
@@ -240,6 +246,9 @@ const lightColors: SemanticColors = {
     solid: '#4FB3C8',
     onSolid: '#FFFFFF',
   },
+  overlay: {
+    scrim: 'rgba(0, 0, 0, 0.5)',
+  },
   avatar: {
     lavender: '#D8C8FF',
     sky: '#A8D8FF',
@@ -334,6 +343,9 @@ const darkColors: SemanticColors = {
     surface: '#1D4F5A',
     solid: '#4FB3C8',
     onSolid: '#FFFFFF',
+  },
+  overlay: {
+    scrim: 'rgba(0, 0, 0, 0.5)',
   },
   avatar: {
     lavender: '#D8C8FF',
