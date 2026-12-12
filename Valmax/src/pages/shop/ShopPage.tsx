@@ -12,8 +12,8 @@ import type { ShopItemApiResponse } from '@/services/api/api.types';
 import { ElevatedButton, EmptyState } from '@/ui-components';
 
 import { BuySheet } from './components/BuySheet';
-import { CategoryChips, type ShopFilter } from './components/CategoryChips';
-import { FeaturedOfferCard } from './components/FeaturedOfferCard';
+import { CategoryChips, matchesFilter, type ShopFilter } from './components/CategoryChips';
+import { FeaturedCarousel } from './components/FeaturedCarousel';
 import { ShopHeader } from './components/ShopHeader';
 import { ShopItemCard } from './components/ShopItemCard';
 import { VoucherSheet } from './components/VoucherSheet';
@@ -54,16 +54,18 @@ export function ShopPage() {
         </View>
       );
     }
-    const featured = shop.items.find((item) => item.featured);
-    const grid = shop.items.filter((item) => !item.featured && (filter === null || item.category === filter));
-    const showFeatured = featured && (filter === null || featured.category === filter);
+    const visible = shop.items.filter((item) => matchesFilter(filter, item.category));
+    const featured = visible.filter((item) => item.featured);
+    const grid = visible.filter((item) => !item.featured);
     return (
       <>
-        {showFeatured && (
-          <FeaturedOfferCard
-            item={featured}
-            onBuy={() => setToBuy(featured)}
-            onShowVoucher={() => setVoucher({ item: featured, isJustBought: false })}
+        {featured.length > 0 && (
+          // Re-mounted per filter so it starts on its first page.
+          <FeaturedCarousel
+            key={filter?.join() ?? 'all'}
+            items={featured}
+            onBuy={setToBuy}
+            onShowVoucher={(item) => setVoucher({ item, isJustBought: false })}
           />
         )}
         <View style={styles.grid}>
@@ -74,7 +76,7 @@ export function ShopPage() {
             </View>
           ))}
         </View>
-        {grid.length === 0 && !showFeatured && (
+        {visible.length === 0 && (
           <EmptyState icon={ShoppingBag} title="Nothing here yet" message="New rewards land in this category soon." />
         )}
       </>
@@ -128,11 +130,11 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   grid: {
-    gap: Spacing.two + Spacing.one,
+    gap: Spacing.three,
   },
   gridRow: {
     flexDirection: 'row',
-    gap: Spacing.two + Spacing.one,
+    gap: Spacing.three,
   },
   gridSpacer: {
     flex: 1,

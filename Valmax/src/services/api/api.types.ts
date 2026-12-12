@@ -272,7 +272,7 @@ export interface ShopItemApiResponse {
   /** In coins. */
   price: number;
   icon: ShopIconApi;
-  /** The sponsor offer shown in the big card above the grid. */
+  /** Shown in the featured carousel above the grid (several can be). */
   featured: boolean;
   /** Whether I already bought it (each item once). */
   purchased: boolean;

@@ -1,12 +1,24 @@
-import { Check, MapPin } from 'lucide-react-native';
-import { StyleSheet, Text, View } from 'react-native';
+import { ArrowRight, Check, Coins } from 'lucide-react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Radius, Spacing, Type } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
-import type { ShopItemApiResponse } from '@/services/api/api.types';
-import { CoinBalance, ElevatedButton, StatusBadge } from '@/ui-components';
+import type { ShopIconApi, ShopItemApiResponse } from '@/services/api/api.types';
+import { GradientFill } from '@/ui-components';
 
-import { ShopItemTile } from './ShopItemTile';
+import { ShopItemArt } from './ShopItemArt';
+
+const BANNER_HEIGHT = 136;
+
+/** One short line under the featured name, by what the item is. */
+const TAGLINES: Record<ShopIconApi, string> = {
+  SHIRT: 'Get the festival look.',
+  DRINK: 'Bring a friend, pay for one.',
+  QUEUE: 'Skip the line at merch.',
+  FOOD: 'Fuel up between sets.',
+  FAST_LANE: 'Straight to the front of the bar.',
+  FRAME: 'Make your profile glow.',
+};
 
 interface FeaturedOfferCardProps {
   item: ShopItemApiResponse;
@@ -14,42 +26,50 @@ interface FeaturedOfferCardProps {
   onShowVoucher: () => void;
 }
 
-/** The sponsor's offer of the day: the store's lead card, solid, with the price and one clear action. */
+/**
+ * A featured offer as a sky-blue banner: the product photo fills the right side and fades into the
+ * blue, with label, name, tagline and a pink price button on the left. Artwork, so the same in both themes.
+ */
 export function FeaturedOfferCard({ item, onBuy, onShowVoucher }: FeaturedOfferCardProps) {
   const colors = useColors();
+  const art = colors.shopArt;
 
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface.top, borderColor: colors.border.default }]}>
-      <View style={styles.top}>
-        <View style={styles.titles}>
-          <Text style={[Type.label, { color: colors.streak.text }]}>Sponsor offer · Today</Text>
-          <Text style={[styles.name, { color: colors.text.primary }]}>{item.name}</Text>
-          <View style={styles.location}>
-            <MapPin color={colors.text.tertiary} size={14} />
-            <Text style={[Type.caption, { color: colors.text.secondary }]} numberOfLines={1}>
-              {item.location}
-            </Text>
-          </View>
-        </View>
-        <View style={styles.art}>
-          <ShopItemTile icon={item.icon} height={92} iconSize={44} />
-        </View>
+    <View style={[styles.card, { backgroundColor: art.banner }]}>
+      <View style={styles.photo}>
+        <ShopItemArt id={item.id} icon={item.icon} category={item.category} iconSize={56} style={StyleSheet.absoluteFill} />
+        <GradientFill from={art.banner} to={art.banner} direction="horizontal" fromOpacity={1} toOpacity={0} style={styles.fade} />
       </View>
 
-      <View style={styles.footer}>
+      <View style={styles.text}>
+        <Text style={[styles.label, { color: art.bannerText }]}>Featured</Text>
+        <Text style={[styles.name, { color: art.bannerText }]} numberOfLines={2}>
+          {item.name}
+        </Text>
+        <Text style={[styles.tagline, { color: art.bannerText }]} numberOfLines={1}>
+          {TAGLINES[item.icon]}
+        </Text>
+
         {item.purchased ? (
-          <StatusBadge label="Purchased" tone="success" icon={Check} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${item.name}, purchased, show voucher`}
+            onPress={onShowVoucher}
+            style={({ pressed }) => [styles.cta, { backgroundColor: colors.positive.solid }, pressed && styles.pressed]}>
+            <Check color={colors.positive.onSolid} size={16} strokeWidth={2.6} />
+            <Text style={[styles.ctaText, { color: colors.positive.onSolid }]}>Voucher</Text>
+            <ArrowRight color={colors.positive.onSolid} size={16} strokeWidth={2.4} />
+          </Pressable>
         ) : (
-          <CoinBalance amount={item.price} size="lg" withUnit />
-        )}
-        {item.purchased ? (
-          <ElevatedButton variant="secondary" faceHeight={44} onPress={onShowVoucher}>
-            Show voucher
-          </ElevatedButton>
-        ) : (
-          <ElevatedButton variant="primary" faceHeight={44} onPress={onBuy}>
-            Get it
-          </ElevatedButton>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Buy ${item.name}, ${item.price} coins`}
+            onPress={onBuy}
+            style={({ pressed }) => [styles.cta, { backgroundColor: colors.streak.solid }, pressed && styles.pressed]}>
+            <Coins color={colors.streak.onSolid} size={16} strokeWidth={2.4} />
+            <Text style={[styles.ctaText, { color: colors.streak.onSolid }]}>{item.price.toLocaleString()}</Text>
+            <ArrowRight color={colors.streak.onSolid} size={18} strokeWidth={2.4} style={styles.arrow} />
+          </Pressable>
         )}
       </View>
     </View>
@@ -58,37 +78,64 @@ export function FeaturedOfferCard({ item, onBuy, onShowVoucher }: FeaturedOfferC
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: Radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: Spacing.three + 4,
-    gap: Spacing.three + 4,
+    height: BANNER_HEIGHT,
+    borderRadius: Radius.sm + 2,
+    overflow: 'hidden',
+    justifyContent: 'center',
   },
-  top: {
-    flexDirection: 'row',
-    gap: Spacing.three,
+  photo: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    width: '52%',
+  },
+  /** Blends the photo's left edge into the banner. */
+  fade: {
+    width: '45%',
+  },
+  text: {
+    width: '58%',
+    paddingLeft: Spacing.three,
+    gap: 2,
     alignItems: 'flex-start',
   },
-  titles: {
-    flex: 1,
-    gap: Spacing.one + 2,
+  label: {
+    fontSize: 10,
+    lineHeight: 14,
+    fontWeight: '700',
+    letterSpacing: 1.4,
+    textTransform: 'uppercase',
   },
   name: {
-    fontSize: 22,
-    lineHeight: 27,
+    fontSize: 21,
+    lineHeight: 24,
     fontWeight: '800',
-    letterSpacing: -0.6,
+    letterSpacing: -0.4,
   },
-  location: {
+  tagline: {
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '500',
+  },
+  cta: {
+    marginTop: Spacing.two,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 6,
+    height: 34,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Radius.pill,
   },
-  art: {
-    width: 92,
+  ctaText: {
+    fontSize: 15,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
   },
-  footer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  arrow: {
+    marginLeft: Spacing.two,
+  },
+  pressed: {
+    opacity: 0.85,
   },
 });
