@@ -3,6 +3,7 @@ import { UserPlus, X } from 'lucide-react-native';
 import { useCallback, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { useTabBarScroll } from '@/components/tab-bar/TabBarCollapse';
 import { ThemedView } from '@/components/ThemedView';
 import { Spacing } from '@/constants/theme';
 import { ROUTES } from '@/navigation/routes';
@@ -70,6 +71,7 @@ function RequestActions({ request, actions, onAccepted }: {
 /** Friends tab: incoming requests, the friends list, suggestions, and the way into search. */
 export function FriendsPage() {
   const router = useRouter();
+  const { scrollProps, bottomSpace } = useTabBarScroll();
   const [friendsKey, setFriendsKey] = useState(0);
   const [requestsKey, setRequestsKey] = useState(0);
   const [suggestionsKey, setSuggestionsKey] = useState(0);
@@ -92,7 +94,7 @@ export function FriendsPage() {
   return (
     <ThemedView style={styles.container}>
       <ScreenHeader title="Friends" />
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: Spacing.five }]}>
+      <ScrollView {...scrollProps} contentContainerStyle={[styles.content, { paddingBottom: Spacing.five + bottomSpace }]}>
         <View style={styles.searchRow}>
           <SearchBar placeholder="Search friends" onPressBar={openSearch} />
         </View>
