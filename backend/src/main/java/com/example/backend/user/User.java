@@ -1,5 +1,6 @@
 package com.example.backend.user;
 
+import java.time.Instant;
 import java.util.Locale;
 
 import com.example.backend.common.persistence.BaseEntity;
@@ -40,6 +41,9 @@ public class User extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private UserRole role = UserRole.USER;
+
+    /** Last prize-wheel spin; {@code null} if never. The once-a-day rule lives in {@code WheelService}. */
+    private Instant lastSpinAt;
 
     protected User() {
         // for JPA
@@ -94,6 +98,14 @@ public class User extends BaseEntity {
 
     public UserRole getRole() {
         return role;
+    }
+
+    public Instant getLastSpinAt() {
+        return lastSpinAt;
+    }
+
+    public void recordSpin(Instant at) {
+        this.lastSpinAt = at;
     }
 
     public void setRole(UserRole role) {
