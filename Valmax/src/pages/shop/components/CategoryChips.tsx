@@ -1,26 +1,31 @@
+import { type LucideIcon, Shirt, Sparkles, UtensilsCrossed } from 'lucide-react-native';
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { Radius, ScreenPadding, Spacing } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
 import type { ShopCategoryApi } from '@/services/api/api.types';
 
-/** `null` is "All". */
-export type ShopFilter = ShopCategoryApi | null;
+/** A filter chip: the backend categories it shows; `null` is "All". */
+export type ShopFilter = readonly ShopCategoryApi[] | null;
 
-const CHIPS: { label: string; value: ShopFilter }[] = [
+const CHIPS: { label: string; icon?: LucideIcon; value: ShopFilter }[] = [
   { label: 'All', value: null },
-  { label: 'Food', value: 'FOOD' },
-  { label: 'Drinks', value: 'DRINKS' },
-  { label: 'Merch', value: 'MERCH' },
-  { label: 'Perks', value: 'PERKS' },
+  { label: 'Food & Drinks', icon: UtensilsCrossed, value: ['FOOD', 'DRINKS'] },
+  { label: 'Merch', icon: Shirt, value: ['MERCH'] },
+  { label: 'Experiences', icon: Sparkles, value: ['PERKS'] },
 ];
+
+/** Whether an item of `category` passes `filter`. */
+export function matchesFilter(filter: ShopFilter, category: ShopCategoryApi): boolean {
+  return filter === null || filter.includes(category);
+}
 
 interface CategoryChipsProps {
   value: ShopFilter;
   onChange: (value: ShopFilter) => void;
 }
 
-/** Category filter as a row of pills that scrolls sideways. */
+/** Category filter as a row of pills (icon + label) that scrolls sideways; the selected one is pink. */
 export function CategoryChips({ value, onChange }: CategoryChipsProps) {
   const colors = useColors();
 
@@ -33,6 +38,8 @@ export function CategoryChips({ value, onChange }: CategoryChipsProps) {
       accessibilityRole="tablist">
       {CHIPS.map((chip) => {
         const isSelected = chip.value === value;
+        const foreground = isSelected ? colors.streak.onSolid : colors.text.primary;
+        const Icon = chip.icon;
         return (
           <Pressable
             key={chip.label}
@@ -42,17 +49,11 @@ export function CategoryChips({ value, onChange }: CategoryChipsProps) {
             style={[
               styles.chip,
               isSelected
-                ? { backgroundColor: colors.text.primary, borderColor: colors.text.primary }
+                ? { backgroundColor: colors.streak.solid, borderColor: colors.streak.solid }
                 : { backgroundColor: colors.surface.top, borderColor: colors.border.default },
             ]}>
-            <Text
-              style={[
-                styles.label,
-                { color: isSelected ? colors.text.inverted : colors.text.secondary },
-                isSelected && styles.labelSelected,
-              ]}>
-              {chip.label}
-            </Text>
+            {Icon ? <Icon color={foreground} size={14} strokeWidth={2} /> : null}
+            <Text style={[styles.label, { color: foreground }, isSelected && styles.labelSelected]}>{chip.label}</Text>
           </Pressable>
         );
       })}
@@ -66,21 +67,23 @@ const styles = StyleSheet.create({
     flexGrow: 0,
   },
   row: {
-    gap: Spacing.two,
+    gap: 6,
     paddingHorizontal: ScreenPadding,
   },
   chip: {
-    height: 42,
-    paddingHorizontal: Spacing.three + 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    height: 34,
+    paddingHorizontal: Spacing.two + 4,
     borderRadius: Radius.pill,
-    borderWidth: 1,
-    justifyContent: 'center',
+    borderWidth: StyleSheet.hairlineWidth,
   },
   label: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '600',
   },
   labelSelected: {
-    fontWeight: '800',
+    fontWeight: '700',
   },
 });

@@ -212,6 +212,24 @@ export interface SemanticColors {
   };
 
   /**
+   * Shop product illustrations: one sky (start → end) per category. Artwork, so the same in light
+   * and dark; icons and text on it use `festival.onArt`.
+   */
+  shopArt: {
+    foodStart: string;
+    foodEnd: string;
+    drinksStart: string;
+    drinksEnd: string;
+    merchStart: string;
+    merchEnd: string;
+    perksStart: string;
+    perksEnd: string;
+    /** The featured banner: sky blue, with navy text. */
+    banner: string;
+    bannerText: string;
+  };
+
+  /**
    * The one brand gradient (purple → pink). Only for primary actions, XP progress and special
    * rewards; every other surface is solid.
    */
@@ -268,7 +286,7 @@ const lightColors: SemanticColors = {
     onSolid: '#FFFFFF',
   },
   pro: {
-    surface: '#E3F4F8',
+    surface: '#C4EEFE',
     solid: '#1C98B3',
     text: '#126C80',
     on_solid: '#FFFFFF',
@@ -294,10 +312,10 @@ const lightColors: SemanticColors = {
     text: '#B0274A',
   },
   streak: {
-    primary: '#EF65B2',
-    text: '#B83A80',
-    surface: '#FDEBF5',
-    solid: '#EF65B2',
+    primary: '#FC4F9A',
+    text: '#C42A6E',
+    surface: '#FFE8F2',
+    solid: '#FC4F9A',
     onSolid: '#FFFFFF',
   },
   freeze: {
@@ -340,6 +358,18 @@ const lightColors: SemanticColors = {
     veil: 'rgba(255, 255, 255, 0.16)',
     onArt: '#FFFFFF',
     onArtMuted: '#D9D1F2',
+  },
+  shopArt: {
+    foodStart: '#FFB36B',
+    foodEnd: '#E8574A',
+    drinksStart: '#FF8BC2',
+    drinksEnd: '#B547E0',
+    merchStart: '#1B2A5C',
+    merchEnd: '#2F86D9',
+    perksStart: '#5B2BC4',
+    perksEnd: '#EF65B2',
+    banner: '#46C8FC',
+    bannerText: '#0B1A3D',
   },
   brand: {
     gradientStart: '#8B45E8',
@@ -420,10 +450,10 @@ const darkColors: SemanticColors = {
     text: '#FF93A8',
   },
   streak: {
-    primary: '#EF65B2',
-    text: '#F59ACB',
-    surface: '#33202C',
-    solid: '#EF65B2',
+    primary: '#F4579F',
+    text: '#F79AC4',
+    surface: '#35202B',
+    solid: '#F4579F',
     onSolid: '#FFFFFF',
   },
   freeze: {
@@ -466,6 +496,18 @@ const darkColors: SemanticColors = {
     veil: 'rgba(255, 255, 255, 0.16)',
     onArt: '#FFFFFF',
     onArtMuted: '#D9D1F2',
+  },
+  shopArt: {
+    foodStart: '#FFB36B',
+    foodEnd: '#E8574A',
+    drinksStart: '#FF8BC2',
+    drinksEnd: '#B547E0',
+    merchStart: '#1B2A5C',
+    merchEnd: '#2F86D9',
+    perksStart: '#5B2BC4',
+    perksEnd: '#EF65B2',
+    banner: '#46C8FC',
+    bannerText: '#0B1A3D',
   },
   brand: {
     gradientStart: '#9B5CF0',

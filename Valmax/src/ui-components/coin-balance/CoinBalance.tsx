@@ -21,8 +21,8 @@ export function CoinBalance({ amount, variant = 'plain', size = 'md', withUnit =
   const fontSize = SIZES[size];
   const content = (
     <>
-      <Coins color={colors.caution.solid} size={fontSize + 3} strokeWidth={2.2} />
-      <Text style={[styles.text, { color: variant === 'pill' ? colors.text.primary : colors.caution.text, fontSize }]}>
+      <Coins color={colors.streak.solid} size={fontSize + 3} strokeWidth={2.2} />
+      <Text style={[styles.text, { color: variant === 'pill' ? colors.text.primary : colors.streak.text, fontSize }]}>
         {amount.toLocaleString()}
         {withUnit ? ' coins' : ''}
       </Text>
@@ -31,7 +31,7 @@ export function CoinBalance({ amount, variant = 'plain', size = 'md', withUnit =
   if (variant === 'plain') return <View style={styles.row}>{content}</View>;
   return (
     <View
-      style={[styles.row, styles.pill, { backgroundColor: colors.surface.top, borderColor: colors.border.default }]}
+      style={[styles.row, styles.pill, { backgroundColor: colors.pro.surface }]}
       accessibilityLabel={`${amount} coins`}>
       {content}
     </View>
@@ -48,7 +48,6 @@ const styles = StyleSheet.create({
     height: 40,
     paddingHorizontal: Spacing.three - 2,
     borderRadius: Radius.pill,
-    borderWidth: StyleSheet.hairlineWidth,
   },
   text: {
     fontWeight: '700',

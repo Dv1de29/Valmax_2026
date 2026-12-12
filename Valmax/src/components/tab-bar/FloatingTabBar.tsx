@@ -93,8 +93,9 @@ interface TabItemProps {
 
 function TabItem({ title, Icon, isFocused, progress, accessibilityLabel, onPress }: TabItemProps) {
   const colors = useColors();
-  const iconColor = isFocused ? colors.accent.text : colors.text.tertiary;
-  const labelColor = isFocused ? colors.text.primary : colors.text.tertiary;
+  // The selected tab is a solid pink pill with white icon and label.
+  const iconColor = isFocused ? colors.streak.onSolid : colors.text.secondary;
+  const labelColor = iconColor;
 
   const labelStyle = useAnimatedStyle(() => {
     const p = progress?.get() ?? 0;
@@ -112,7 +113,7 @@ function TabItem({ title, Icon, isFocused, progress, accessibilityLabel, onPress
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       style={styles.item}>
-      <View style={[styles.bubble, isFocused && { backgroundColor: colors.accent.surface }]}>
+      <View style={[styles.bubble, isFocused && { backgroundColor: colors.streak.solid }]}>
         <Icon color={iconColor} size={ICON_SIZE} strokeWidth={isFocused ? 2.3 : 1.9} />
         <Animated.Text
           numberOfLines={1}
