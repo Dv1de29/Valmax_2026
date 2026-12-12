@@ -58,6 +58,7 @@ app/
   settings/index.tsx      /settings            -> SettingsPage, pushed over the tabs (no tab bar)
   settings/developer/index.tsx   /settings/developer         -> DeveloperPage, __DEV__ only (Stack.Protected)
   settings/developer/colors.tsx  /settings/developer/colors  -> ColorsPage (token preview), __DEV__ only
+  settings/developer/task-codes.tsx  /settings/developer/task-codes  -> TaskCodesPage (org's task QRs), __DEV__ only
   settings/developer/map.tsx     /settings/developer/map     -> MapPage pushed (back button), __DEV__ only
   (modals)/spin-wheel.tsx        /spin-wheel                 -> SpinWheelPage, slide-up modal (round wheel button, top right of Home)
   (modals)/prizes/index.tsx      /prizes                     -> PrizesPage: won prizes, status Active/Used/Expired (gift button next to it)
@@ -90,6 +91,7 @@ app/
 - One component per file, except tiny private helpers. Split a file once it passes ~200 lines or does two things.
 - Keep state local first. Move it to a Redux slice in `src/store/` when several screens share it or it must survive an app restart.
 - Handle loading, empty and error states for anything that fetches data.
+- Screen data that should refresh when you come back to it: `useLoadOnFocus(load)` (`@/hooks/use-load-on-focus`), not `useFocusEffect` alone. It loads on mount and on every refocus, once even when both fire. Pass `{ onMount: false }` when the content already loads itself on mount and only needs a refresh on return (Friends' lists, Profile's squad section). Home, Shop, Prizes, Friends and the squad section use it. A focus-only loader on the first screen (Home after launch or login) never runs, because that initial focus event doesn't arrive.
 
 ## Theme and colors
 
@@ -155,3 +157,11 @@ app/
 - Removing things (kick, and later unfriend, delete, …) is optimistic, as in `useMySquad.kick`: update the UI at once, call the API, put the old state back with an error on failure, then refetch to match the server. Never add timed delays before refetching: the backend commits before it responds, so the next GET already sees the change.
 - Invite screen `pages/profile/squad-invite/SquadInvitePage` (`/squad/invite`): search plus a paged `UserListSection` of `GET /api/squads/me/invitable` (your friends not in your squad) and an "n spots left" line. Rows with `canInvite` get `InviteFriendButton` (Invite → Invited, which sends an invite; they join by accepting). `ALREADY_INVITED` shows "Invited". `IN_SQUAD` shows no button, just a red note "Already in a squad" under the username (`UserRow` `note` with `tone: 'error'`, via `UserListSection` `getNote`).
 - Not in a squad: `MySquad` shows "No squad yet" in the squad-name style and two buttons side by side: **Create squad** (`CreateSquadSheet`, name 1-40 chars) and **Join with code** (`JoinSquadSheet`, code; case and a `VALMAX-` prefix are fine). Both are thin configs of `components/single-field-sheet/SingleFieldSheet` (one field + submit, resets on open, API field/code errors shown under the field) and call `useMySquad().create` / `.join`, which switch the card to the squad. Drawers use `BottomSheet` from `@/ui-components` (slides up over a scrim, stays above the keyboard, `showCloseButton` adds a ✕ left of the title). It also lists pending invites (`useMySquad().invites`, from `GET /api/squads/invites`) as `SquadInviteRow`s with ✕ (optimistic decline) and Accept, which joins and switches the card to the squad.
+
+## QR tasks
+
+- A task QR holds `valmax://tasks/qr/<token>`. Route `app/tasks/qr/[token].tsx` → `pages/tasks/qr/TaskSuccessPage`, which sends the token to `POST /api/tasks/qr/complete` (`tasks.api.ts` `completeQrTask`) and shows the XP earned (squad bonus noted), "Already completed" or the error. The app never decides success itself. `useCompleteQrTask` sends once per token, since the server answers `already_completed` to a repeat.
+- That route sits outside the auth guards, so a link opened while signed out shows "Log in to complete this task" instead of being dropped; the request is sent once signed in.
+- In-app scanner: `pages/tasks/scan/ScanTaskPage` (`/tasks/scan`, full-screen modal, Scan button in Home's top bar) uses `expo-camera` (works in Expo Go; the camera permission text is in `app.json`). `utils/qr-task-link.ts` `qrTaskTokenFrom()` pulls the token out of `valmax://`, `exp://…/--/` or `https://` forms. Phone-camera deep links (`valmax://`) only work in a dev or store build; use the in-app scanner in Expo Go.
+- Task QR codes are a dev tool: Settings → Developer menu → Task QR codes (`pages/settings/developer/task-codes/TaskCodesPage`, route `/settings/developer/task-codes` in the `__DEV__` group, row shown only while signed in; dev-only `GET /api/dev/tasks/qr/codes`, any signed-in user) with a QR per task to show and scan from another phone. The QR's link comes from `qrTaskLink(qrToken)` (`utils/qr-task-link.ts`, `Linking.createURL`), not the backend's `link`: in Expo Go it's `exp://<dev-machine>:8081/--/tasks/qr/<token>`, which the phone camera opens in Expo Go (same Wi-Fi as the dev server); in a build it's `valmax://tasks/qr/<token>`. Codes shown in Expo Go only work while that dev server runs, so print real ones from a build. QR colors are `colors.qr` (dark on white in both modes: inverted QRs don't scan).
+

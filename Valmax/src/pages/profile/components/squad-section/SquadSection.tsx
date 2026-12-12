@@ -1,10 +1,11 @@
-import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/ThemedText';
 import { Spacing } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
+import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
 import { ROUTES } from '@/navigation/routes';
 import type { UserSummaryApiResponse } from '@/services/api/api.types';
 import { ConfirmDialog } from '@/ui-components';
@@ -39,13 +40,8 @@ export function SquadSection({ myUserId }: { myUserId: string }) {
   const [isCreateSheetOpen, setIsCreateSheetOpen] = useState(false);
   const [isJoinSheetOpen, setIsJoinSheetOpen] = useState(false);
 
-  const hasFocusedBefore = useRef(false);
-  useFocusEffect(
-    useCallback(() => {
-      if (hasFocusedBefore.current) void reloadSquad();
-      hasFocusedBefore.current = true;
-    }, [reloadSquad]),
-  );
+  // Refresh on return (membership can change elsewhere); useMySquad already loads on mount.
+  useLoadOnFocus(reloadSquad, { onMount: false });
 
   // Close at once; the member vanishes optimistically and the squad is refetched when the
   // server confirms (see useMySquad.kick), so there is nothing to wait for here.

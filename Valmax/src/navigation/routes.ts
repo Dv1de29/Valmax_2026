@@ -21,8 +21,14 @@ export const ROUTES = {
   developer: '/settings/developer' as Href,
   developerColors: '/settings/developer/colors' as Href,
   developerMap: '/settings/developer/map' as Href,
+  /** My organization's task QR codes (dev only; organization members). */
+  developerTaskCodes: '/settings/developer/task-codes' as Href,
   spinWheel: '/spin-wheel' as Href,
   prizes: '/prizes' as Href,
+  /** In-app QR scanner for tasks. */
+  taskScan: '/tasks/scan' as Href,
+  /** Completes the QR task with this token (what a task QR's `valmax://tasks/qr/<token>` link opens). */
+  taskQr: (token: string) => `/tasks/qr/${token}` as Href,
   /** One prize's voucher with its QR code. */
   prize: (id: string) => `/prizes/${id}` as Href,
 } as const;

@@ -60,6 +60,9 @@ function ThemedApp() {
           settings/developer/  -> dev builds only, signed in or out (opened from Settings or Login), so
                                   dev tools work without a backend; unreachable (even by deep link) in production
           (modals)/            -> signed in: slide-up screens (spin-wheel, prizes)
+          tasks/scan           -> signed in: in-app QR scanner for tasks
+          tasks/qr/[token]     -> signed in or out: what a task QR opens (signed out it asks to log in
+                                  first, so a scanned link isn't lost)
           When the auth status flips, the guards swap groups and Expo Router navigates by itself.
           Nothing renders while the saved session is being checked (the splash covers it). */}
       {authStatus !== 'unknown' && (
@@ -73,11 +76,14 @@ function ThemedApp() {
             <Stack.Screen name="squad/invite" />
             <Stack.Screen name="settings/index" />
             <Stack.Screen name="(modals)" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="tasks/scan" options={{ presentation: 'fullScreenModal' }} />
           </Stack.Protected>
+          <Stack.Screen name="tasks/qr/[token]" />
           <Stack.Protected guard={__DEV__}>
             <Stack.Screen name="settings/developer/index" />
             <Stack.Screen name="settings/developer/colors" />
             <Stack.Screen name="settings/developer/map" />
+            <Stack.Screen name="settings/developer/task-codes" />
           </Stack.Protected>
         </Stack>
       )}

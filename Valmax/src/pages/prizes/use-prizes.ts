@@ -1,5 +1,6 @@
-import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
+
+import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
 
 import { apiErrorMessage } from '@/services/api/api-error';
 import type { WonPrizeApiResponse } from '@/services/api/api.types';
@@ -36,11 +37,7 @@ export function usePrizes() {
     }
   }, []);
 
-  useFocusEffect(
-    useCallback(() => {
-      void reload();
-    }, [reload]),
-  );
+  useLoadOnFocus(reload);
 
   const loadMore = useCallback(async () => {
     setIsLoadingMore(true);
