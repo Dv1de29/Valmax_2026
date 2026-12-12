@@ -24,13 +24,16 @@ valmax-map-rn/
     │   └── NeonButton.tsx
     ├── hooks/
     │   ├── useValmaxMap.ts       state + actions (explore → automatic unlocks, tasks, drops, demo, banners, ripples)
-    │   ├── useExploration.ts     walked trail + zone reveals → % DISCOVERED over the festival grounds
-    │   └── usePlayerLocation.ts  expo-location GPS → map, simulated walking (taps, Walk here, arrows / WASD)
+    │   ├── useExploration.ts     walked trail + zone reveals → % DISCOVERED over the festival fence (saved locally)
+    │   ├── useFestivalLocation.ts live GPS (filtered + smoothed), off-site handling, "Anchor GPS here (5x)"
+    │   └── useSimulatedWalk.ts   Walk Mode: tap / hold, "Walk here", arrows / WASD
     ├── services/valmaxMapApi.ts  API_BASE_URL · USE_MOCK_API · HTTP client · demo fallback
-    ├── services/mockMapBackend.ts in-memory backend (same rules as the real one)
-    ├── data/                     pin model, festival fence polygon, quest seeds, Hidden Package spots
-    ├── logic/                    % discovered, reveal + trail geometry, GPS mapper
-    ├── config.ts                 zoom, radii, proximity, trail, GPS calibration, XP, entrance pin
+    ├── services/mockMapBackend.ts demo backend (same rules as the real one), state saved locally
+    ├── services/progressStorage.ts AsyncStorage (localStorage on web) helpers
+    ├── utils/gpsCalibration.ts   5 surveyed GCPs → GPS ↔ map (thin-plate spline), fence test, distances
+    ├── data/                     pin model, exact festival fence polygon, quest seeds, Hidden Package spots
+    ├── logic/                    % discovered, reveal + trail geometry
+    ├── config.ts                 zoom, radii, proximity (m), trail, GPS filtering, XP, entrance pin
     └── theme.ts                  palette, category colours, glyphs
 ```
 
@@ -41,7 +44,7 @@ The module needs four native libraries.
 **Expo (SDK 50+)**
 
 ```bash
-npx expo install react-native-gesture-handler react-native-reanimated react-native-svg expo-location
+npx expo install react-native-gesture-handler react-native-reanimated react-native-svg expo-location @react-native-async-storage/async-storage
 ```
 
 For development builds, add the `expo-location` config plugin with a `locationWhenInUsePermission` text to `app.json` (Expo Go needs nothing).
@@ -91,16 +94,30 @@ export default function MapScreen() {
 | `pinsFile` | bundled JSON | a newer `nibiru_pins.json` from the backend |
 | `onPinPress`, `onDropPress` | – | analytics / navigation callbacks |
 
-### Location and Walk Mode
+### Location, GPS calibration and Walk Mode
 
-- **On a phone at the festival** the map asks for location permission and follows the device GPS (`expo-location`). `config.ts → GEO_REFERENCE` turns a fix into map pixels: the scene behind `nibiru_pins.json` has +x east and +y north, every pin carries its scene position (`world`), and the scene → image transform is fitted on those. The origin, metres per scene unit and bearing are estimates: calibrate them on site.
-- **Off-site, on web, or without permission** the player is simulated and starts at the entrance (Acces Rapid Nord). The drawer shows the GPS status.
-- **WALK** (HUD) or the drawer's Walk Mode switch: tap or hold the map to walk the dot there, or use the arrow keys / WASD on web. Real GPS is ignored while it's on. Tapping a marker still opens it.
-- Unlock proofs sent to the backend: `{ "method": "GEOFENCE", "location": {...} }` with real GPS, `{ "method": "DEMO" }` when simulated.
+**Calibration** (`src/utils/gpsCalibration.ts`): five surveyed ground control points tie GPS to the 2400×1500 render. Their pixels are on the render's ground plane (the orthographic camera, fitted on `nibiru_pins.json` world → px to 0.04 px, so marker heights don't skew them). A least-squares affine fit misses by up to 28.8 m, over the 18 m limit, so the mapper is a thin-plate spline through the GCPs, and map → GPS is its exact (Newton-refined) inverse:
+
+| GCP | lat, lng | px | affine residual | TPS residual |
+|---|---|---|---|---|
+| North Entrance (railway side) | 43.9668347, 28.6411579 | 86.5, 593.3 | 25.7 m | 0.000 m |
+| Lidl roof centre | 43.9643928, 28.6467993 | 1616.9, 193.0 | 25.3 m | 0.000 m |
+| East Entrance (Str. Emil Costinescu) | 43.9617452, 28.6455836 | 1932.4, 710.3 | 28.8 m | 0.000 m |
+| SW corner (railway, below Big Top) | 43.9638240, 28.6393488 | 684.7, 1247.1 | 20.3 m | 0.000 m |
+| X-plaza roundabout | 43.9641851, 28.6435474 | 1161.6, 637.1 | 9.6 m | 0.000 m |
+
+Exports: `gpsToMap(lat, lng)`, `mapToGps(xPercent, yPercent)`, `distanceMeters(...)` (haversine) and `isInsideFestivalBounds(xPercent, yPercent)` (ray casting against the exact fence from `nibiru_build.py`, so the sea and the streets are outside).
+
+- **Live GPS** (`useFestivalLocation`): asks for foreground permission, then `watchPositionAsync` (BestForNavigation, every 2 s / 3 m). Readings worse than 25 m accuracy are dropped and the rest are smoothed (EMA), so the dot glides. Inside the fence (or within 30 m of it, since the entrances sit on the fence line) GPS drives the player: the trail grows every 1.5 % of the map width (36 px ≈ 13 m) inside the fence, and pins unlock within their real-world proximity.
+- **Off-site** (e.g. at a hackathon in Bucharest): an `OFF-SITE` pill shows in the HUD, the dot stays put, and Walk Mode keeps working. With no permission or no geolocation (e.g. desktop web, plain-http LAN) the player is simulated.
+- **Anchor GPS here (5x)** (DEMO drawer): your current real position becomes the North Entrance, and real walking deltas count 5× on the map, so 10–15 m in a room crosses Nibiru with live GPS (the HUD shows `ANCHOR 5X`).
+- **WALK** (HUD) or the drawer's Walk Mode switch: tap or hold the map to walk the dot there, or use the arrow keys / WASD on web. GPS is ignored while it's on. Tapping a marker still opens it.
+- **Saved progress:** the walked trail (and Unlock 100 %) and the demo backend's state (unlocked zones, XP, quests, packages) are saved with AsyncStorage (localStorage on web), so they survive reloads. **Reset Fog** clears both.
+- Unlock proofs sent to the backend: `{ "method": "GEOFENCE", "location": {...} }` with real on-site GPS, `{ "method": "DEMO" }` when simulated or anchored.
 
 ### Use the pieces directly
 
-`index.ts` also exports `useValmaxMap`, `usePlayerLocation`, `useExploration`, `MapViewport`, `PlayerDot`, `FogOfWarLayer`, `PinOverlay`, `SecretDropsLayer`, `VenueBottomSheet`, `ValmaxHud`, `UnlockBanner`, `DemoDrawer`, the model (`DEFAULT_MAP_MODEL`, `buildMapModel`, `FESTIVAL_GROUNDS`, `createGeoMapper`), the images (`MAP_IMAGES`), the palette (`VALMAX_COLORS`) and every type.
+`index.ts` also exports `useValmaxMap`, `useFestivalLocation`, `useSimulatedWalk`, `useExploration`, `MapViewport`, `PlayerDot`, `FogOfWarLayer`, `PinOverlay`, `SecretDropsLayer`, `VenueBottomSheet`, `ValmaxHud`, `UnlockBanner`, `DemoDrawer`, the model (`DEFAULT_MAP_MODEL`, `buildMapModel`, `FESTIVAL_GROUNDS`), the calibration (`gpsToMap`, `mapToGps`, `distanceMeters`, `isInsideFestivalBounds`, `GROUND_CONTROL_POINTS`, `CALIBRATION`), the images (`MAP_IMAGES`), the palette (`VALMAX_COLORS`) and every type.
 
 ## 3. How the map works
 
@@ -110,12 +127,14 @@ export default function MapScreen() {
 
   | zone type | which pins | radius | unlocks within | XP |
   |---|---|---|---|---|
-  | `DISTRICT` | `tier: "primary"` (Arena, Hype Play, Berăria, Promenade, Funfair, Central Stage…) | 0.20 → 300 px | 90 px | 250 |
-  | `LOCAL` | `tier: "secondary"` | 0.09 → 135 px | 52 px | 75 |
-  | `GATE` | `acces_*` entrances | 0.18 → 270 px | 90 px | 0 |
+  | `DISTRICT` | `tier: "primary"` (Arena, Hype Play, Berăria, Promenade, Funfair, Central Stage…) | 0.20 → 300 px | 30 m | 250 |
+  | `LOCAL` | `tier: "secondary"` | 0.09 → 135 px | 18 m | 75 |
+  | `GATE` | `acces_*` entrances | 0.18 → 270 px | 30 m | 0 |
 
-- **Walking clears fog.** Every player position adds a trail circle (105 px) once the player is 52 px away from earlier ones; spots already uncovered add nothing, so the SVG mask stays small. Walking within the proximity above unlocks a pin automatically: landmarks play the shockwave and the `ZONE UNLOCKED` toast, small spots just ripple. Walking up to a Hidden Package collects it.
-- **% DISCOVERED** samples the map on a 120×75 grid and counts only the cells inside the festival fence (`data/grounds.ts`), so sea, roads and car parks never count and every cell can be reached on foot. A cell is discovered once it falls inside the inner 80 % of a revealed circle (trail, zone or package). From 96 % it snaps to 100 % and the fog fades out. Measured on the bundled data: a fresh session (only `acces_N`) is **3.5 %**, every landmark gives **87.5 %**, and walking the rest reaches 100 %. The trail is client-side (not sent to the backend).
+  Distances are real-world metres (through the GPS calibration) to the pin's ground point: markers float above their landmark on the tilted render, so zones, proximity and "Walk here" use the point under them.
+
+- **Walking clears fog.** Inside the fence, the player drops a trail circle (105 px ≈ 40 m) every 1.5 % of the map width (36 px ≈ 13 m) away from earlier ones; spots already uncovered add nothing, so the SVG mask stays small. Walking within the proximity above unlocks a pin automatically: landmarks play the shockwave and the `ZONE UNLOCKED` toast, small spots just ripple. Walking up to a Hidden Package collects it.
+- **% DISCOVERED** samples the map on a 120×75 grid and counts only the cells inside the festival fence (`data/grounds.ts`), so sea, roads and car parks never count and every cell can be reached on foot. A cell is discovered once it falls inside the inner 80 % of a revealed circle (trail, zone or package). From 96 % it snaps to 100 % and the fog fades out. Measured on the bundled data: a fresh session (only `acces_N`) is **3.1 %**, every landmark gives **89.7 %**, and walking the rest reaches 100 %. The trail is client-side (saved locally, not sent to the backend).
 - **Discovered vs. unlocked.** A pin is *discovered* when it sits inside any revealed area (you can see it). It is *unlocked* once you walked up to it; that grants the zone XP, reveals its full radius and makes its quests claimable.
 - **Clutter rules.** With the `ALL` filter you see primary hubs and live drops, and secondary pins only once zoom ≥ 1.8. `QUESTS` shows pins with open quests. `DROPS` shows only packages. A category chip shows that whole category at any zoom.
 - **Hidden Packages** render above the fog as pulsing `?` radar pings, so they pull people into fogged areas without revealing the building underneath. Collecting one clears fog in a 135 px radius around it. Package spots are tied to official pins in `data/dropSpots.ts`: Planet Park, Zone C, Funfair, Lidl / East strip, Big Top and Magazin Lidl.
@@ -257,7 +276,7 @@ The quests in `src/data/questSeeds.ts` (77 tasks across the official venues and 
 
 ## 6. Pitch demo script
 
-1. Open the map. The whole festival fits on screen; only Acces Rapid Nord is revealed (**3.5 % DISCOVERED**) and the player dot stands at the entrance.
+1. Open the map. The whole festival fits on screen; only Acces Rapid Nord is revealed (**3.1 % DISCOVERED**) and the player dot stands at the entrance.
 2. Tap **WALK**, then tap next to **Nibiru Arena**. The dot walks there, clearing a trail through the fog; zones it passes unlock on the way, and at the Arena a shockwave plays and the toast reads `ZONE UNLOCKED // NIBIRU ARENA +250 XP`.
 3. Tap the Arena pin, claim a quest, then complete it (`TASK COMPLETE … +150 XP`).
 4. Tap **DEMO**, then **SIMULATE CROWD BOTTLENECK AT ARENA → SPAWN SECRET DROP**. The map flies to a new pulsing **SECRET DROP** (2X XP + FREE DRINK) in a fogged area.

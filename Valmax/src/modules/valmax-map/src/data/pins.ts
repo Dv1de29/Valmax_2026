@@ -1,7 +1,6 @@
 import pinsJson from '../../assets/nibiru_pins.json';
-import { DROP_REWARDS, UNLOCK_PROXIMITY, UNLOCK_RADIUS, UNLOCK_XP } from '../config';
+import { DROP_REWARDS, UNLOCK_PROXIMITY_M, UNLOCK_RADIUS, UNLOCK_XP } from '../config';
 import { buildDiscoveryDomain, type DiscoveryDomain } from '../logic/discovery';
-import { createGeoMapper, type GeoMapper } from '../logic/geo';
 import { CATEGORY_ORDER } from '../theme';
 import type { MapPin, NibiruPinRaw, NibiruPinsFile, PinTier, RadiusType, RevealCircle } from '../types';
 import { DROP_SPOTS, type DropSpot } from './dropSpots';
@@ -29,9 +28,14 @@ export interface MapModel {
   /** Festival fence in source-image pixels; % DISCOVERED is measured inside it. */
   grounds: Polygon;
   domain: DiscoveryDomain;
-  /** GPS ↔ map conversions, or null when the pins carry no scene (`world`) positions. */
-  geo: GeoMapper | null;
 }
+
+/**
+ * The render's orthographic camera (tilt 46°) draws a point 1 scene unit higher 14.84 px further up, and the
+ * grass top is at z = 0.15. Pins sit on top of their landmark, so their ground point is lower on the image.
+ */
+const PX_PER_UNIT_HEIGHT = 14.84;
+const GROUND_Z = 0.15;
 
 export function radiusTypeFor(raw: Pick<NibiruPinRaw, 'id' | 'tier'>): RadiusType {
   if (raw.id.startsWith('acces_')) return 'GATE';
@@ -44,6 +48,7 @@ export function normalizePin(raw: NibiruPinRaw, width: number, height: number): 
   const tier: PinTier = raw.tier === 'primary' ? 'primary' : 'secondary';
   const xPx = typeof raw.xPx === 'number' ? raw.xPx : (raw.xPercent / 100) * width;
   const yPx = typeof raw.yPx === 'number' ? raw.yPx : (raw.yPercent / 100) * height;
+  const lift = raw.world ? Math.max(0, raw.world.z - GROUND_Z) * PX_PER_UNIT_HEIGHT : 0;
   return {
     id: raw.id,
     code: raw.code ?? null,
@@ -58,13 +63,15 @@ export function normalizePin(raw: NibiruPinRaw, width: number, height: number): 
     yPx,
     radiusType,
     unlockRadiusPx: UNLOCK_RADIUS[radiusType] * shortSide,
-    proximityPx: UNLOCK_PROXIMITY[radiusType] * shortSide,
+    groundX: xPx,
+    groundY: yPx + lift,
+    proximityM: UNLOCK_PROXIMITY_M[radiusType],
     unlockXp: UNLOCK_XP[radiusType],
   };
 }
 
 export function pinCircle(pin: MapPin): RevealCircle {
-  return { id: `pin:${pin.id}`, cx: pin.xPx, cy: pin.yPx, r: pin.unlockRadiusPx };
+  return { id: `pin:${pin.id}`, cx: pin.groundX, cy: pin.groundY, r: pin.unlockRadiusPx };
 }
 
 export function dropRevealRadiusPx(model: Pick<MapModel, 'shortSide'>): number {
@@ -105,7 +112,6 @@ export function buildMapModel(file: NibiruPinsFile = NIBIRU_PINS_FILE, grounds: 
     dropSpots,
     grounds,
     domain: buildDiscoveryDomain(width, height, grounds),
-    geo: createGeoMapper(file.pins),
   };
 }
 

@@ -13,6 +13,10 @@ export interface DemoDrawerProps {
   walkMode: boolean;
   onToggleWalkMode: (v: boolean) => void;
   gpsStatus: GpsStatus;
+  anchored: boolean;
+  /** Anchoring needs a working GPS (any location, e.g. the hackathon room). */
+  canAnchor: boolean;
+  onToggleAnchor: (v: boolean) => void;
   /** Auto-walk is only possible while the player is simulated (not driven by GPS). */
   canAutoWalk: boolean;
   onSpawnBottleneck: () => void;
@@ -82,6 +86,22 @@ export const DemoDrawer = memo(function DemoDrawer(props: DemoDrawerProps) {
           />
         </View>
         <Text style={styles.hint}>GPS: {GPS_LABEL[props.gpsStatus]}</Text>
+        <View style={styles.switchRow}>
+          <View style={styles.flex}>
+            <Text style={styles.switchLabel}>ANCHOR GPS HERE (5X)</Text>
+            <Text style={styles.hint}>
+              Your real position becomes the North Entrance and every real step counts 5× on the map: walk 10–15 m in the room to
+              cross Nibiru with live GPS.
+            </Text>
+          </View>
+          <Switch
+            value={props.anchored}
+            onValueChange={props.onToggleAnchor}
+            disabled={!props.canAnchor && !props.anchored}
+            trackColor={{ false: 'rgba(255,255,255,0.18)', true: 'rgba(61, 255, 180, 0.55)' }}
+            thumbColor={props.anchored ? VX.success : '#cfcbe6'}
+          />
+        </View>
         <NeonButton label="AUTO-WALK TO NEXT ZONE" variant="secondary" onPress={props.onWalkToNextZone} disabled={!props.canAutoWalk} />
         <NeonButton label="UNLOCK 100% MAP" variant="success" onPress={props.onUnlockAll} disabled={props.stats.discoveredPercent >= 100} />
         <NeonButton label="RESET FOG" variant="danger" onPress={props.onResetFog} loading={busy === 'reset'} disabled={!!busy && busy !== 'reset'} />
@@ -97,7 +117,7 @@ const GPS_LABEL: Record<GpsStatus, string> = {
   denied: 'PERMISSION DENIED · DEMO WALKING',
   unavailable: 'NOT AVAILABLE HERE · DEMO WALKING',
   offsite: 'OFF-SITE · DEMO WALKING',
-  onsite: 'ON SITE · LIVE LOCATION',
+  onsite: 'ON THE MAP · LIVE LOCATION',
 };
 
 function Stat({ label, value, color }: { label: string; value: string; color: string }) {

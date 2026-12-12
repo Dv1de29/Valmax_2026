@@ -15,13 +15,14 @@ import { HUD_BAR_HEIGHT, HUD_MARGIN, ValmaxHud, type HudFilter } from './compone
 import { VenueBottomSheet, type VenueSheetContent } from './components/VenueBottomSheet';
 import { ENTRANCE_PIN_ID, ZOOM } from './config';
 import { DEFAULT_MAP_MODEL, buildMapModel } from './data/pins';
-import { usePlayerLocation } from './hooks/usePlayerLocation';
+import { useFestivalLocation } from './hooks/useFestivalLocation';
 import { useValmaxMap } from './hooks/useValmaxMap';
 import type { Point } from './logic/geometry';
 import { pickNextZone } from './logic/reveal';
 import type { ValmaxMapApi } from './services/apiTypes';
 import { FONT, VX, categoryColor } from './theme';
 import type { MapPin, MapVariant, NibiruPinsFile, SecretDropDto, SheetTarget } from './types';
+import { metersBetweenPx } from './utils/gpsCalibration';
 
 export interface ValmaxFestivalMapProps {
   /** Defaults to the shared client from services/valmaxMapApi.ts (USE_MOCK_API → Local Demo Mode). */
@@ -66,9 +67,9 @@ export function ValmaxFestivalMap({
 
   const start = useMemo<Point>(() => {
     const entrance = model.pinById[ENTRANCE_PIN_ID] ?? model.pins[0];
-    return entrance ? { x: entrance.xPx, y: entrance.yPx } : { x: model.width / 2, y: model.height / 2 };
+    return entrance ? { x: entrance.groundX, y: entrance.groundY } : { x: model.width / 2, y: model.height / 2 };
   }, [model]);
-  const player = usePlayerLocation({ model, start, walkMode, onFix: ctl.actions.explore });
+  const player = useFestivalLocation({ model, start, walkMode, onFix: ctl.actions.explore });
 
   const insets = {
     top: safeAreaInsets?.top ?? (Platform.OS === 'ios' ? 47 : StatusBar.currentHeight ?? 24),
@@ -148,22 +149,19 @@ export function ValmaxFestivalMap({
     [percentToPx, model, ctl.filter, ctl.openTaskPinIds, ctl.activeDrops, zoomedIn, selectedPinId, showDrops, onPressPin, onPressDrop, walkTo],
   );
 
-  const onWalkHere = useCallback(
-    (xPercent: number, yPercent: number) => {
-      setSheet(null);
-      const p = percentToPx(xPercent, yPercent);
-      walkTo(p.x, p.y);
-    },
-    [percentToPx, walkTo],
-  );
-
+  /** Where the open sheet's spot is on the ground (pins float above their landmark on the tilted render). */
   const sheetTarget = sheetContent
     ? sheetContent.kind === 'pin'
-      ? { x: sheetContent.pin.xPx, y: sheetContent.pin.yPx }
+      ? { x: sheetContent.pin.groundX, y: sheetContent.pin.groundY }
       : percentToPx(sheetContent.drop.xPercent, sheetContent.drop.yPercent)
     : null;
-  const distanceMeters =
-    player.source === 'gps' && player.gpsPosition && sheetTarget && model.geo ? model.geo.metersBetween(player.gpsPosition, sheetTarget) : null;
+  const distanceMeters = player.source !== 'demo' && player.gpsPosition && sheetTarget ? metersBetweenPx(player.gpsPosition, sheetTarget) : null;
+
+  const onWalkHere = useCallback(() => {
+    if (!sheetTarget) return;
+    setSheet(null);
+    walkTo(sheetTarget.x, sheetTarget.y);
+  }, [sheetTarget, walkTo]);
 
   const hasLockedZone = model.pins.some((p) => p.tier === 'primary' && !ctl.unlockedPinIds.has(p.id));
   const { claimTask, completeTask, revealAll, resetFog } = ctl.actions;
@@ -177,8 +175,23 @@ export function ValmaxFestivalMap({
     const target = pickNextZone(model, getPosition(), ctl.unlockedPinIds, ctl.discoveredPinIds);
     if (!target) return;
     setDemoOpen(false);
-    walkTo(target.xPx, target.yPx);
+    walkTo(target.groundX, target.groundY);
   }, [model, getPosition, ctl.unlockedPinIds, ctl.discoveredPinIds, walkTo]);
+
+  const { setAnchored } = player;
+  const onToggleAnchor = useCallback(
+    (on: boolean) => {
+      if (on) setWalkMode(false);
+      void setAnchored(on);
+    },
+    [setAnchored],
+  );
+  const statusPill =
+    player.anchored && player.gpsStatus === 'onsite'
+      ? { label: 'ANCHOR 5X', color: VX.success }
+      : player.gpsStatus === 'offsite'
+        ? { label: 'OFF-SITE', color: VX.amber }
+        : null;
 
   const onResetFog = useCallback(async () => {
     setSheet(null);
@@ -256,6 +269,7 @@ export function ValmaxFestivalMap({
         walkMode={walkMode}
         onToggleWalk={toggleWalk}
         locationSource={player.source}
+        statusPill={statusPill}
         showDemo={showDemoControls}
         demoActive={demoOpen}
         onDemoPress={() => setDemoOpen((v) => !v)}
@@ -284,6 +298,9 @@ export function ValmaxFestivalMap({
           walkMode={walkMode}
           onToggleWalkMode={setWalkMode}
           gpsStatus={player.gpsStatus}
+          anchored={player.anchored}
+          canAnchor={player.gpsStatus !== 'denied' && player.gpsStatus !== 'unavailable'}
+          onToggleAnchor={onToggleAnchor}
           canAutoWalk={player.source === 'demo' && hasLockedZone}
           onSpawnBottleneck={() => {
             setDemoOpen(false);

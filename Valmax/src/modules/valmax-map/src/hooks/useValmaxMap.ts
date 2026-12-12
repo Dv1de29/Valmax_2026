@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BOTTLENECK_SOURCE_PIN_ID, DROP_REWARDS, EXPLORE } from '../config';
 import { DEFAULT_MAP_MODEL, dropRevealRadiusPx, type MapModel } from '../data/pins';
-import { distanceToSegment, type Point } from '../logic/geometry';
+import { closestPointOnSegment, type Point } from '../logic/geometry';
 import type { ValmaxMapApi } from '../services/apiTypes';
 import { valmaxMapApi } from '../services/valmaxMapApi';
 import { VX, shortName } from '../theme';
+import { metersBetweenPx } from '../utils/gpsCalibration';
 import type {
   BannerItem,
   FestivalTaskDto,
@@ -172,8 +173,8 @@ export function useValmaxMap(options: UseValmaxMapOptions = {}): ValmaxMapContro
         if (!mounted.current) return;
         setState((s) => (s ? { ...s, unlockedPinIds: res.unlockedPinIds, totalXp: res.totalXp } : s));
         pushRipple({
-          xPercent: pin.xPercent,
-          yPercent: pin.yPercent,
+          xPercent: (100 * pin.groundX) / model.width,
+          yPercent: (100 * pin.groundY) / model.height,
           radiusPx: pin.unlockRadiusPx,
           color: pin.radiusType === 'DISTRICT' ? VX.magenta : VX.cyan,
         });
@@ -185,7 +186,7 @@ export function useValmaxMap(options: UseValmaxMapOptions = {}): ValmaxMapContro
         fail(key, 'UNLOCK FAILED', e);
       }
     },
-    [api, fail, pushBanner, pushRipple],
+    [api, fail, model, pushBanner, pushRipple],
   );
 
   const autoCollect = useCallback(
@@ -219,16 +220,20 @@ export function useValmaxMap(options: UseValmaxMapOptions = {}): ValmaxMapContro
       lastPos.current = to;
       walk(from, to);
       if (!ready) return;
+      /** Real-world distance from the walked segment to (x, y), against `meters`. */
+      const inReach = (x: number, y: number, meters: number) => {
+        const q = closestPointOnSegment(x, y, from, to);
+        // cheap pre-filter: the map is ~2.4–2.5 px per metre, so anything beyond 4 px/m is out of reach
+        if (Math.hypot(q.x - x, q.y - y) > meters * 4) return false;
+        return metersBetweenPx(q, { x, y }) <= meters;
+      };
       for (const pin of model.pins) {
         if (unlockedPinIds.has(pin.id) || reached.current.has(`pin:${pin.id}`)) continue;
-        if (distanceToSegment(pin.xPx, pin.yPx, from, to) <= pin.proximityPx) void autoUnlock(pin, fix.proof);
+        if (inReach(pin.groundX, pin.groundY, pin.proximityM)) void autoUnlock(pin, fix.proof);
       }
-      const dropReach = EXPLORE.dropProximity * model.shortSide;
       for (const d of activeDrops) {
         if (reached.current.has(`drop:${d.id}`)) continue;
-        const dx = (d.xPercent / 100) * model.width;
-        const dy = (d.yPercent / 100) * model.height;
-        if (distanceToSegment(dx, dy, from, to) <= dropReach) void autoCollect(d, fix.proof);
+        if (inReach((d.xPercent / 100) * model.width, (d.yPercent / 100) * model.height, EXPLORE.dropProximityM)) void autoCollect(d, fix.proof);
       }
     },
     [walk, ready, model, unlockedPinIds, activeDrops, autoUnlock, autoCollect],

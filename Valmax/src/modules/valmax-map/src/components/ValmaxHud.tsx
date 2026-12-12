@@ -24,6 +24,8 @@ export interface ValmaxHudProps {
   walkMode: boolean;
   onToggleWalk: () => void;
   locationSource: LocationSource;
+  /** Small status pill after % DISCOVERED (e.g. OFF-SITE, ANCHOR 5X). */
+  statusPill: { label: string; color: string } | null;
   showDemo: boolean;
   demoActive: boolean;
   onDemoPress: () => void;
@@ -41,7 +43,8 @@ const LINE_H = 3;
 export const ValmaxHud = memo(function ValmaxHud(props: ValmaxHudProps) {
   const { topInset, discoveredPercent, totalXp, variant, filters, filter, walkMode, locationSource } = props;
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const gps = locationSource === 'gps';
+  // real GPS (on site or anchored) moves the player unless Walk Mode overrides it
+  const gpsDriven = !walkMode && locationSource !== 'demo';
 
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { paddingTop: topInset + HUD_MARGIN }]}>
@@ -53,6 +56,11 @@ export const ValmaxHud = memo(function ValmaxHud(props: ValmaxHudProps) {
         <Text style={styles.percent} numberOfLines={1}>
           <Text style={styles.percentValue}>{discoveredPercent.toFixed(1)}%</Text> DISCOVERED
         </Text>
+        {props.statusPill ? (
+          <View style={[styles.status, { borderColor: props.statusPill.color }]}>
+            <Text style={[styles.statusText, { color: props.statusPill.color }]}>{props.statusPill.label}</Text>
+          </View>
+        ) : null}
         <Text style={styles.xp} numberOfLines={1}>
           ★ {formatXp(totalXp)}
         </Text>
@@ -69,10 +77,10 @@ export const ValmaxHud = memo(function ValmaxHud(props: ValmaxHudProps) {
           accessibilityLabel="Filters"
         />
         <HudButton
-          label={walkMode || !gps ? 'WALK' : 'GPS'}
+          label={gpsDriven ? 'GPS' : 'WALK'}
           wide
           active={walkMode}
-          color={gps && !walkMode ? VX.success : VX.cyan}
+          color={gpsDriven ? VX.success : VX.cyan}
           onPress={props.onToggleWalk}
           accessibilityLabel="Walk mode"
         />
@@ -210,6 +218,8 @@ const styles = StyleSheet.create({
   logoText: { fontSize: 12, fontWeight: '900', fontStyle: 'italic', letterSpacing: 1, fontFamily: FONT.display },
   percent: { flex: 1, color: VX.textDim, fontSize: 10, fontWeight: '900', fontStyle: 'italic', letterSpacing: 1, fontFamily: FONT.display },
   percentValue: { color: VX.white, fontSize: 13 },
+  status: { height: 18, paddingHorizontal: 5, borderRadius: 5, borderWidth: 1, justifyContent: 'center', flexShrink: 0 },
+  statusText: { fontSize: 8.5, fontWeight: '900', letterSpacing: 1, fontFamily: FONT.body },
   xp: { color: VX.amber, fontSize: 12, fontWeight: '900', fontStyle: 'italic', fontFamily: FONT.display, flexShrink: 0 },
   btn: {
     minWidth: 28,

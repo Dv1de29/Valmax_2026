@@ -14,12 +14,13 @@ export interface VenueBottomSheetProps {
   content: VenueSheetContent | null;
   bottomInset: number;
   busyKey: string | null;
-  /** demo: offer "Walk here"; gps: show how far away the spot is. */
+  /** demo: offer "Walk here"; gps / anchor: show how far away the spot is. */
   locationSource: LocationSource;
-  /** Metres from the player to the open pin / drop (GPS only). */
+  /** Real-world metres from the player to the open pin / package (GPS only). */
   distanceMeters: number | null;
   onClose: () => void;
-  onWalkHere: (xPercent: number, yPercent: number) => void;
+  /** Demo: walk the player to the open pin / package. */
+  onWalkHere: () => void;
   onClaimTask: (taskId: string) => void;
   onCompleteTask: (taskId: string) => void;
 }
@@ -150,7 +151,7 @@ function PinContent(props: VenueBottomSheetProps & { content: Extract<VenueSheet
         {!unlocked && pin.unlockXp > 0 ? <Text style={styles.statusXp}>+{pin.unlockXp} XP</Text> : null}
       </View>
 
-      {!unlocked ? <GetThere {...props} xPercent={pin.xPercent} yPercent={pin.yPercent} /> : null}
+      {!unlocked ? <GetThere {...props} /> : null}
 
       <View style={styles.sectionHead}>
         <Text style={styles.section}>TASKS / QUESTS</Text>
@@ -167,9 +168,9 @@ function PinContent(props: VenueBottomSheetProps & { content: Extract<VenueSheet
 }
 
 /** How to reach a spot: simulated walking offers a button, real GPS shows the distance. */
-function GetThere({ locationSource, distanceMeters, busyKey, onWalkHere, xPercent, yPercent }: VenueBottomSheetProps & { xPercent: number; yPercent: number }) {
+function GetThere({ locationSource, distanceMeters, busyKey, onWalkHere }: VenueBottomSheetProps) {
   if (locationSource === 'demo') {
-    return <NeonButton label="WALK HERE (DEMO)" onPress={() => onWalkHere(xPercent, yPercent)} disabled={!!busyKey} />;
+    return <NeonButton label="WALK HERE (DEMO)" onPress={onWalkHere} disabled={!!busyKey} />;
   }
   return (
     <View style={[styles.status, { borderColor: VX.cyan }]}>
@@ -249,7 +250,7 @@ function DropContent(props: VenueBottomSheetProps & { content: Extract<VenueShee
           <Text style={[styles.statusText, { color: VX.success }]}>COLLECTED</Text>
         </View>
       ) : (
-        <GetThere {...props} xPercent={drop.xPercent} yPercent={drop.yPercent} />
+        <GetThere {...props} />
       )}
     </ScrollView>
   );

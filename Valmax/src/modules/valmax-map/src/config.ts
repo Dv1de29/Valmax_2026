@@ -37,41 +37,44 @@ export const UNLOCK_XP: Record<RadiusType, number> = {
   LOCAL: 75,
 };
 
-/** Bump-style exploration, as fractions of the map's short side (1500 px). */
+/** Bump-style exploration. */
 export const EXPLORE = {
-  /** Fog cleared around every point of the walked trail: 0.07 = 105 px. */
+  /** Fog cleared around every trail point, as a fraction of the map's short side: 0.07 = 105 px ≈ 40 m. */
   trailRadius: 0.07,
-  /** A new trail point is dropped once the player is this far (× trailRadius) from every earlier one. */
-  trailSpacing: 0.5,
-  /** Walking this close to a Hidden Package collects it: 0.05 = 75 px. */
-  dropProximity: 0.05,
+  /** A new trail point once the player is this far from every earlier one: 1.5 % of the map width = 36 px ≈ 13 m. */
+  trailStepPercent: 1.5,
+  /** Walking this close (real-world metres) to a Hidden Package collects it. */
+  dropProximityM: 25,
   /** Simulated walking speed (Walk Mode, arrow keys), short sides per second: 0.16 = 240 px/s. */
   walkSpeed: 0.16,
   /** A failed automatic unlock / collect is retried after this long. */
   retryMs: 8000,
 } as const;
 
-/** Walking this close to a pin unlocks its zone automatically (no QR): 0.06 = 90 px ≈ 30 m. */
-export const UNLOCK_PROXIMITY: Record<RadiusType, number> = {
-  GATE: 0.06,
-  DISTRICT: 0.06,
-  LOCAL: 0.035,
+/** Walking this close (real-world metres, measured on the ground) to a pin unlocks its zone automatically. */
+export const UNLOCK_PROXIMITY_M: Record<RadiusType, number> = {
+  GATE: 30,
+  DISTRICT: 30,
+  LOCAL: 18,
 };
 
-/**
- * GPS → map calibration. The Blender scene behind nibiru_pins.json has +x pointing east and +y north, and every pin
- * carries its scene position (`world`), so a GPS fix is turned into scene units and then into image pixels.
- * The values below are an estimate: calibrate them on site (stand on a known pin, nudge the origin until the
- * player dot lands on it). Fixes that fall outside the 2400×1500 render count as off-site.
- */
-export const GEO_REFERENCE = {
-  /** Latitude / longitude of the scene origin (world 0, 0: the middle of the festival grounds). */
-  originLatitude: 43.9605,
-  originLongitude: 28.6395,
-  /** Real-world metres per scene unit. */
-  metersPerUnit: 6.5,
-  /** Compass bearing of the scene's +y axis (0 = true north, clockwise). */
-  northBearingDeg: 0,
+/** Live GPS tracking (expo-location). Calibration lives in utils/gpsCalibration.ts. */
+export const GPS = {
+  /** watchPositionAsync throttling. */
+  timeIntervalMs: 2000,
+  distanceIntervalM: 3,
+  /** Readings less precise than this are ignored. */
+  maxAccuracyM: 25,
+  /** EMA weight of the newest reading (0–1): lower = smoother, laggier. */
+  smoothing: 0.4,
+  /** A reading this far from the smoothed position restarts the smoothing (first fix, long pause). */
+  resmoothBeyondM: 150,
+  /** Further than this from the grounds' centre is off-site without evaluating the mapper. */
+  farOffsiteM: 2000,
+  /** Entrances sit on the fence line: fixes this close outside it still count as on site (they just add no trail). */
+  onsiteMarginM: 30,
+  /** "Anchor GPS here": real walking deltas are multiplied by this on the festival map. */
+  anchorScale: 5,
 } as const;
 
 /** Pin unlocked at the start of a fresh session (main entrance); the player starts here. */
