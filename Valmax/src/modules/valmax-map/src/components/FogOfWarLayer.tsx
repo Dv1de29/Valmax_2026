@@ -1,11 +1,12 @@
-import React, { memo, useId } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import React, { memo, useEffect, useId } from 'react';
+import { Image, Platform } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Image as SvgImage, Mask, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { MAP_IMAGES } from '../assets';
 import type { MapVariant, RevealCircle } from '../types';
 
 export interface FogOfWarLayerProps {
-  /** Canvas size on screen (already locked to the image aspect ratio). */
+  /** Canvas size on screen (already locked to the image aspect ratio). Both layers are drawn exactly this size. */
   width: number;
   height: number;
   /** Source image size from nibiru_pins.json (2400 × 1500); circles are in these pixels. */
@@ -13,69 +14,66 @@ export interface FogOfWarLayerProps {
   imageHeight: number;
   circles: RevealCircle[];
   variant: MapVariant;
-  /**
-   * 'classic': fog image is the base, the neon map is drawn on top through an SVG <Mask> of soft radial reveals.
-   * 'sharp' (default): identical composite, but the neon map is the native base image and the fog is the masked
-   *  SVG layer (inverse mask). Native images stay crisp at 4x zoom; SVG layers are rasterised at 1x.
-   */
-  layering?: 'sharp' | 'classic';
+  /** Whole map discovered: the fog fades out completely. */
+  cleared?: boolean;
 }
 
-/** Bump-style fog of war: greyed festival grounds with soft neon holes around every unlocked zone. */
-export const FogOfWarLayer = memo(function FogOfWarLayer({
-  width,
-  height,
-  imageWidth,
-  imageHeight,
-  circles,
-  variant,
-  layering = 'sharp',
-}: FogOfWarLayerProps) {
+/** Web: no native image drag (React Native Web's default, made explicit); `draggable` isn't in the RN Image types. */
+const NO_DRAG: object = Platform.OS === 'web' ? { draggable: false } : {};
+
+/**
+ * Bump-style fog of war, rendered as two layers with the SAME pixel box (the parent canvas):
+ * the neon map as a native <Image> (stays crisp when zoomed) and the fog as an SVG image with an inverse <Mask>
+ * of soft radial holes. Returns siblings, so both sit directly in the one canvas container that pans and zooms.
+ */
+export const FogOfWarLayer = memo(function FogOfWarLayer({ width, height, imageWidth, imageHeight, circles, variant, cleared = false }: FogOfWarLayerProps) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const maskId = `vxFogMask${uid}`;
   const gradId = `vxReveal${uid}`;
-  const sharp = layering === 'sharp';
-  const colorSrc = MAP_IMAGES[variant];
-  const fogSrc = MAP_IMAGES.fog;
-  // sharp: mask shows FOG (white everywhere, black holes); classic: mask shows COLOUR (black, white reveals)
-  const holeColor = sharp ? '#000000' : '#FFFFFF';
-  const baseColor = sharp ? '#FFFFFF' : '#000000';
+  // explicit pixel size: on web an <Image> otherwise takes the asset's intrinsic 2400×1500 and spills past the fog
+  const box = { position: 'absolute' as const, left: 0, top: 0, width, height };
+
+  const fog = useSharedValue(cleared ? 0 : 1);
+  useEffect(() => {
+    fog.value = withTiming(cleared ? 0 : 1, { duration: 1200, easing: Easing.inOut(Easing.cubic) });
+  }, [cleared, fog]);
+  const fogStyle = useAnimatedStyle(() => ({ opacity: fog.value }));
 
   return (
-    <View style={{ width, height }} pointerEvents="none">
-      <Image source={sharp ? colorSrc : fogSrc} style={StyleSheet.absoluteFill} resizeMode="stretch" fadeDuration={0} />
-      <Svg
-        width={width}
-        height={height}
-        viewBox={`0 0 ${imageWidth} ${imageHeight}`}
-        preserveAspectRatio="none"
-        style={StyleSheet.absoluteFill}
-      >
-        <Defs>
-          {/* objectBoundingBox units: one gradient serves every circle, whatever its size */}
-          <RadialGradient id={gradId} cx="50%" cy="50%" r="50%" fx="50%" fy="50%">
-            <Stop offset="0" stopColor={holeColor} stopOpacity={1} />
-            <Stop offset="0.6" stopColor={holeColor} stopOpacity={1} />
-            <Stop offset="0.82" stopColor={holeColor} stopOpacity={0.55} />
-            <Stop offset="1" stopColor={holeColor} stopOpacity={0} />
-          </RadialGradient>
-          <Mask id={maskId} x="0" y="0" width={imageWidth} height={imageHeight} maskUnits="userSpaceOnUse">
-            <Rect x="0" y="0" width={imageWidth} height={imageHeight} fill={baseColor} />
-            {circles.map((c) => (
-              <Circle key={c.id} cx={c.cx} cy={c.cy} r={c.r} fill={`url(#${gradId})`} />
-            ))}
-          </Mask>
-        </Defs>
-        <SvgImage
-          x="0"
-          y="0"
-          width={imageWidth}
-          height={imageHeight}
-          preserveAspectRatio="none"
-          href={sharp ? fogSrc : colorSrc}
-          mask={`url(#${maskId})`}
-        />
-      </Svg>
-    </View>
+    <>
+      <Image {...NO_DRAG} source={MAP_IMAGES[variant]} style={[box, passive]} resizeMode="stretch" fadeDuration={0} />
+      <Animated.View style={[box, passive, fogStyle]}>
+        <Svg width={width} height={height} viewBox={`0 0 ${imageWidth} ${imageHeight}`} preserveAspectRatio="none" pointerEvents="none">
+          <Defs>
+            {/* objectBoundingBox units: one gradient serves every circle, whatever its size */}
+            <RadialGradient id={gradId} cx="50%" cy="50%" r="50%" fx="50%" fy="50%">
+              <Stop offset="0" stopColor="#000000" stopOpacity={1} />
+              <Stop offset="0.6" stopColor="#000000" stopOpacity={1} />
+              <Stop offset="0.82" stopColor="#000000" stopOpacity={0.55} />
+              <Stop offset="1" stopColor="#000000" stopOpacity={0} />
+            </RadialGradient>
+            {/* white = fog stays, black holes = revealed */}
+            <Mask id={maskId} x="0" y="0" width={imageWidth} height={imageHeight} maskUnits="userSpaceOnUse">
+              <Rect x="0" y="0" width={imageWidth} height={imageHeight} fill="#FFFFFF" />
+              {circles.map((c) => (
+                <Circle key={c.id} cx={c.cx} cy={c.cy} r={c.r} fill={`url(#${gradId})`} />
+              ))}
+            </Mask>
+          </Defs>
+          <SvgImage
+            x="0"
+            y="0"
+            width={imageWidth}
+            height={imageHeight}
+            preserveAspectRatio="none"
+            href={MAP_IMAGES.fog}
+            mask={`url(#${maskId})`}
+          />
+        </Svg>
+      </Animated.View>
+    </>
   );
 });
+
+/** Map layers never take touches or text selection: drags always reach the pan gesture. */
+const passive = { userSelect: 'none' as const, pointerEvents: 'none' as const };

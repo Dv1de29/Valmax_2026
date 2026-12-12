@@ -2,9 +2,8 @@ import React, { memo, useEffect, useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { Easing, interpolate, runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
-import type { UnlockMethod } from '../hooks/useValmaxMap';
 import { FONT, VX, categoryColor, formatXp, pinGlyph, radiusLabel } from '../theme';
-import type { FestivalTaskDto, MapPin, SecretDropDto, TaskType } from '../types';
+import type { FestivalTaskDto, LocationSource, MapPin, SecretDropDto, TaskType } from '../types';
 import { NeonButton } from './NeonButton';
 
 export type VenueSheetContent =
@@ -15,14 +14,14 @@ export interface VenueBottomSheetProps {
   content: VenueSheetContent | null;
   bottomInset: number;
   busyKey: string | null;
-  instantUnlock: boolean;
-  hasQrHook: boolean;
-  hasProximityHook: boolean;
+  /** demo: offer "Walk here"; gps: show how far away the spot is. */
+  locationSource: LocationSource;
+  /** Metres from the player to the open pin / drop (GPS only). */
+  distanceMeters: number | null;
   onClose: () => void;
-  onUnlock: (pinId: string, method: UnlockMethod) => void;
+  onWalkHere: (xPercent: number, yPercent: number) => void;
   onClaimTask: (taskId: string) => void;
   onCompleteTask: (taskId: string) => void;
-  onCollectDrop: (dropId: string, method: UnlockMethod) => void;
 }
 
 const TASK_LABEL: Record<TaskType, string> = {
@@ -120,14 +119,11 @@ function Badge({ label, color }: { label: string; color: string }) {
 function PinContent(props: VenueBottomSheetProps & { content: Extract<VenueSheetContent, { kind: 'pin' }> }) {
   const { pin, tasks, discovered, unlocked } = props.content;
   const color = categoryColor(pin.category);
-  const zoneBusy = props.busyKey === `pin:${pin.id}`;
   const statusColor = unlocked ? VX.success : discovered ? VX.cyan : VX.magenta;
-  const statusText = unlocked ? 'ZONE UNLOCKED' : discovered ? 'VISIBLE · ZONE NOT CLAIMED' : 'FOGGED';
+  const statusText = unlocked ? 'ZONE UNLOCKED' : discovered ? 'VISIBLE · NOT VISITED YET' : 'FOGGED';
   const statusHint = unlocked
     ? 'Quests here are live. Claim one, do it, then complete it for XP.'
-    : discovered
-      ? 'You can see this spot from a nearby zone. Check in to claim its zone and XP.'
-      : 'Check in on site (QR at the entrance of the venue) to lift the fog.';
+    : 'Walk up to this spot: the zone unlocks by itself when you get close. No QR needed.';
   const done = tasks.filter((t) => t.status === 'COMPLETED').length;
 
   return (
@@ -154,19 +150,7 @@ function PinContent(props: VenueBottomSheetProps & { content: Extract<VenueSheet
         {!unlocked && pin.unlockXp > 0 ? <Text style={styles.statusXp}>+{pin.unlockXp} XP</Text> : null}
       </View>
 
-      {!unlocked ? (
-        <View style={styles.actions}>
-          <NeonButton
-            label={discovered ? 'CHECK IN · CLAIM ZONE (QR)' : 'UNLOCK ZONE (CHECK-IN / QR)'}
-            onPress={() => props.onUnlock(pin.id, props.instantUnlock ? 'DEMO' : props.hasQrHook ? 'QR' : 'AUTO')}
-            loading={zoneBusy}
-            disabled={!!props.busyKey && !zoneBusy}
-          />
-          {props.hasProximityHook && !props.instantUnlock ? (
-            <NeonButton label="I'M HERE · GPS CHECK" variant="secondary" onPress={() => props.onUnlock(pin.id, 'GEOFENCE')} disabled={!!props.busyKey} />
-          ) : null}
-        </View>
-      ) : null}
+      {!unlocked ? <GetThere {...props} xPercent={pin.xPercent} yPercent={pin.yPercent} /> : null}
 
       <View style={styles.sectionHead}>
         <Text style={styles.section}>TASKS / QUESTS</Text>
@@ -176,9 +160,22 @@ function PinContent(props: VenueBottomSheetProps & { content: Extract<VenueSheet
       </View>
       {tasks.length === 0 ? <Text style={styles.empty}>No quests here yet. Check the hubs nearby.</Text> : null}
       {tasks.map((t) => (
-        <TaskCard key={t.id} task={t} locked={!discovered} busy={props.busyKey === `task:${t.id}`} anyBusy={!!props.busyKey} onClaim={props.onClaimTask} onComplete={props.onCompleteTask} />
+        <TaskCard key={t.id} task={t} locked={!unlocked} busy={props.busyKey === `task:${t.id}`} anyBusy={!!props.busyKey} onClaim={props.onClaimTask} onComplete={props.onCompleteTask} />
       ))}
     </ScrollView>
+  );
+}
+
+/** How to reach a spot: simulated walking offers a button, real GPS shows the distance. */
+function GetThere({ locationSource, distanceMeters, busyKey, onWalkHere, xPercent, yPercent }: VenueBottomSheetProps & { xPercent: number; yPercent: number }) {
+  if (locationSource === 'demo') {
+    return <NeonButton label="WALK HERE (DEMO)" onPress={() => onWalkHere(xPercent, yPercent)} disabled={!!busyKey} />;
+  }
+  return (
+    <View style={[styles.status, { borderColor: VX.cyan }]}>
+      <Text style={[styles.statusText, { color: VX.cyan }]}>{distanceMeters === null ? 'LOCATING YOU…' : `${Math.round(distanceMeters)} M AWAY`}</Text>
+      <Text style={[styles.statusHint, styles.flex]}>Keep walking: it unlocks when you arrive.</Text>
+    </View>
   );
 }
 
@@ -213,7 +210,7 @@ function TaskCard({
           {task.status === 'COMPLETED' ? (
             <Text style={styles.taskDoneText}>✓ COMPLETED</Text>
           ) : locked ? (
-            <Text style={styles.taskLocked}>🔒 UNLOCK ZONE FIRST</Text>
+            <Text style={styles.taskLocked}>🔒 WALK HERE TO UNLOCK</Text>
           ) : task.status === 'AVAILABLE' ? (
             <NeonButton compact variant="secondary" label="CLAIM TASK" onPress={() => onClaim(task.id)} loading={busy} disabled={anyBusy && !busy} />
           ) : (
@@ -227,11 +224,9 @@ function TaskCard({
 
 function DropContent(props: VenueBottomSheetProps & { content: Extract<VenueSheetContent, { kind: 'drop' }> }) {
   const { drop } = props.content;
-  const busy = props.busyKey === `drop:${drop.id}`;
   const hot = drop.reason !== 'SEED';
   const collected = drop.status === 'COLLECTED';
   const minsLeft = drop.expiresAt ? Math.max(0, Math.round((Date.parse(drop.expiresAt) - Date.now()) / 60000)) : null;
-  const noHooks = !props.hasQrHook && !props.hasProximityHook;
 
   return (
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -246,7 +241,7 @@ function DropContent(props: VenueBottomSheetProps & { content: Extract<VenueShee
       <Text style={styles.dropText}>
         {hot
           ? 'The Arena is at capacity. Head here instead: the first squads to find this drop get double XP and a free drink. The building stays hidden until you collect it.'
-          : 'A package is hidden in this fogged area. Find it on site to grab the XP and lift the fog around it.'}
+          : 'A package is hidden in this fogged area. Walk up to it to grab the XP and lift the fog around it.'}
       </Text>
       {collected ? (
         <View style={[styles.status, { borderColor: VX.success }]}>
@@ -254,27 +249,7 @@ function DropContent(props: VenueBottomSheetProps & { content: Extract<VenueShee
           <Text style={[styles.statusText, { color: VX.success }]}>COLLECTED</Text>
         </View>
       ) : (
-        <View style={styles.actions}>
-          {props.hasQrHook || noHooks ? (
-            <NeonButton
-              label="SCAN QR TO COLLECT"
-              onPress={() => props.onCollectDrop(drop.id, props.instantUnlock ? 'DEMO' : 'QR')}
-              loading={busy}
-              disabled={!!props.busyKey && !busy}
-            />
-          ) : null}
-          {props.hasProximityHook || noHooks ? (
-            <NeonButton
-              label="PROXIMITY CHECK (GPS)"
-              variant="secondary"
-              onPress={() => props.onCollectDrop(drop.id, props.instantUnlock ? 'DEMO' : 'GEOFENCE')}
-              disabled={!!props.busyKey}
-            />
-          ) : null}
-          {props.instantUnlock || noHooks ? (
-            <NeonButton label="INSTANT COLLECT (DEMO)" variant="ghost" onPress={() => props.onCollectDrop(drop.id, 'DEMO')} disabled={!!props.busyKey} />
-          ) : null}
-        </View>
+        <GetThere {...props} xPercent={drop.xPercent} yPercent={drop.yPercent} />
       )}
     </ScrollView>
   );
@@ -331,7 +306,6 @@ const styles = StyleSheet.create({
   statusText: { fontSize: 13, fontWeight: '900', fontStyle: 'italic', letterSpacing: 1.2, fontFamily: FONT.display },
   statusHint: { color: VX.textDim, fontSize: 11.5, marginTop: 2, fontFamily: FONT.body },
   statusXp: { color: VX.amber, fontSize: 13, fontWeight: '900', fontStyle: 'italic', fontFamily: FONT.display },
-  actions: { gap: 8 },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 6 },
   section: { color: VX.white, fontSize: 14, fontWeight: '900', fontStyle: 'italic', letterSpacing: 2, fontFamily: FONT.display },
   sectionCount: { color: VX.textMute, fontSize: 10, fontWeight: '800', letterSpacing: 1.2, fontFamily: FONT.body },

@@ -1,9 +1,11 @@
 import { DISCOVERY_CORE, DISCOVERY_GRID } from '../config';
+import type { Polygon } from '../data/grounds';
 import type { RevealCircle } from '../types';
+import { pointInPolygon } from './geometry';
 
 /**
- * Bump-style "% discovered": the map is sampled on a grid; the discoverable domain is the union of every
- * zone that could ever be unlocked (all pins + drop spots). Discovered = domain cells inside a revealed core.
+ * Bump-style "% discovered": the map is sampled on a grid and only the cells inside the festival fence count, so
+ * every one of them can be reached on foot. Discovered = grounds cells inside a revealed core (trail or zone).
  */
 export interface DiscoveryDomain {
   width: number;
@@ -43,21 +45,25 @@ function markCircles(
   }
 }
 
-export function buildDiscoveryDomain(
-  width: number,
-  height: number,
-  allZones: RevealCircle[],
-  core: number = DISCOVERY_CORE,
-): DiscoveryDomain {
+/** Grid cells whose centre lies inside the festival grounds. */
+export function buildDiscoveryDomain(width: number, height: number, grounds: Polygon): DiscoveryDomain {
   const { cols, rows } = DISCOVERY_GRID;
+  const cw = width / cols;
+  const ch = height / rows;
   const inDomain = new Uint8Array(cols * rows);
-  markCircles(inDomain, width, height, cols, rows, allZones, core);
   let domainCount = 0;
-  for (let k = 0; k < inDomain.length; k++) domainCount += inDomain[k];
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      if (pointInPolygon((i + 0.5) * cw, (j + 0.5) * ch, grounds)) {
+        inDomain[j * cols + i] = 1;
+        domainCount++;
+      }
+    }
+  }
   return { width, height, cols, rows, inDomain, domainCount };
 }
 
-/** Percentage (0–100, one decimal) of the discoverable domain covered by the revealed circles. */
+/** Percentage (0–100, one decimal) of the festival grounds covered by the revealed circles. */
 export function computeDiscoveredPercent(
   domain: DiscoveryDomain,
   revealed: RevealCircle[],
@@ -79,8 +85,4 @@ export function isPointRevealed(x: number, y: number, revealed: RevealCircle[], 
     if (dx * dx + dy * dy <= r * r) return true;
   }
   return false;
-}
-
-export function distancePx(ax: number, ay: number, bx: number, by: number): number {
-  return Math.hypot(ax - bx, ay - by);
 }

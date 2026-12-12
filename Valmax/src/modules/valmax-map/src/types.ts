@@ -89,6 +89,8 @@ export interface MapPin {
   radiusType: RadiusType;
   /** Unlock radius in source-image pixels. */
   unlockRadiusPx: number;
+  /** Walking this close (source-image pixels) unlocks the zone automatically. */
+  proximityPx: number;
   /** XP awarded the first time this pin's zone is unlocked. */
   unlockXp: number;
 }
@@ -149,7 +151,8 @@ export interface MapStateDto {
   serverTime?: string;
 }
 
-export type VerificationMethod = 'QR' | 'GEOFENCE' | 'DEMO';
+/** GEOFENCE = real GPS fix inside the zone, DEMO = simulated walk (Walk Mode). */
+export type VerificationMethod = 'GEOFENCE' | 'DEMO';
 
 export interface GeoPoint {
   latitude: number;
@@ -159,7 +162,6 @@ export interface GeoPoint {
 
 export interface VerificationProofDto {
   method: VerificationMethod;
-  qrCode?: string;
   location?: GeoPoint;
 }
 
@@ -191,24 +193,19 @@ export interface ClaimDropResponseDto {
   totalXp: number;
 }
 
-// ---------------------------------------------------------------- integration hooks
-export interface VerificationRequest {
-  kind: 'zone' | 'drop';
-  id: string;
-  label: string;
-  xPercent: number;
-  yPercent: number;
-}
+// ---------------------------------------------------------------- player location
+/** Where the player position comes from: simulated walking (Walk Mode, off-site, web) or the device GPS. */
+export type LocationSource = 'demo' | 'gps';
 
-/**
- * Wire these to your real QR scanner / location stack. When none are provided (or Demo "Instant Unlock" is on)
- * unlocks and drop collections succeed instantly with method "DEMO".
- */
-export interface ValmaxVerificationHooks {
-  /** Open your QR scanner; resolve with the scanned payload, or null if the user cancelled. */
-  scanQr?: (request: VerificationRequest) => Promise<string | null>;
-  /** Run your geofence / proximity check; resolve with the device location when inside, or null when not. */
-  checkProximity?: (request: VerificationRequest) => Promise<GeoPoint | null>;
+export type GpsStatus = 'locating' | 'denied' | 'unavailable' | 'offsite' | 'onsite';
+
+/** One player position, in source-image pixels, with the proof sent to the backend for automatic unlocks. */
+export interface PlayerFix {
+  x: number;
+  y: number;
+  proof: VerificationProofDto;
+  /** Teleport (reset, GPS takeover): no trail is drawn from the previous position. */
+  jump?: boolean;
 }
 
 // ---------------------------------------------------------------- UI events

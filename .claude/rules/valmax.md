@@ -140,9 +140,11 @@ app/
 ## Festival map
 
 - `src/modules/valmax-map/` is the vendored `valmax-map-rn` module (Nibiru 2026: pan/zoom, fog of war, quests, Hidden Packages, organizer demo drawer). Its `README.md` documents the props and the Spring Boot JSON contract for `/api/map/*`, `/api/tasks/*` and `/api/drops/*`.
-- `pages/map/MapPage` renders `<ScreenHeader title="Map" />` plus `<ValmaxFestivalMap />`, and passes the bottom inset (tab bar or not, via `pushed`). Pass `safeAreaInsets`, don't rely on the module's hardcoded defaults.
+- `pages/map/MapPage` renders `<ScreenHeader title="Map" />` plus `<ValmaxFestivalMap />`, and passes the bottom inset: 0 under the tab bar (it never overlaps the screen), the home-indicator inset when `pushed`. Pass `safeAreaInsets`, don't rely on the module's hardcoded defaults.
 - It runs on the module's in-memory demo backend (`USE_MOCK_API = true` in `src/services/valmaxMapApi.ts`), so it needs no login or Spring. Its HTTP client uses `fetch` and its own base URL. Once the backend has these endpoints, give `<ValmaxFestivalMap api={...} />` an adapter built on `services/api/client.ts` (a `map.api.ts` implementing `ValmaxMapApi`), instead of flipping `USE_MOCK_API`.
-- The module keeps its own neon palette and file layout. App style rules (tokens, `@/` imports) don't apply inside it. Keep edits there minimal so upstream updates stay easy to merge. Local patch so far: `StyleSheet.absoluteFillObject` → `absoluteFill` (removed in RN 0.88).
+- Discovery is location-based, no QR: `usePlayerLocation` follows the GPS (`expo-location`, native only, calibrated by `GEO_REFERENCE` in the module's `config.ts`) or a simulated walk (WALK in the HUD: tap/hold the map, arrows/WASD on web; "Walk here (demo)" in a sheet). Every position goes to `ctl.actions.explore`, which clears a fog trail and auto-unlocks pins / collects packages in reach. % DISCOVERED counts only the festival fence (`data/grounds.ts`) and snaps to 100 at 96 %. The DEMO drawer has Unlock 100% Map and Reset Fog.
+- At 1x the whole map fits between the HUD bar and the bottom inset (`fit="contain"`); everything is drawn in one canvas box that alone pans/zooms (no double-tap; wheel zoom on web).
+- The module keeps its own neon palette and file layout. App style rules (tokens, `@/` imports) don't apply inside it. Local patches: `StyleSheet.absoluteFillObject` → `absoluteFill` (removed in RN 0.88); the location-based discovery, compact HUD and viewport rework above (documented in its README).
 
 ## Squads
 
