@@ -1,5 +1,6 @@
 /** Reusable custom UI components. Import from `@/ui-components`. */
 export * from './avatar';
+export * from './bottom-sheet';
 export * from './confirm-dialog';
 export * from './elevated-button';
 export * from './icon-button';

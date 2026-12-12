@@ -13,10 +13,13 @@ import { useAppSelector } from '@/store';
 import { selectCurrentUser } from '@/store/auth/auth.slice';
 import { ConfirmDialog, IconButton, ScreenHeader } from '@/ui-components';
 
+import { CreateSquadSheet } from './components/create-squad-sheet';
+import { JoinSquadSheet } from './components/join-squad-sheet';
 import { MySquad } from './components/my-squad';
 import { ProfileHeader } from './components/profile-header';
 import { useAvatarPicker } from './use-avatar-picker';
 import { useMySquad } from './use-my-squad';
+import { useSquadExitDialog } from './use-squad-exit-dialog';
 
 /** The whole page scrolls: title bar, photo header, then the content (squad, …) with a 16 gap. */
 export function ProfilePage() {
@@ -34,6 +37,10 @@ export function ProfilePage() {
     setKickTarget(member);
     setIsKickDialogOpen(true);
   };
+
+  const squadExit = useSquadExitDialog(mySquad, user?.id);
+  const [isCreateSheetOpen, setIsCreateSheetOpen] = useState(false);
+  const [isJoinSheetOpen, setIsJoinSheetOpen] = useState(false);
 
   // Squad membership can change elsewhere (joined, kicked), so refresh when the tab comes back.
   const hasFocusedBefore = useRef(false);
@@ -93,6 +100,10 @@ export function ProfilePage() {
               onRetry={() => void reloadSquad()}
               onKick={askToKick}
               onInvite={() => router.push(ROUTES.squadInvite)}
+              onLeave={squadExit.askToLeave}
+              onDelete={squadExit.askToDelete}
+              onCreate={() => setIsCreateSheetOpen(true)}
+              onJoinWithCode={() => setIsJoinSheetOpen(true)}
               onAcceptInvite={mySquad.acceptInvite}
               onDeclineInvite={mySquad.declineInvite}
             />
@@ -113,6 +124,19 @@ export function ProfilePage() {
         destructive
         onConfirm={confirmKick}
         onCancel={() => setIsKickDialogOpen(false)}
+      />
+
+      <ConfirmDialog {...squadExit.dialogProps} />
+
+      <CreateSquadSheet
+        visible={isCreateSheetOpen}
+        onClose={() => setIsCreateSheetOpen(false)}
+        onCreate={mySquad.create}
+      />
+      <JoinSquadSheet
+        visible={isJoinSheetOpen}
+        onClose={() => setIsJoinSheetOpen(false)}
+        onJoin={mySquad.join}
       />
     </ThemedView>
   );
