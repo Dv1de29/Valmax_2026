@@ -235,3 +235,5 @@ export interface RippleItem {
 }
 
 export type SheetTarget = { kind: 'pin'; pinId: string } | { kind: 'drop'; dropId: string };
+
+export type MapAchievement = { kind: 'zone'; pinId: string; nonce: number } | { kind: 'package'; dropId: string; nonce: number };

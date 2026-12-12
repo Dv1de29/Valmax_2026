@@ -16,7 +16,7 @@ export interface MapViewportHandle {
   zoomOut: () => void;
   recenter: () => void;
   /** Centre the given map point (percent of the image) in the visible area, optionally zooming. */
-  focusOn: (xPercent: number, yPercent: number, zoom?: number) => void;
+  focusOn: (xPercent: number, yPercent: number, zoom?: number, durationMs?: number) => void;
 }
 
 export interface MapPressEvent {
@@ -56,6 +56,7 @@ export interface MapViewportProps {
   onZoomEnd?: (scale: number) => void;
   /** Tap or long-press on the map (Walk Mode). The gestures are off while this is undefined. */
   onMapPress?: (e: MapPressEvent) => void;
+  onUserGesture?: () => void;
   showControls?: boolean;
   controlsStyle?: StyleProp<ViewStyle>;
   style?: StyleProp<ViewStyle>;
@@ -84,6 +85,9 @@ const WHEEL_TIMING = { duration: 140, easing: Easing.out(Easing.quad) };
 /** Wheel ticks closer than this chain onto the previous target instead of the mid-animation value. */
 const WHEEL_CHAIN_MS = 250;
 const CENTER: MapPoint = { xPercent: 50, yPercent: 50 };
+const CONTROL_SIZE = 46;
+const CONTROLS_RIGHT = 14;
+export const CONTROLS_GUTTER = CONTROLS_RIGHT + CONTROL_SIZE + 10;
 
 function clampW(v: number, lo: number, hi: number): number {
   'worklet';
@@ -128,6 +132,7 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
     homeTarget,
     onZoomEnd,
     onMapPress,
+    onUserGesture,
     showControls = true,
     controlsStyle,
     style,
@@ -233,9 +238,9 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
   );
 
   const animateTo = useCallback(
-    (target: number, ntx: number, nty: number) => {
+    (target: number, ntx: number, nty: number, timing: typeof TIMING = TIMING) => {
       wheelTarget.current = null;
-      settleAt(clampW(target, minZoom, maxZoom), ntx, nty, TIMING);
+      settleAt(clampW(target, minZoom, maxZoom), ntx, nty, timing);
     },
     [maxZoom, minZoom, settleAt],
   );
@@ -276,10 +281,10 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
       zoomIn: () => zoomBy(zoomStep),
       zoomOut: () => zoomBy(1 / zoomStep),
       recenter,
-      focusOn: (xPercent: number, yPercent: number, zoom?: number) => {
+      focusOn: (xPercent: number, yPercent: number, zoom?: number, durationMs?: number) => {
         const target = clampW(zoom ?? Math.max(scale.value, 2), minZoom, maxZoom);
         const t = translationFor({ xPercent, yPercent }, target);
-        animateTo(target, t.x, t.y);
+        animateTo(target, t.x, t.y, durationMs ? { duration: durationMs, easing: Easing.inOut(Easing.cubic) } : TIMING);
       },
     }),
     [animateTo, maxZoom, minZoom, recenter, scale, translationFor, zoomBy, zoomStep],
@@ -292,6 +297,7 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
     if (!node || typeof node.addEventListener !== 'function') return;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      onUserGesture?.();
       const rect = node.getBoundingClientRect();
       const d = dims.value;
       const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * rect.height : e.deltaY;
@@ -300,7 +306,7 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
     };
     node.addEventListener('wheel', onWheel, { passive: false });
     return () => node.removeEventListener('wheel', onWheel);
-  }, [dims, zoomAround]);
+  }, [dims, onUserGesture, zoomAround]);
 
   /** Screen point → percent of the image; outside the canvas is ignored. */
   const handlePress = useCallback(
@@ -339,6 +345,7 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
         // Android reports the scale already reached when the pinch activates, not 1: start from it
         basePinch(e.focalX, e.focalY, e.scale, e.numberOfPointers);
         runOnJS(setGpuLayer)(true);
+        if (onUserGesture) runOnJS(onUserGesture)();
       })
       .onUpdate((e) => {
         'worklet';
@@ -382,6 +389,7 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
         py0.value = ty.value;
         rebasePan.value = false;
         runOnJS(setGpuLayer)(true);
+        if (onUserGesture) runOnJS(onUserGesture)();
       })
       .onUpdate((e) => {
         'worklet';
@@ -425,9 +433,13 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
       .onStart((e) => handlePress(e.x, e.y));
 
     return Gesture.Simultaneous(pinch, Gesture.Race(pan, hold, tap));
-  }, [dims, e0, fx0, fy0, handlePress, maxZoom, minZoom, onZoomEnd, panActive, pinching, pointers, pressEnabled, px0, py0, rebasePan, s0, scale, tx, tx0, ty, ty0]);
+  }, [dims, e0, fx0, fy0, handlePress, maxZoom, minZoom, onUserGesture, onZoomEnd, panActive, pinching, pointers, pressEnabled, px0, py0, rebasePan, s0, scale, tx, tx0, ty, ty0]);
 
   const camera = useMemo<MapCamera>(() => ({ tx, ty, scale, frame: dims }), [dims, scale, tx, ty]);
+  const byUser = (action: () => void) => () => {
+    onUserGesture?.();
+    action();
+  };
 
   const canvasStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: tx.value }, { translateY: ty.value }, { scale: scale.value }],
@@ -457,9 +469,9 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
 
       {showControls ? (
         <View style={[styles.controls, controlsStyle]} pointerEvents="box-none">
-          <ControlButton label="+" onPress={() => zoomBy(zoomStep)} accessibilityLabel="Zoom in" />
-          <ControlButton label="−" onPress={() => zoomBy(1 / zoomStep)} accessibilityLabel="Zoom out" />
-          <ControlButton label="◎" small onPress={recenter} accessibilityLabel="Recenter map" />
+          <ControlButton label="+" onPress={byUser(() => zoomBy(zoomStep))} accessibilityLabel="Zoom in" />
+          <ControlButton label="−" onPress={byUser(() => zoomBy(1 / zoomStep))} accessibilityLabel="Zoom out" />
+          <ControlButton label="◎" small onPress={byUser(recenter)} accessibilityLabel="Recenter map" />
         </View>
       ) : null}
     </View>
@@ -483,10 +495,10 @@ function ControlButton({ label, onPress, small, accessibilityLabel }: { label: s
 const styles = StyleSheet.create({
   root: { flex: 1, overflow: 'hidden', backgroundColor: VX.obsidian, userSelect: 'none' },
   canvas: { position: 'absolute', overflow: 'hidden' },
-  controls: { position: 'absolute', right: 14, bottom: 32, gap: 10 },
+  controls: { position: 'absolute', right: CONTROLS_RIGHT, bottom: 32, gap: 10 },
   ctrl: {
-    width: 46,
-    height: 46,
+    width: CONTROL_SIZE,
+    height: CONTROL_SIZE,
     borderRadius: 14,
     backgroundColor: VX.glass,
     borderWidth: 1,

@@ -9,6 +9,7 @@ export const STORAGE_KEYS = {
   trail: 'valmax-map/trail/v1',
   /** Demo backend state: unlocked zones, XP, quests, packages (a real backend persists these itself). */
   mockState: 'valmax-map/mock-state/v1',
+  sellyIntro: 'valmax-map/selly-intro/v1',
 } as const;
 
 export async function loadJson<T>(key: string, isValid: (v: unknown) => v is T): Promise<T | null> {
@@ -28,4 +29,10 @@ export async function saveJson(key: string, value: unknown): Promise<void> {
   } catch {
     // storage unavailable: keep playing in memory
   }
+}
+
+export async function removeJson(key: string): Promise<void> {
+  try {
+    await AsyncStorage.removeItem(key);
+  } catch {}
 }

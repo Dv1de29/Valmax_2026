@@ -8,6 +8,7 @@ It works as soon as you add it to a project: `USE_MOCK_API = true` runs everythi
 valmax-map-rn/
 ├── index.ts                      public exports
 ├── assets/                       nibiru_map_night.webp · nibiru_map_day.webp · nibiru_map_fog.webp · nibiru_pins.json
+│   └── selly/                    briefing.mp3 · zone-unlock.mp3 · package-found.mp3 · selly-avatar.png (each optional)
 └── src/
     ├── ValmaxFestivalMap.tsx     <ValmaxFestivalMap /> (puts everything together)
     ├── components/
@@ -27,6 +28,7 @@ valmax-map-rn/
     │   ├── useExploration.ts     walked trail + zone reveals → % DISCOVERED over the festival fence (saved locally)
     │   ├── useFestivalLocation.ts live GPS (filtered + smoothed), off-site handling, "Anchor GPS here" (10x / 25x / 50x)
     │   └── useSimulatedWalk.ts   Walk Mode: tap / hold, "Walk here", arrows / WASD
+    ├── selly/                    Selly, the voiced festival host: briefing card, co-pilot avatar, reactions, camera tour
     ├── services/valmaxMapApi.ts  API_BASE_URL · USE_MOCK_API · HTTP client · demo fallback
     ├── services/mockMapBackend.ts demo backend (same rules as the real one), state saved locally
     ├── services/progressStorage.ts AsyncStorage (localStorage on web) helpers
@@ -39,15 +41,15 @@ valmax-map-rn/
 
 ## 1. Install
 
-The module needs four native libraries.
+The module needs six native libraries.
 
 **Expo (SDK 50+)**
 
 ```bash
-npx expo install react-native-gesture-handler react-native-reanimated react-native-svg expo-location @react-native-async-storage/async-storage
+npx expo install react-native-gesture-handler react-native-reanimated react-native-svg expo-location @react-native-async-storage/async-storage expo-audio lucide-react-native
 ```
 
-For development builds, add the `expo-location` config plugin with a `locationWhenInUsePermission` text to `app.json` (Expo Go needs nothing).
+For development builds, add the `expo-location` config plugin with a `locationWhenInUsePermission` text to `app.json` (Expo Go needs nothing). Selly only plays audio, so configure the `expo-audio` plugin with `microphonePermission: false`, `recordAudioAndroid: false` and `enableBackgroundPlayback: false`.
 
 On Expo SDK 54+ with Reanimated 4, Expo also installs `react-native-worklets`, so you don't need to do anything extra. Run `npx expo prebuild` (or use a development build) if you're not using Expo Go.
 
@@ -92,6 +94,7 @@ export default function MapScreen() {
 | `showDemoControls` | `true` | DEMO pill + organizer drawer |
 | `safeAreaInsets` | iOS 47/34, Android status bar | system insets: pass `useSafeAreaInsets()` if you use safe-area-context |
 | `bottomOverlay` | `0` | floating UI over the bottom of the map above the safe area, e.g. a floating tab bar's height + gaps |
+| `active` | `true` | whether the screen is focused: `false` stops Selly's voice and folds her card into the avatar |
 | `pinsFile` | bundled JSON | a newer `nibiru_pins.json` from the backend |
 | `onPinPress`, `onDropPress` | – | analytics / navigation callbacks |
 
@@ -115,6 +118,14 @@ Exports: `gpsToMap(lat, lng)`, `mapToGps(xPercent, yPercent)`, `distanceMeters(.
 - **WALK** (HUD) or the drawer's Walk Mode switch: tap or hold the map to walk the dot there, or use the arrow keys / WASD on web. GPS is ignored while it's on. Tapping a marker still opens it.
 - **Saved progress:** the walked trail (and Unlock 100 %) and the demo backend's state (unlocked zones, XP, quests, packages) are saved with AsyncStorage (localStorage on web), so they survive reloads. **Reset Fog** clears both.
 - Unlock proofs sent to the backend: `{ "method": "GEOFENCE", "location": {...} }` with real on-site GPS, `{ "method": "DEMO" }` when simulated or anchored.
+
+### Selly, the festival host
+
+`src/selly/` adds a voiced host on top of the map. The first time the map opens, her **briefing card** slides up above the tab bar and zoom buttons. It shows Romanian captions timed to `briefing.mp3`, an equalizer that moves only while you can hear her, mute / replay / ✕ controls, and three daily task pills (Main Stage, 1 Hidden Package, 25 % of the map) that tick off live. Tapping a pill folds the card and flies the map to that goal. A flag in AsyncStorage (`valmax-map/selly-intro/v1`) stops the briefing from replaying on every visit, and Reset Fog clears it.
+
+While the briefing plays, the camera pans to the nearest Hidden Package at 6.6 s and to Main Stage (pin `A`, `MAIN_STAGE_PIN_ID`) with a pulsing ring at 8.7 s, then returns to the player. Any drag, pinch, wheel or zoom button press cancels the remaining moves (`onUserGesture` on `MapViewport`), and the audio keeps going. After the briefing, Selly sits as a round **co-pilot** avatar under the HUD (below the banner lane). Tapping it replays the briefing. Landmark unlocks and package collects (`ctl.achievements`, an event log read by nonce so events in the same tick aren't lost) play `zone-unlock.mp3` / `package-found.mp3`, pulse her ring and show a 3-second speech bubble that never takes touches.
+
+`sellyAssets.ts` loads exactly `selly-avatar.png`, `briefing.mp3`, `zone-unlock.mp3` and `package-found.mp3` from `assets/selly/` with `require.context`, so any of them may be missing. Names must match exactly; `selly-avatar.png.jpeg`, for example, is ignored. The avatar is shown cropped to a circle, so use a square head-and-shoulders photo. Without the avatar, a neon "S" shows instead. Without a clip, captions run on a timer. Dropping a file in picks it up with no code change. All Selly audio goes through one module-level channel in `useSellyVoice`, so two clips can never play together, even with two maps mounted. A new clip first stops the old player with `pause()`, `remove()` and `release()`; on native, `remove()` alone does not stop playback. Each clip holds a token, so late callbacks are ignored. Reactions never interrupt each other. While one plays, a different one waits in a one-slot queue and starts 250 ms after the first ends. A repeat of the same line is dropped, as is the same line within 2.5 s of the last. Replay, ✕, Mute and leaving the tab clear the queue. The voice plays with the iPhone silent switch on (`playsInSilentMode`) and, on web, shows "tap ▶" instead of trying blocked autoplay. Captions, tour cues and copy live in `sellyScript.ts`.
 
 ### Use the pieces directly
 
@@ -282,7 +293,7 @@ The quests in `src/data/questSeeds.ts` (77 tasks across the official venues and 
 
 ## 6. Pitch demo script
 
-1. Open the map. The whole festival fits on screen; only Acces Rapid Nord is revealed (**3.1 % DISCOVERED**) and the player dot stands at the entrance.
+1. Open the map. The whole festival fits on screen; only Acces Rapid Nord is revealed (**3.1 % DISCOVERED**) and the player dot stands at the entrance. Selly's briefing plays (replay it anytime from **DEMO → REPLAY SELLY BRIEFING**; **TEST UNLOCK VOICE** / **TEST PACKAGE VOICE** fire her reactions).
 2. Tap **WALK**, then tap next to **Nibiru Arena**. The dot walks there, clearing a trail through the fog; zones it passes unlock on the way, and at the Arena a shockwave plays and the toast reads `ZONE UNLOCKED // NIBIRU ARENA +250 XP`.
 3. Tap the Arena pin, claim a quest, then complete it (`TASK COMPLETE … +150 XP`).
 4. Tap **DEMO**, then **SIMULATE CROWD BOTTLENECK AT ARENA → SPAWN SECRET DROP**. The map flies to a new pulsing **SECRET DROP** (2X XP + FREE DRINK) in a fogged area.

@@ -1,3 +1,4 @@
+import { useIsFocused } from 'expo-router';
 import { StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -21,13 +22,14 @@ export function MapPage({ pushed = false }: MapPageProps) {
   // As a tab, the floating tab bar sits over the bottom of the map (bottomSpace = safe area + bar + gaps).
   const { bottomSpace } = useTabBarScroll();
   const tabBarOverlay = pushed ? 0 : Math.max(0, bottomSpace - insets.bottom);
+  const focused = useIsFocused();
 
   return (
     <ThemedView style={styles.container}>
       <ScreenHeader title="Map" showBack={pushed} />
       {/* ScreenHeader clears the notch. The map runs under the floating tab bar (it can be dragged clear of it),
           and its bottom sheet opens in a modal above the bar, padded for the system navigation bar. */}
-      <ValmaxFestivalMap safeAreaInsets={{ top: 0, bottom: insets.bottom }} bottomOverlay={tabBarOverlay} />
+      <ValmaxFestivalMap safeAreaInsets={{ top: 0, bottom: insets.bottom }} bottomOverlay={tabBarOverlay} active={focused} />
     </ThemedView>
   );
 }

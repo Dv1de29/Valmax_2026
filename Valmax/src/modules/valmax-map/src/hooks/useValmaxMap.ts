@@ -9,6 +9,7 @@ import { metersBetweenPx } from '../utils/gpsCalibration';
 import type {
   BannerItem,
   FestivalTaskDto,
+  MapAchievement,
   MapFilter,
   MapPin,
   MapStateDto,
@@ -60,6 +61,7 @@ export interface ValmaxMapController {
   ripples: RippleItem[];
   removeRipple: (id: string) => void;
   focusRequest: FocusRequest | null;
+  achievements: MapAchievement[];
   actions: {
     refresh: () => Promise<void>;
     /** Feed every player position here: clears fog along the path, unlocks zones and collects packages in reach. */
@@ -73,6 +75,8 @@ export interface ValmaxMapController {
     focusOn: (xPercent: number, yPercent: number, zoom?: number) => void;
   };
 }
+
+const ACHIEVEMENT_LOG_SIZE = 8;
 
 function errorMessage(e: unknown): string {
   if (e instanceof Error) return e.message;
@@ -92,6 +96,7 @@ export function useValmaxMap(options: UseValmaxMapOptions = {}): ValmaxMapContro
   const [banners, setBanners] = useState<BannerItem[]>([]);
   const [ripples, setRipples] = useState<RippleItem[]>([]);
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
+  const [achievements, setAchievements] = useState<MapAchievement[]>([]);
   const seq = useRef(0);
   const mounted = useRef(true);
   /** Pins / drops already reached by the player (unlock in flight or done), so each fires once. */
@@ -111,6 +116,7 @@ export function useValmaxMap(options: UseValmaxMapOptions = {}): ValmaxMapContro
   const pushRipple = useCallback((r: Omit<RippleItem, 'id'>) => setRipples((q) => [...q, { ...r, id: nextId('ripple') }]), [nextId]);
   const dismissBanner = useCallback((id: string) => setBanners((q) => q.filter((b) => b.id !== id)), []);
   const removeRipple = useCallback((id: string) => setRipples((q) => q.filter((r) => r.id !== id)), []);
+  const pushAchievement = useCallback((event: MapAchievement) => setAchievements((log) => [...log.slice(1 - ACHIEVEMENT_LOG_SIZE), event]), []);
   const focusOn = useCallback(
     (xPercent: number, yPercent: number, zoom?: number) => setFocusRequest({ kind: 'focus', xPercent, yPercent, zoom, nonce: ++seq.current }),
     [],
@@ -182,11 +188,12 @@ export function useValmaxMap(options: UseValmaxMapOptions = {}): ValmaxMapContro
         if (pin.tier === 'primary') {
           pushBanner({ kind: 'ZONE', title: 'ZONE UNLOCKED', subtitle: shortName(pin, 28).toUpperCase(), xp: res.xpAwarded });
         }
+        if (pin.radiusType === 'DISTRICT') pushAchievement({ kind: 'zone', pinId: pin.id, nonce: ++seq.current });
       } catch (e) {
         fail(key, 'UNLOCK FAILED', e);
       }
     },
-    [api, fail, model, pushBanner, pushRipple],
+    [api, fail, model, pushAchievement, pushBanner, pushRipple],
   );
 
   const autoCollect = useCallback(
@@ -204,11 +211,12 @@ export function useValmaxMap(options: UseValmaxMapOptions = {}): ValmaxMapContro
           subtitle: res.drop.perk ? `${res.drop.areaName} · ${res.drop.perk}` : res.drop.areaName,
           xp: res.xpAwarded,
         });
+        pushAchievement({ kind: 'package', dropId: drop.id, nonce: ++seq.current });
       } catch (e) {
         fail(key, 'COLLECT FAILED', e);
       }
     },
-    [api, fail, model, pushBanner, pushRipple],
+    [api, fail, model, pushAchievement, pushBanner, pushRipple],
   );
 
   const { walk } = exploration;
@@ -333,6 +341,7 @@ export function useValmaxMap(options: UseValmaxMapOptions = {}): ValmaxMapContro
     ripples,
     removeRipple,
     focusRequest,
+    achievements,
     actions: { refresh, explore, claimTask, completeTask, spawnBottleneckDrop, revealAll, resetFog, focusOn },
   };
 }

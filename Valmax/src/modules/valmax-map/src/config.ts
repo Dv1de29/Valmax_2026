@@ -131,6 +131,8 @@ export const ENTRANCE_PIN_ID = 'acces_N';
 /** Pin used as the bottleneck source by the organizer demo ("Nibiru Arena"). */
 export const BOTTLENECK_SOURCE_PIN_ID = 'A';
 
+export const MAIN_STAGE_PIN_ID = 'A';
+
 export const DROP_REWARDS = {
   seed: { rewardXp: 300, multiplier: 1, perk: null as string | null },
   bottleneck: { rewardXp: 400, multiplier: 2, perk: 'FREE DRINK' },

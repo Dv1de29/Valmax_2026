@@ -2,6 +2,7 @@ import React, { memo, useEffect } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import type { GpsDiagnostics } from '../hooks/useFestivalLocation';
+import type { SellyReaction } from '../selly/sellyAssets';
 import { useTick } from '../hooks/useTick';
 import { FONT, VX, formatXp } from '../theme';
 import type { GpsStatus } from '../types';
@@ -32,6 +33,8 @@ export interface DemoDrawerProps {
   onSpawnBottleneck: () => void;
   onWalkToNextZone: () => void;
   onUnlockAll: () => void;
+  onReplayBriefing: () => void;
+  onTestReaction: (kind: SellyReaction) => void;
   onResetFog: () => void;
   onClose: () => void;
   stats: { discoveredPercent: number; unlocked: number; totalPins: number; activeDrops: number; totalXp: number };
@@ -71,6 +74,11 @@ export const DemoDrawer = memo(function DemoDrawer(props: DemoDrawerProps) {
           <Stat label="LIVE DROPS" value={String(props.stats.activeDrops)} color={VX.amber} />
           <Stat label="XP" value={formatXp(props.stats.totalXp)} color={VX.white} />
         </View>
+
+        <Text style={styles.section}>SELLY · FESTIVAL HOST</Text>
+        <NeonButton label="REPLAY SELLY BRIEFING" onPress={props.onReplayBriefing} />
+        <NeonButton label="TEST UNLOCK VOICE" variant="secondary" compact onPress={() => props.onTestReaction('zoneUnlock')} />
+        <NeonButton label="TEST PACKAGE VOICE" variant="secondary" compact onPress={() => props.onTestReaction('packageFound')} />
 
         <Text style={styles.section}>CROWD REDISTRIBUTION</Text>
         <NeonButton

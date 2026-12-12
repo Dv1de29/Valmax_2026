@@ -20,6 +20,10 @@ import { useFestivalLocation } from './hooks/useFestivalLocation';
 import { useValmaxMap } from './hooks/useValmaxMap';
 import type { Point } from './logic/geometry';
 import { pickNextZone } from './logic/reveal';
+import type { SellyReaction } from './selly/sellyAssets';
+import { SellyHost, type SellyHostHandle } from './selly/SellyHost';
+import { SellySpotlight } from './selly/SellySpotlight';
+import { useSellyStage } from './selly/useSellyStage';
 import type { ValmaxMapApi } from './services/apiTypes';
 import { FONT, VX, categoryColor } from './theme';
 import type { MapPin, MapVariant, NibiruPinsFile, SecretDropDto, SheetTarget } from './types';
@@ -39,6 +43,7 @@ export interface ValmaxFestivalMapProps {
   safeAreaInsets?: { top?: number; bottom?: number };
   /** Floating UI over the bottom of the map, above the safe area (e.g. a floating tab bar's height + gaps). */
   bottomOverlay?: number;
+  active?: boolean;
   onPinPress?: (pin: MapPin) => void;
   onDropPress?: (drop: SecretDropDto) => void;
   style?: StyleProp<ViewStyle>;
@@ -56,6 +61,7 @@ export function ValmaxFestivalMap({
   showDemoControls = true,
   safeAreaInsets,
   bottomOverlay = 0,
+  active = true,
   onPinPress,
   onDropPress,
   style,
@@ -64,6 +70,7 @@ export function ValmaxFestivalMap({
   const ctl = useValmaxMap({ api, model, initialVariant });
   const scale = useSharedValue(1);
   const viewport = useRef<MapViewportHandle>(null);
+  const selly = useRef<SellyHostHandle>(null);
   /** Settled zoom: React only learns it when a zoom ends (pins and labels follow it), never mid-pinch. */
   const [zoom, setZoom] = useState(1);
   const zoomedIn = zoom >= ZOOM.secondaryPinsAt;
@@ -84,6 +91,7 @@ export function ValmaxFestivalMap({
   // what the floating UI covers: the map can always be dragged out from under it
   const hudClear = hudClearance(insets.top);
   const bottomClear = insets.bottom + bottomOverlay;
+  const controlsBottom = bottomClear + 16;
 
   // viewport focus requests coming from the controller (new drop, reset)
   useEffect(() => {
@@ -140,6 +148,17 @@ export function ValmaxFestivalMap({
   const showDrops = ctl.filter === 'ALL' || ctl.filter === 'DROPS' || ctl.filter === 'QUESTS';
 
   const { walkTo, teleport, getPosition } = player;
+  const stage = useSellyStage({
+    model,
+    unlockedPinIds: ctl.unlockedPinIds,
+    discoveredPinIds: ctl.discoveredPinIds,
+    drops: ctl.drops,
+    discoveredPercent: ctl.discoveredPercent,
+    getPosition,
+    viewport,
+    scale,
+  });
+  const onUserGesture = useCallback(() => selly.current?.yieldCamera(), []);
   /** The map opens on the player, and Recenter returns to them. */
   const homeTarget = useCallback(() => {
     const p = getPosition();
@@ -240,8 +259,18 @@ export function ValmaxFestivalMap({
     [ctl.discoveredPercent, ctl.unlockedPinIds.size, model.pins.length, ctl.activeDrops.length, ctl.totalXp],
   );
 
+  const onReplayBriefing = useCallback(() => {
+    setDemoOpen(false);
+    selly.current?.replayBriefing();
+  }, []);
+  const onTestReaction = useCallback((kind: SellyReaction) => {
+    setDemoOpen(false);
+    selly.current?.testReaction(kind);
+  }, []);
+
   const onResetFog = useCallback(async () => {
     setSheet(null);
+    selly.current?.resetIntro();
     await resetFog();
     teleport(start.x, start.y);
   }, [resetFog, teleport, start]);
@@ -285,6 +314,7 @@ export function ValmaxFestivalMap({
         onPressPin={onPressPin}
       />
       {showDrops ? <SecretDropsLayer drops={ctl.activeDrops} camera={camera} selectedDropId={selectedDropId} onPressDrop={onPressDrop} /> : null}
+      {stage.spotlight && stage.mainStage ? <SellySpotlight camera={camera} point={stage.mainStage} /> : null}
       <PlayerDot x={player.x} y={player.y} camera={camera} imageWidth={model.width} imageHeight={model.height} source={player.source} />
     </>
   );
@@ -302,7 +332,8 @@ export function ValmaxFestivalMap({
         homeTarget={homeTarget}
         onZoomEnd={onZoomEnd}
         onMapPress={walkMode && player.source === 'demo' ? onMapPress : undefined}
-        controlsStyle={{ bottom: bottomClear + 16 }}
+        onUserGesture={onUserGesture}
+        controlsStyle={{ bottom: controlsBottom }}
         renderCanvas={renderCanvas}
         renderLive={renderLive}
         renderOverlay={renderOverlay}
@@ -327,6 +358,16 @@ export function ValmaxFestivalMap({
       />
 
       {banner ? <UnlockBanner key={banner.id} banner={banner} top={hudClear + 4} onDone={ctl.dismissBanner} /> : null}
+
+      <SellyHost
+        ref={selly}
+        ready={ctl.ready}
+        active={active}
+        stage={stage}
+        achievements={ctl.achievements}
+        topClear={hudClear}
+        controlsBottom={controlsBottom}
+      />
 
       <VenueBottomSheet
         content={sheetContent}
@@ -361,6 +402,8 @@ export function ValmaxFestivalMap({
           onSpawnBottleneck={onSpawnBottleneck}
           onWalkToNextZone={onWalkToNextZone}
           onUnlockAll={onUnlockAll}
+          onReplayBriefing={onReplayBriefing}
+          onTestReaction={onTestReaction}
           onResetFog={onResetFog}
           onClose={closeDemo}
           stats={demoStats}
