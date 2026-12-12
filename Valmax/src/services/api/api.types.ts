@@ -29,6 +29,7 @@ export interface UserApiResponse {
   email: string;
   username: string;
   displayName: string;
+  /** Path like `/api/files/avatars/x.jpg` (or a full URL); pass it through `resolveFileUrl`. */
   avatarUrl: string | null;
   role: UserRoleApi;
   createdAt: string;

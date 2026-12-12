@@ -73,3 +73,16 @@ Entity rules:
 - 401 and 403 are handled by `GlobalExceptionHandler` (`unauthorized`, `forbidden`). Login failures return `invalid_credentials`, the same for an unknown email and a wrong password.
 - Passwords are BCrypt-hashed (`PasswordEncoder` bean). `DevDataSeeder` creates `demo@valmax.dev` / `password123` on an empty database when `app.dev-seed.enabled=true`; disable it anywhere but local dev.
 - Tests: `AuthFlowTests` covers the whole flow. `@WebMvcTest` slices that don't test security use `@AutoConfigureMockMvc(addFilters = false)`.
+
+## Uploaded files
+
+- Files (profile photos for now) go through `common/storage/FileStorage`. `LocalFileStorage` writes to `app.storage.root` (`backend/uploads/`, git-ignored). To move to cloud storage, add another `FileStorage` implementation; nothing else changes.
+- Never store file bytes in the database. An entity keeps the file's public path (`FileController.pathFor(key)` → `/api/files/avatars/<uuid>.jpg`), and the app resolves it against the API host.
+- Validate uploads by their content with `ImageType.detect` (JPEG/PNG/WebP), never by file name or Content-Type. The size limit is `spring.servlet.multipart.max-file-size` (5 MB) and returns 413 `file_too_large`.
+- `GET /api/files/**` is public and cached for a year: names are random and never reused, so replacing a file means saving a new key. Delete the old file after the database change commits (see `UserService.deleteAfterCommit`).
+- Avatar endpoints: `PUT /api/users/me/avatar` (multipart, part `file`) and `DELETE /api/users/me/avatar`, both returning the updated `UserResponse`.
+
+## Logging
+
+- `common/logging/RequestLoggingFilter` logs one line per request in the `./mvnw spring-boot:run` terminal, in the same format as the app: `[REQUEST/ GET]: /api/users/me Status: 200 (12 ms)`. It runs before Spring Security, so 401/403 are logged too. 5xx lines are WARN. Query strings and bodies are never logged. Toggle it with `app.request-logging.enabled` (off in tests).
+- Log with SLF4J (`LoggerFactory.getLogger(...)`). Never log passwords, tokens or full request bodies.

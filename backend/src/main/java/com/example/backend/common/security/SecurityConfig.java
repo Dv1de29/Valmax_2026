@@ -31,7 +31,7 @@ import com.nimbusds.jose.jwk.source.ImmutableSecret;
 /**
  * Stateless JWT security:
  * <ul>
- *   <li>Public: {@code /api/auth/**}, {@code /api/health}, the H2 console (dev). Everything else needs
+ *   <li>Public: {@code /api/auth/**}, {@code /api/health}, {@code GET /api/files/**}, the H2 console (dev). Everything else needs
  *       {@code Authorization: Bearer <access token>}.</li>
  *   <li>Access tokens are HS256 JWTs signed with {@code app.auth.jwt-secret}; {@code sub} is the user id
  *       and the {@code roles} claim becomes {@code ROLE_*} authorities.</li>
@@ -58,6 +58,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/auth/**", "/api/health", "/h2-console/**", "/error").permitAll()
+                        // Uploaded images (random names) load in plain <Image> tags, without a token.
+                        .requestMatchers(HttpMethod.GET, "/api/files/**").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))

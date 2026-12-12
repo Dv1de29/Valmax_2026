@@ -37,6 +37,10 @@ const authSlice = createSlice({
       state.status = 'signedOut';
       state.user = null;
     },
+    /** The profile changed on the server (e.g. new photo); ignored if signed out meanwhile. */
+    userUpdated(state, action: PayloadAction<UserApiResponse>) {
+      if (state.status === 'signedIn') state.user = action.payload;
+    },
   },
   selectors: {
     selectAuthStatus: (state) => state.status,
@@ -45,6 +49,6 @@ const authSlice = createSlice({
   },
 });
 
-export const { signedIn, signedOut } = authSlice.actions;
+export const { signedIn, signedOut, userUpdated } = authSlice.actions;
 export const { selectAuthStatus, selectIsSignedIn, selectCurrentUser } = authSlice.selectors;
 export const authReducer = authSlice.reducer;

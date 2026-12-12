@@ -45,3 +45,6 @@ application-local.yml
 
 ### Local H2 database files ###
 data/
+
+### Uploaded files (profile photos) ###
+uploads/

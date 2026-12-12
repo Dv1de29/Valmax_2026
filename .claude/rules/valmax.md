@@ -89,6 +89,7 @@ app/
 - All requests go through the helpers in `src/services/api/client.ts` (`getRequest`, `postRequest`, ...). The base URL comes from `config.ts` (`EXPO_PUBLIC_API_URL` + `/api`). Never call `fetch` or axios directly from components.
 - One `<resource>.api.ts` per backend resource exporting typed functions (`getUser(id): Promise<UserApiResponse>`). Paths are relative to `/api` (`/users/${id}`).
 - Request/response types go in `api.types.ts` and mirror the backend DTO records exactly.
+- In dev builds every request prints one line in the `npx expo start` terminal, e.g. `[REQUEST/ GET]: /users/me Status: 200 (84 ms)` (`services/api/request-logger.ts`). Release builds log nothing.
 - Every failure rejects with `ApiError`. Show users `apiErrorMessage(error, fallback)`. Check `error.isNetworkError` for offline, `error.code` for the backend's error code (`not_found`, `validation_failed`, ...), and `error.fieldErrors` for per-input form messages.
 
 ## App state and persistence
@@ -106,3 +107,9 @@ app/
 - `store/auth`: `status` is `unknown` → `signedIn` / `signedOut`, plus `user` (the `/users/me` profile, `null` when offline). Thunks: `restoreSession` (run on launch by `useAppBootstrap`), `logIn`, `signUp`, `logOut`, `sessionExpired`. Read with `selectIsSignedIn` and `selectCurrentUser`.
 - Routing: `app/_layout.tsx` renders nothing while `unknown`, then `<Stack.Protected guard={!isSignedIn}>` shows `(auth)/` (Login) and `guard={isSignedIn}` shows everything else. Logging in or out only dispatches; the guard switch navigates. Signed-out screens live in `app/(auth)/` (`/login`, `/register`) and are built with `pages/auth/components/AuthFormLayout`. Map request errors with `toAuthFormErrors` (`pages/auth/auth-errors.ts`): `validation_failed` messages go under their fields, and specific codes too (e.g. `email_taken` → email).
 - Dev login: `demo@valmax.dev` / `password123`. The backend creates it on an empty dev database.
+
+## Images and uploads
+
+- Show user photos with `<Avatar name imageUrl size />` from `@/ui-components` (initials when there's no photo). Pass the raw `avatarUrl` from the API: `Avatar` and `ProfileHeader` run it through `resolveFileUrl` (`services/api/config.ts`), because backend paths like `/api/files/...` need the API host in front.
+- Uploads: pick with `expo-image-picker`, shrink with `expo-image-manipulator` (`ImageManipulator.manipulate(uri).resize(...).renderAsync()` → `saveAsync({ format: SaveFormat.JPEG, compress: 0.8 })`), then send it as `FormData` (see `uploadAvatar` in `users.api.ts`, which also handles web). Both libraries work in Expo Go.
+- The Profile photo flow is in `pages/profile/use-avatar-picker.ts`: tap the photo to pick one (or Change / Remove when there is one).

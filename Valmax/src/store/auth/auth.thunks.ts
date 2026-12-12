@@ -1,11 +1,11 @@
 import { ApiError } from '@/services/api/api-error';
 import type { AuthApiResponse, LoginPayload, RegisterPayload } from '@/services/api/api.types';
 import * as authApi from '@/services/api/auth.api';
-import { getMe } from '@/services/api/users.api';
+import { getMe, type LocalImage, removeAvatar, uploadAvatar } from '@/services/api/users.api';
 import { tokenStorage } from '@/services/auth/token-storage';
 import type { AppThunk } from '@/store';
 
-import { signedIn, signedOut } from './auth.slice';
+import { signedIn, signedOut, userUpdated } from './auth.slice';
 
 /**
  * On launch: signed in if secure storage has tokens, then loads the profile.
@@ -69,4 +69,16 @@ export const logOut = (): AppThunk<Promise<void>> => async (dispatch) => {
 /** The API client couldn't refresh the session (tokens already wiped). */
 export const sessionExpired = (): AppThunk => (dispatch) => {
   dispatch(signedOut());
+};
+
+/** Uploads a new profile photo and updates the signed-in user. Throws `ApiError` on failure. */
+export const changeAvatar =
+  (image: LocalImage): AppThunk<Promise<void>> =>
+  async (dispatch) => {
+    dispatch(userUpdated(await uploadAvatar(image)));
+  };
+
+/** Removes the profile photo. Throws `ApiError` on failure. */
+export const clearAvatar = (): AppThunk<Promise<void>> => async (dispatch) => {
+  dispatch(userUpdated(await removeAvatar()));
 };

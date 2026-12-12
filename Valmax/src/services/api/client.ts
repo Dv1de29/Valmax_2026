@@ -12,6 +12,7 @@ import { type TokenStorage, tokenStorage } from '@/services/auth/token-storage';
 import { toApiError } from './api-error';
 import type { AuthApiResponse } from './api.types';
 import { API_TIMEOUT, API_URL } from './config';
+import { attachRequestLogger } from './request-logger';
 
 export interface ApiRequestConfig extends AxiosRequestConfig {
   /** Don't attach the access token (public endpoints). */
@@ -67,8 +68,11 @@ export function createApiClient(options: ApiClientOptions = {}): AxiosInstance {
     headers: { Accept: 'application/json' },
   };
   const instance = create(baseConfig);
-  // Bare client for `POST /auth/refresh`: no interceptors, so it can't recurse.
+  // Bare client for `POST /auth/refresh`: no auth interceptors, so it can't recurse.
   const refreshClient = create(baseConfig);
+  // First, so it logs the raw response before the auth/refresh handling below.
+  attachRequestLogger(instance);
+  attachRequestLogger(refreshClient);
 
   let inflightRefresh: Promise<string> | null = null;
 
@@ -126,11 +130,8 @@ export function createApiClient(options: ApiClientOptions = {}): AxiosInstance {
         }
       }
 
-      const apiError = toApiError(error);
-      if (typeof __DEV__ !== 'undefined' && __DEV__) {
-        console.log(`[api] ${apiError.message}`, apiError.data);
-      }
-      return Promise.reject(apiError);
+      // Already logged by the request logger.
+      return Promise.reject(toApiError(error));
     },
   );
 
