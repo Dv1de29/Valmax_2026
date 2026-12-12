@@ -3,21 +3,30 @@ import { UserPlus, X } from 'lucide-react-native';
 import { useCallback, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { useTabBarScroll } from '@/components/tab-bar/TabBarCollapse';
 import { ThemedView } from '@/components/ThemedView';
-import { BottomTabInset, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { ROUTES } from '@/navigation/routes';
-import type { FriendshipApiResponse } from '@/services/api/api.types';
+import type { FriendshipApiResponse, UserSearchResultApiResponse } from '@/services/api/api.types';
 import {
   acceptFriendRequest,
   declineFriendRequest,
   getFriends,
   getIncomingRequests,
+  getSuggestedFriends,
 } from '@/services/api/friends.api';
-import { IconButton, ScreenHeader, SearchBar } from '@/ui-components';
+import {
+  asSinglePage,
+  IconButton,
+  RowButton,
+  ScreenHeader,
+  SearchBar,
+  UserListSection,
+  type UserListSectionActions,
+} from '@/ui-components';
 
 import { ActionRow } from './components/action-row';
-import { RowButton } from './components/row-button';
-import { UserListSection, type UserListSectionActions } from './components/user-list-section';
+import { RelationshipButton } from './components/relationship-button';
 
 /** Accept / ✕ on an incoming request. */
 function RequestActions({ request, actions, onAccepted }: {
@@ -59,21 +68,24 @@ function RequestActions({ request, actions, onAccepted }: {
   );
 }
 
-/** Friends tab: incoming requests, the friends list, and the way into search. */
+/** Friends tab: incoming requests, the friends list, suggestions, and the way into search. */
 export function FriendsPage() {
   const router = useRouter();
+  const { scrollProps, bottomSpace } = useTabBarScroll();
   const [friendsKey, setFriendsKey] = useState(0);
   const [requestsKey, setRequestsKey] = useState(0);
+  const [suggestionsKey, setSuggestionsKey] = useState(0);
   const openSearch = () => router.push(ROUTES.friendSearch);
 
   // Coming back to the tab (e.g. from search, where requests may have been sent or accepted)
-  // reloads both lists. The first focus is the mount, which loads anyway.
+  // reloads every list. The first focus is the mount, which loads anyway.
   const hasFocusedBefore = useRef(false);
   useFocusEffect(
     useCallback(() => {
       if (hasFocusedBefore.current) {
         setFriendsKey((key) => key + 1);
         setRequestsKey((key) => key + 1);
+        setSuggestionsKey((key) => key + 1);
       }
       hasFocusedBefore.current = true;
     }, []),
@@ -82,7 +94,7 @@ export function FriendsPage() {
   return (
     <ThemedView style={styles.container}>
       <ScreenHeader title="Friends" />
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: BottomTabInset + Spacing.five }]}>
+      <ScrollView {...scrollProps} contentContainerStyle={[styles.content, { paddingBottom: Spacing.five + bottomSpace }]}>
         <View style={styles.searchRow}>
           <SearchBar placeholder="Search friends" onPressBar={openSearch} />
         </View>
@@ -106,6 +118,21 @@ export function FriendsPage() {
           fetchPage={(page) => getFriends(page)}
           reloadKey={friendsKey}
           header={<ActionRow icon={UserPlus} label="Add a friend" subtitle="Search by name or @username" onPress={openSearch} />}
+        />
+
+        {/* Random people you're not connected with yet; reshuffled each time you return to the tab. */}
+        <UserListSection<UserSearchResultApiResponse>
+          strings={{ title: 'Suggested for you', empty: 'No suggestions right now. You know everyone!' }}
+          showCount={false}
+          fetchPage={async () => asSinglePage(await getSuggestedFriends())}
+          reloadKey={suggestionsKey}
+          renderAction={(suggestion) => (
+            <RelationshipButton
+              key={suggestion.relationship}
+              user={suggestion.user}
+              initial={suggestion.relationship}
+            />
+          )}
         />
       </ScrollView>
     </ThemedView>

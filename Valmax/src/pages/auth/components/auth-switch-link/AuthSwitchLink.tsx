@@ -12,7 +12,7 @@ export interface AuthSwitchLinkProps {
   disabled?: boolean;
 }
 
-/** "Prompt? Action" line linking Login ⇄ Register. */
+/** "Prompt? Action" link under an auth form: Login ⇄ Register, or the dev menu. */
 export function AuthSwitchLink({ prompt, action, onPress, disabled }: AuthSwitchLinkProps) {
   return (
     <Pressable

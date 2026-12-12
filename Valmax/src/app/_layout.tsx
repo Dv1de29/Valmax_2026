@@ -2,6 +2,8 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useMemo } from 'react';
+import { StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Provider } from 'react-redux';
 import { PersistGate } from 'redux-persist/integration/react';
 
@@ -16,12 +18,15 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   return (
-    <Provider store={store}>
-      {/* Waits for saved state to load from AsyncStorage; the native splash stays up meanwhile. */}
-      <PersistGate loading={null} persistor={persistor}>
-        <ThemedApp />
-      </PersistGate>
-    </Provider>
+    // Gesture Handler needs one root view above every screen with gestures (e.g. the festival map).
+    <GestureHandlerRootView style={styles.root}>
+      <Provider store={store}>
+        {/* Waits for saved state to load from AsyncStorage; the native splash stays up meanwhile. */}
+        <PersistGate loading={null} persistor={persistor}>
+          <ThemedApp />
+        </PersistGate>
+      </Provider>
+    </GestureHandlerRootView>
   );
 }
 
@@ -50,11 +55,13 @@ function ThemedApp() {
           (auth)/              -> signed out only (Login)
           (tabs)/              -> signed in: screens with the tab bar
           friends/search       -> signed in: people search, pushed over the tabs
+          squad/invite         -> signed in: add friends to my squad, pushed over the tabs
           settings/            -> signed in: pushed over the tabs with a back button
-          settings/developer/  -> signed in + dev builds only; unreachable (even by deep link) in production
+          settings/developer/  -> dev builds only, signed in or out (opened from Settings or Login), so
+                                  dev tools work without a backend; unreachable (even by deep link) in production
+          (modals)/            -> signed in: slide-up screens (spin-wheel, prizes)
           When the auth status flips, the guards swap groups and Expo Router navigates by itself.
-          Nothing renders while the saved session is being checked (the splash covers it).
-          Add a (modals)/ group with presentation: 'modal' for slide-up screens. */}
+          Nothing renders while the saved session is being checked (the splash covers it). */}
       {authStatus !== 'unknown' && (
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Protected guard={!isSignedIn}>
@@ -63,11 +70,14 @@ function ThemedApp() {
           <Stack.Protected guard={isSignedIn}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="friends/search" />
+            <Stack.Screen name="squad/invite" />
             <Stack.Screen name="settings/index" />
-            <Stack.Protected guard={__DEV__}>
-              <Stack.Screen name="settings/developer/index" />
-              <Stack.Screen name="settings/developer/colors" />
-            </Stack.Protected>
+            <Stack.Screen name="(modals)" options={{ presentation: 'modal' }} />
+          </Stack.Protected>
+          <Stack.Protected guard={__DEV__}>
+            <Stack.Screen name="settings/developer/index" />
+            <Stack.Screen name="settings/developer/colors" />
+            <Stack.Screen name="settings/developer/map" />
           </Stack.Protected>
         </Stack>
       )}
@@ -76,3 +86,9 @@ function ThemedApp() {
     </ThemeProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+});

@@ -1,23 +1,34 @@
-import { NativeTabs } from 'expo-router/native-tabs';
+import { Tabs } from 'expo-router/js-tabs';
 
 import { useColors } from '@/hooks/use-colors';
 import { TABS } from '@/navigation/tabs';
 
-/** Native bottom tab bar (iOS / Android). Tabs come from `@/navigation/tabs`. */
+import { FloatingTabBar } from './tab-bar/FloatingTabBar';
+import { TabBarCollapseProvider } from './tab-bar/TabBarCollapse';
+
+/**
+ * Bottom tab bar (iOS / Android). Tabs come from `@/navigation/tabs`.
+ *
+ * JS tabs (not `expo-router/native-tabs`) so we can draw our own bar: a floating pill
+ * (`FloatingTabBar`) that collapses while a tab screen scrolls down. It floats over the
+ * screens, so each tab screen's scroll view uses `useTabBarScroll()` for its bottom padding.
+ */
 export function AppTabs() {
   const colors = useColors();
 
   return (
-    <NativeTabs
-      backgroundColor={colors.surface.background}
-      indicatorColor={colors.surface.top}
-      labelStyle={{ selected: { color: colors.text.primary } }}>
-      {TABS.map((tab) => (
-        <NativeTabs.Trigger key={tab.name} name={tab.name}>
-          <NativeTabs.Trigger.Label>{tab.title}</NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon sf={tab.icon.sf} md={tab.icon.md} />
-        </NativeTabs.Trigger>
-      ))}
-    </NativeTabs>
+    <TabBarCollapseProvider>
+      <Tabs
+        tabBar={(props) => <FloatingTabBar {...props} />}
+        screenOptions={{
+          headerShown: false,
+          sceneStyle: { backgroundColor: colors.surface.background },
+          tabBarHideOnKeyboard: true,
+        }}>
+        {TABS.map(({ name, title }) => (
+          <Tabs.Screen key={name} name={name} options={{ title }} />
+        ))}
+      </Tabs>
+    </TabBarCollapseProvider>
   );
 }

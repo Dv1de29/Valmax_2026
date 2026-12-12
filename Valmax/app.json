@@ -33,7 +33,13 @@
           "imageWidth": 76
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Valmax uses your location to clear the festival map as you walk around Nibiru."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

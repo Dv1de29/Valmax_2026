@@ -4,8 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/ThemedText';
 import { Spacing } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
-
-import { USER_ROW_PADDING } from '../user-row';
+import { USER_ROW_PADDING } from '@/ui-components';
 
 export interface ActionRowProps {
   icon: LucideIcon;

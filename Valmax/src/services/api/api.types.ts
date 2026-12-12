@@ -81,6 +81,87 @@ export interface SendFriendRequestPayload {
   userId: string;
 }
 
+/** One person in a squad (backend `SquadMemberResponse`). */
+export interface SquadMemberApiResponse {
+  user: UserSummaryApiResponse;
+  leader: boolean;
+  joinedAt: string;
+}
+
+/** The signed-in user's squad (backend `SquadResponse`). Only members ever see it. */
+export interface SquadApiResponse {
+  id: string;
+  name: string;
+  /** Share it to invite people, e.g. `7Q2K9F` (shown as `VALMAX-7Q2K9F` is fine too). */
+  joinCode: string;
+  leader: UserSummaryApiResponse;
+  /** Oldest first, leader included. */
+  members: SquadMemberApiResponse[];
+  /** The limit, leader included (6). */
+  maxMembers: number;
+  /** XP multiplier per squad size, ascending. The one that applies: highest `minMembers` reached. */
+  multiplierTiers: SquadMultiplierTierApi[];
+  createdAt: string;
+}
+
+/** One row of the squad XP multiplier table (backend `SquadMultipliers.Tier`). */
+export interface SquadMultiplierTierApi {
+  /** Members needed, leader included. */
+  minMembers: number;
+  /** e.g. 1.5 */
+  multiplier: number;
+}
+
+/** `GET /api/squads/me/invitable` item (backend `InvitableFriendResponse`): a friend not in my squad. */
+export interface InvitableFriendApiResponse {
+  user: UserSummaryApiResponse;
+  /** Whether an invite can be sent now. */
+  canInvite: boolean;
+  /** Why not, when `canInvite` is false. */
+  reason: CannotInviteReasonApi | null;
+}
+
+/** Backend `CannotInviteReason`. */
+export type CannotInviteReasonApi =
+  /** They're already in a squad (one squad per user). */
+  | 'IN_SQUAD'
+  /** They already have a pending invite to my squad. */
+  | 'ALREADY_INVITED';
+
+/** `POST /api/squads/me/invites` */
+export interface InviteToSquadPayload {
+  userId: string;
+}
+
+/**
+ * A pending squad invite (backend `SquadInviteResponse`), as the invited person sees it.
+ * Invites only exist while pending: accepting or declining removes them.
+ */
+export interface SquadInviteApiResponse {
+  /** Use it to accept or decline. */
+  id: string;
+  squadId: string;
+  squadName: string;
+  memberCount: number;
+  maxMembers: number;
+  leader: UserSummaryApiResponse;
+  invitee: UserSummaryApiResponse;
+  invitedBy: UserSummaryApiResponse;
+  createdAt: string;
+}
+
+/** `POST /api/squads` */
+export interface CreateSquadPayload {
+  /** 1-40 characters. */
+  name: string;
+}
+
+/** `POST /api/squads/join` */
+export interface JoinSquadPayload {
+  /** Case and a `VALMAX-` prefix are ignored. */
+  code: string;
+}
+
 /** `POST /api/auth/login | register | refresh` (backend `AuthResponse`). */
 export interface AuthApiResponse {
   accessToken: string;
@@ -108,4 +189,138 @@ export interface RegisterPayload {
 /** `POST /api/auth/refresh` and `POST /api/auth/logout` */
 export interface RefreshTokenPayload {
   refreshToken: string;
+}
+
+/** Picture on a prize-wheel slice (backend `WheelIcon`). */
+export type WheelIconApi = 'TICKET' | 'GIFT' | 'STAR' | 'CLOVER';
+
+/** One slice of the prize wheel (backend `WheelSegmentResponse`). */
+export interface WheelSegmentApiResponse {
+  id: string;
+  label: string;
+  icon: WheelIconApi;
+}
+
+/** `GET /api/wheel` (backend `WheelResponse`): the slices, clockwise from the top. */
+export interface WheelApiResponse {
+  segments: WheelSegmentApiResponse[];
+  /** `false` once I've spun today: one spin per festival day. */
+  canSpin: boolean;
+  /** ISO-8601: when the next spin unlocks (midnight, festival time); `null` if I can spin now. */
+  nextSpinAt: string | null;
+}
+
+/** Where a voucher stands (backend `VoucherStatus`), worked out by the server from `usedAt` / `expiresAt`. */
+export type VoucherStatusApi = 'ACTIVE' | 'USED' | 'EXPIRED';
+
+/** Where a voucher in My prizes came from (backend `PrizeSource`). */
+export type PrizeSourceApi = 'WHEEL' | 'SHOP';
+
+/** A voucher in My prizes, won on the wheel or bought in the shop (backend `WonPrizeResponse`). Dates are ISO-8601. */
+export interface WonPrizeApiResponse {
+  id: string;
+  source: PrizeSourceApi;
+  /** The wheel slice or shop item it came from, e.g. `free-water` or `official-tshirt`. */
+  segmentId: string;
+  label: string;
+  icon: WheelIconApi;
+  /** Shown as a QR at the stand to redeem it, e.g. `VMX-K7P2-Q9MD`. */
+  voucherCode: string;
+  /** Where to redeem it, e.g. `Bar Laguna, Beach Stage`; `null` for older prizes. */
+  location: string | null;
+  wonAt: string;
+  /** Last moment to redeem it; `null` means it never expires. */
+  expiresAt: string | null;
+  /** When a stand redeemed it, or `null`. */
+  usedAt: string | null;
+  status: VoucherStatusApi;
+}
+
+/** `POST /api/wheel/spin` (backend `WheelSpinResponse`): the server picks where the wheel stops. */
+export interface WheelSpinApiResponse {
+  /** Index into `WheelApiResponse.segments`. */
+  segmentIndex: number;
+  prize: WheelSegmentApiResponse;
+  /** The saved prize with its voucher code; `null` on the "better luck next time" slice. */
+  wonPrize: WonPrizeApiResponse | null;
+  /** ISO-8601: when the next spin unlocks (tomorrow at midnight, festival time). */
+  nextSpinAt: string;
+}
+
+/** Shop filter chips (backend `ShopCategory`). */
+export type ShopCategoryApi = 'FOOD' | 'DRINKS' | 'MERCH' | 'PERKS';
+
+/** Picture on a shop item's tile (backend `ShopIcon`). */
+export type ShopIconApi = 'FOOD' | 'DRINK' | 'FAST_LANE' | 'SHIRT' | 'QUEUE' | 'FRAME';
+
+/** An item in the shop, seen by the signed-in user (backend `ShopItemResponse`). */
+export interface ShopItemApiResponse {
+  id: string;
+  name: string;
+  category: ShopCategoryApi;
+  /** Where to pick it up, e.g. `Merch Tent, Main Gate`. */
+  location: string;
+  /** In coins. */
+  price: number;
+  icon: ShopIconApi;
+  /** The sponsor offer shown in the big card above the grid. */
+  featured: boolean;
+  /** Whether I already bought it (each item once). */
+  purchased: boolean;
+  /** My voucher for it once bought, shown as a QR at `location`; otherwise `null`. */
+  voucherCode: string | null;
+}
+
+/** `GET /api/shop` (backend `ShopResponse`): my coins and every item, the featured offer first. */
+export interface ShopApiResponse {
+  coins: number;
+  items: ShopItemApiResponse[];
+}
+
+/** `POST /api/shop/items/{id}/purchase` (backend `PurchaseResponse`): my balance after paying, and the item now purchased. */
+export interface PurchaseApiResponse {
+  coins: number;
+  item: ShopItemApiResponse;
+}
+
+/** Wristband tier, earned by level (backend `Wristband`). */
+export type WristbandApi = 'ROOKIE' | 'MAINSTAGE' | 'LEGEND';
+
+/** `GET /api/users/me/progress` (backend `PlayerProgressResponse`): the numbers on Home's hero card. */
+export interface PlayerProgressApiResponse {
+  xp: number;
+  level: number;
+  /** XP at which the current level started (for the progress bar). */
+  levelStartXp: number;
+  /** XP at which the next level starts. */
+  nextLevelXp: number;
+  wristband: WristbandApi;
+  coins: number;
+  /** 0 to `maxHype` stars. */
+  hypeLevel: number;
+  maxHype: number;
+  /** Today's festival day (1-based), or `null` before or after the festival. */
+  festivalDay: number | null;
+  festivalDays: number;
+}
+
+/** One set in the line-up (backend `LineupArtistResponse`). Dates are ISO-8601. */
+export interface LineupArtistApiResponse {
+  id: string;
+  name: string;
+  /** e.g. `House / Disco` */
+  genre: string;
+  /** e.g. `Ocean Drive` */
+  stage: string;
+  /** Festival day it belongs to (a set after midnight counts for the evening before). */
+  festivalDay: number;
+  startsAt: string;
+  endsAt: string;
+  /** Whether I saved it ("Save set"). */
+  saved: boolean;
+}
+
+/** `GET /api/lineup` (backend `LineupResponse`): the sets in time order. */
+export interface LineupApiResponse {
+  artists: LineupArtistApiResponse[];
 }

@@ -1,0 +1,144 @@
+import React, { memo, useEffect } from 'react';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View, useWindowDimensions } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { FONT, VX, formatXp } from '../theme';
+import type { GpsStatus } from '../types';
+import { NeonButton } from './NeonButton';
+
+export interface DemoDrawerProps {
+  visible: boolean;
+  topInset: number;
+  bottomInset: number;
+  busyKey: string | null;
+  walkMode: boolean;
+  onToggleWalkMode: (v: boolean) => void;
+  gpsStatus: GpsStatus;
+  /** Auto-walk is only possible while the player is simulated (not driven by GPS). */
+  canAutoWalk: boolean;
+  onSpawnBottleneck: () => void;
+  onWalkToNextZone: () => void;
+  onUnlockAll: () => void;
+  onResetFog: () => void;
+  onClose: () => void;
+  stats: { discoveredPercent: number; unlocked: number; totalPins: number; activeDrops: number; totalXp: number };
+  apiMode: 'mock' | 'http';
+}
+
+/** Organizer crowd-control drawer for live pitches (opened from the DEMO pill in the HUD). */
+export const DemoDrawer = memo(function DemoDrawer(props: DemoDrawerProps) {
+  const { width } = useWindowDimensions();
+  const drawerW = Math.min(340, width * 0.88);
+  const x = useSharedValue(drawerW + 24);
+  useEffect(() => {
+    x.value = withTiming(props.visible ? 0 : drawerW + 24, { duration: 280, easing: Easing.out(Easing.cubic) });
+  }, [drawerW, props.visible, x]);
+  const style = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
+  const busy = props.busyKey;
+
+  return (
+    <Animated.View
+      pointerEvents={props.visible ? 'auto' : 'none'}
+      style={[styles.drawer, { width: drawerW, top: props.topInset + 54, bottom: props.bottomInset + 18 }, style]}
+    >
+      <View style={styles.head}>
+        <View>
+          <Text style={styles.kicker}>ORGANIZER //</Text>
+          <Text style={styles.title}>CROWD CONTROL</Text>
+        </View>
+        <Pressable onPress={props.onClose} hitSlop={12} style={styles.close} accessibilityRole="button" accessibilityLabel="Close demo drawer">
+          <Text style={styles.closeText}>✕</Text>
+        </Pressable>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+        <View style={styles.stats}>
+          <Stat label="DISCOVERED" value={`${props.stats.discoveredPercent.toFixed(1)}%`} color={VX.cyan} />
+          <Stat label="ZONES" value={`${props.stats.unlocked}/${props.stats.totalPins}`} color={VX.magenta} />
+          <Stat label="LIVE DROPS" value={String(props.stats.activeDrops)} color={VX.amber} />
+          <Stat label="XP" value={formatXp(props.stats.totalXp)} color={VX.white} />
+        </View>
+
+        <Text style={styles.section}>CROWD REDISTRIBUTION</Text>
+        <NeonButton
+          label="SIMULATE CROWD BOTTLENECK AT ARENA → SPAWN SECRET DROP"
+          onPress={props.onSpawnBottleneck}
+          loading={busy === 'spawn'}
+          disabled={!!busy && busy !== 'spawn'}
+          style={styles.tall}
+        />
+        <Text style={styles.hint}>Spawns a live Hidden Package (2X XP + FREE DRINK) in the most under-visited fogged area, far from Nibiru Arena.</Text>
+
+        <Text style={styles.section}>LIVE DEMO</Text>
+        <View style={styles.switchRow}>
+          <View style={styles.flex}>
+            <Text style={styles.switchLabel}>WALK MODE</Text>
+            <Text style={styles.hint}>Tap or hold the map (arrow keys / WASD on web) to walk there. Fog clears along the path and zones unlock as you reach them.</Text>
+          </View>
+          <Switch
+            value={props.walkMode}
+            onValueChange={props.onToggleWalkMode}
+            trackColor={{ false: 'rgba(255,255,255,0.18)', true: 'rgba(0, 240, 255, 0.55)' }}
+            thumbColor={props.walkMode ? VX.cyan : '#cfcbe6'}
+          />
+        </View>
+        <Text style={styles.hint}>GPS: {GPS_LABEL[props.gpsStatus]}</Text>
+        <NeonButton label="AUTO-WALK TO NEXT ZONE" variant="secondary" onPress={props.onWalkToNextZone} disabled={!props.canAutoWalk} />
+        <NeonButton label="UNLOCK 100% MAP" variant="success" onPress={props.onUnlockAll} disabled={props.stats.discoveredPercent >= 100} />
+        <NeonButton label="RESET FOG" variant="danger" onPress={props.onResetFog} loading={busy === 'reset'} disabled={!!busy && busy !== 'reset'} />
+
+        <Text style={styles.footer}>API: {props.apiMode === 'mock' ? 'LOCAL DEMO MODE (USE_MOCK_API)' : 'SPRING BOOT BACKEND'}</Text>
+      </ScrollView>
+    </Animated.View>
+  );
+});
+
+const GPS_LABEL: Record<GpsStatus, string> = {
+  locating: 'LOCATING…',
+  denied: 'PERMISSION DENIED · DEMO WALKING',
+  unavailable: 'NOT AVAILABLE HERE · DEMO WALKING',
+  offsite: 'OFF-SITE · DEMO WALKING',
+  onsite: 'ON SITE · LIVE LOCATION',
+};
+
+function Stat({ label, value, color }: { label: string; value: string; color: string }) {
+  return (
+    <View style={styles.stat}>
+      <Text style={[styles.statValue, { color }]}>{value}</Text>
+      <Text style={styles.statLabel}>{label}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  drawer: {
+    position: 'absolute',
+    right: 10,
+    backgroundColor: VX.glassStrong,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(0, 240, 255, 0.4)',
+    overflow: 'hidden',
+    shadowColor: VX.cyan,
+    shadowOpacity: 0.4,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 24,
+  },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: VX.line },
+  kicker: { color: VX.cyan, fontSize: 10, fontWeight: '900', letterSpacing: 2, fontFamily: FONT.body },
+  title: { color: VX.white, fontSize: 19, fontWeight: '900', fontStyle: 'italic', letterSpacing: 1, fontFamily: FONT.display },
+  close: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: VX.lineStrong, alignItems: 'center', justifyContent: 'center' },
+  closeText: { color: VX.textDim, fontSize: 13, fontWeight: '900' },
+  body: { padding: 16, gap: 10 },
+  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  stat: { flexGrow: 1, flexBasis: '45%', borderWidth: 1, borderColor: VX.line, borderRadius: 10, padding: 10, backgroundColor: 'rgba(255, 255, 255, 0.03)' },
+  statValue: { fontSize: 18, fontWeight: '900', fontStyle: 'italic', fontFamily: FONT.display },
+  statLabel: { color: VX.textMute, fontSize: 9, fontWeight: '900', letterSpacing: 1.4, marginTop: 2, fontFamily: FONT.body },
+  section: { color: VX.white, fontSize: 12, fontWeight: '900', fontStyle: 'italic', letterSpacing: 2, marginTop: 6, fontFamily: FONT.display },
+  tall: { height: 60 },
+  hint: { color: VX.textDim, fontSize: 11, lineHeight: 15, fontFamily: FONT.body },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  flex: { flex: 1 },
+  switchLabel: { color: VX.text, fontSize: 11, fontWeight: '900', letterSpacing: 1, fontFamily: FONT.body },
+  footer: { color: VX.textMute, fontSize: 9, fontWeight: '800', letterSpacing: 1.2, marginTop: 8, fontFamily: FONT.body },
+});

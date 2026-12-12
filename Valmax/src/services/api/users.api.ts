@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 
-import type { UserApiResponse, UserSearchResultApiResponse } from './api.types';
+import type { PlayerProgressApiResponse, UserApiResponse, UserSearchResultApiResponse } from './api.types';
 import { deleteRequest, getRequest, putRequest } from './client';
 
 /** A local image ready to upload, e.g. from the image picker after resizing. */
@@ -15,6 +15,10 @@ export interface LocalImage {
 /** `GET /api/users/me` — the signed-in user's profile. */
 export const getMe = (): Promise<UserApiResponse> => getRequest<UserApiResponse>('/users/me');
 
+/** `GET /api/users/me/progress` — XP, level, wristband, coins, hype and the festival day (Home's hero). */
+export const getMyProgress = (): Promise<PlayerProgressApiResponse> =>
+  getRequest<PlayerProgressApiResponse>('/users/me/progress');
+
 /**
  * `GET /api/users/search` — other users whose username or name contains `query`
  * (case-insensitive, leading `@` ignored), at most `limit` (1-50, default 20), each with my
@@ -22,10 +26,6 @@ export const getMe = (): Promise<UserApiResponse> => getRequest<UserApiResponse>
  */
 export const searchUsers = (query: string, limit = 20): Promise<UserSearchResultApiResponse[]> =>
   getRequest<UserSearchResultApiResponse[]>('/users/search', { params: { query, limit } });
-
-/** `GET /api/users/suggestions` — up to `limit` (1-50) random people I could add. */
-export const getSuggestions = (limit = 10): Promise<UserSearchResultApiResponse[]> =>
-  getRequest<UserSearchResultApiResponse[]>('/users/suggestions', { params: { limit } });
 
 /**
  * `PUT /api/users/me/avatar` — replaces the profile photo (JPEG/PNG/WebP, max 5 MB).

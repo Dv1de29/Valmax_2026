@@ -1,6 +1,9 @@
 package com.example.backend.user;
 
+import java.time.Instant;
 import java.util.Locale;
+
+import org.hibernate.annotations.ColumnDefault;
 
 import com.example.backend.common.persistence.BaseEntity;
 
@@ -40,6 +43,29 @@ public class User extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private UserRole role = UserRole.USER;
+
+    /** Last prize-wheel spin; {@code null} if never. The once-a-day rule lives in {@code WheelService}. */
+    private Instant lastSpinAt;
+
+    /** Welcome balance for the festival; keep it equal to the {@code coins} column default below. */
+    public static final int STARTING_COINS = 1000;
+
+    /** Coins to spend in the shop. Existing rows get {@link #STARTING_COINS} through the column default. */
+    @ColumnDefault("1000")
+    @Column(nullable = false)
+    private int coins = STARTING_COINS;
+
+    /** Experience points. Level and wristband follow from it ({@link PlayerLevels}). Only grows, via {@link #addXp}. */
+    @ColumnDefault("0")
+    @Column(nullable = false)
+    private int xp;
+
+    public static final int MAX_HYPE = 5;
+
+    /** Hype, 0 to {@link #MAX_HYPE} stars (shown on Home). */
+    @ColumnDefault("0")
+    @Column(nullable = false)
+    private int hypeLevel;
 
     protected User() {
         // for JPA
@@ -94,6 +120,49 @@ public class User extends BaseEntity {
 
     public UserRole getRole() {
         return role;
+    }
+
+    public Instant getLastSpinAt() {
+        return lastSpinAt;
+    }
+
+    public void recordSpin(Instant at) {
+        this.lastSpinAt = at;
+    }
+
+    public int getCoins() {
+        return coins;
+    }
+
+    /** Takes {@code amount} coins. The caller checks the balance first; going below zero is a bug. */
+    public void spendCoins(int amount) {
+        if (amount < 0 || amount > coins) {
+            throw new IllegalStateException("Can't spend " + amount + " of " + coins + " coins");
+        }
+        this.coins -= amount;
+    }
+
+    public int getXp() {
+        return xp;
+    }
+
+    /** Awards XP (e.g. when a task is completed). */
+    public void addXp(int amount) {
+        if (amount < 0) {
+            throw new IllegalArgumentException("XP can only be added, got " + amount);
+        }
+        this.xp += amount;
+    }
+
+    public int getHypeLevel() {
+        return hypeLevel;
+    }
+
+    public void setHypeLevel(int hypeLevel) {
+        if (hypeLevel < 0 || hypeLevel > MAX_HYPE) {
+            throw new IllegalArgumentException("Hype is 0 to " + MAX_HYPE + ", got " + hypeLevel);
+        }
+        this.hypeLevel = hypeLevel;
     }
 
     public void setRole(UserRole role) {
