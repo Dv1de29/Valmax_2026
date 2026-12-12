@@ -69,6 +69,18 @@ public class User extends BaseEntity {
     @Column(nullable = false)
     private int coins = STARTING_COINS;
 
+    /** Experience points. Level and wristband follow from it ({@link PlayerLevels}). Only grows, via {@link #addXp}. */
+    @ColumnDefault("0")
+    @Column(nullable = false)
+    private int xp;
+
+    public static final int MAX_HYPE = 5;
+
+    /** Hype, 0 to {@link #MAX_HYPE} stars (shown on Home). */
+    @ColumnDefault("0")
+    @Column(nullable = false)
+    private int hypeLevel;
+
     protected User() {
         // for JPA
     }
@@ -174,5 +186,28 @@ public class User extends BaseEntity {
 
     public boolean isMemberOf(Organization other) {
         return organization != null && other != null && organization.getId().equals(other.getId());
+    }
+
+    public int getXp() {
+        return xp;
+    }
+
+    /** Awards XP (e.g. when a task is completed). */
+    public void addXp(int amount) {
+        if (amount < 0) {
+            throw new IllegalArgumentException("XP can only be added, got " + amount);
+        }
+        this.xp += amount;
+    }
+
+    public int getHypeLevel() {
+        return hypeLevel;
+    }
+
+    public void setHypeLevel(int hypeLevel) {
+        if (hypeLevel < 0 || hypeLevel > MAX_HYPE) {
+            throw new IllegalArgumentException("Hype is 0 to " + MAX_HYPE + ", got " + hypeLevel);
+        }
+        this.hypeLevel = hypeLevel;
     }
 }

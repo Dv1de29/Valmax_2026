@@ -291,3 +291,45 @@ export interface PurchaseApiResponse {
   coins: number;
   item: ShopItemApiResponse;
 }
+
+/** Wristband tier, earned by level (backend `Wristband`). */
+export type WristbandApi = 'ROOKIE' | 'MAINSTAGE' | 'LEGEND';
+
+/** `GET /api/users/me/progress` (backend `PlayerProgressResponse`): the numbers on Home's hero card. */
+export interface PlayerProgressApiResponse {
+  xp: number;
+  level: number;
+  /** XP at which the current level started (for the progress bar). */
+  levelStartXp: number;
+  /** XP at which the next level starts. */
+  nextLevelXp: number;
+  wristband: WristbandApi;
+  coins: number;
+  /** 0 to `maxHype` stars. */
+  hypeLevel: number;
+  maxHype: number;
+  /** Today's festival day (1-based), or `null` before or after the festival. */
+  festivalDay: number | null;
+  festivalDays: number;
+}
+
+/** One set in the line-up (backend `LineupArtistResponse`). Dates are ISO-8601. */
+export interface LineupArtistApiResponse {
+  id: string;
+  name: string;
+  /** e.g. `House / Disco` */
+  genre: string;
+  /** e.g. `Ocean Drive` */
+  stage: string;
+  /** Festival day it belongs to (a set after midnight counts for the evening before). */
+  festivalDay: number;
+  startsAt: string;
+  endsAt: string;
+  /** Whether I saved it ("Save set"). */
+  saved: boolean;
+}
+
+/** `GET /api/lineup` (backend `LineupResponse`): the sets in time order. */
+export interface LineupApiResponse {
+  artists: LineupArtistApiResponse[];
+}

@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 
-import type { UserApiResponse, UserSearchResultApiResponse } from './api.types';
+import type { PlayerProgressApiResponse, UserApiResponse, UserSearchResultApiResponse } from './api.types';
 import { deleteRequest, getRequest, putRequest } from './client';
 
 /** A local image ready to upload, e.g. from the image picker after resizing. */
@@ -14,6 +14,10 @@ export interface LocalImage {
 
 /** `GET /api/users/me` — the signed-in user's profile. */
 export const getMe = (): Promise<UserApiResponse> => getRequest<UserApiResponse>('/users/me');
+
+/** `GET /api/users/me/progress` — XP, level, wristband, coins, hype and the festival day (Home's hero). */
+export const getMyProgress = (): Promise<PlayerProgressApiResponse> =>
+  getRequest<PlayerProgressApiResponse>('/users/me/progress');
 
 /**
  * `GET /api/users/search` — other users whose username or name contains `query`

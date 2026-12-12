@@ -28,13 +28,13 @@ import jakarta.validation.constraints.Min;
  * Every task belongs to an {@link Organization}, whose members will get their own role on it.
  *
  * <p><b>Inheritance (JOINED):</b> the fields here live in {@code tasks}; each subclass adds its own
- * table (e.g. {@code generic_tasks}) sharing the same {@code id}. The {@code type} column says which
+ * table (e.g. {@code treasure_hunt_tasks}) sharing the same {@code id}. The {@code type} column says which
  * subclass a row is. Queries on {@code Task} (e.g. {@code TaskRepository.findAll}) return the right
  * subclass instances.
  *
  * <p><b>Adding a kind of task:</b> add a {@link TaskType} value, then a subclass with
- * {@code @Entity}, {@code @Table(name = "<kind>_tasks")}, {@code @DiscriminatorValue("<TYPE>")} and its own
- * fields, and return the type from {@link #getType()}. See {@link GenericTask}.
+ * {@code @Entity}, {@code @Table(name = "<kind>_tasks")}, {@code @DiscriminatorValue("<Value>")} and its own
+ * fields, and return the type from {@link #getType()}. See {@link TreasureHuntTask}.
  * Keep completion rules out of entities; they go in a service.
  */
 @Entity

@@ -24,7 +24,7 @@ export function MapPage({ pushed = false }: MapPageProps) {
   return (
     <ThemedView style={styles.container}>
       <ScreenHeader title="Map" showBack={pushed} />
-      {/* ScreenHeader already clears the notch, so the map's HUD needs no top inset. */}
+      {/* ScreenHeader clears the notch; the floating tab bar overlaps the screen at the bottom. */}
       <ValmaxFestivalMap safeAreaInsets={{ top: 0, bottom: pushed ? insets.bottom : bottomSpace }} />
     </ThemedView>
   );

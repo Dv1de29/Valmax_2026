@@ -1,6 +1,6 @@
 # Valmax Map (React Native)
 
-This is a drop-in interactive festival map for the **Valmax** app (Nibiru 2026, Costinești). It has a Vice City neon HUD and a Bump-style fog of war that lifts as attendees unlock zones. It also includes quests per venue, Hidden Packages for spreading out crowds, an organizer demo drawer, and a Spring Boot API client with a built-in demo backend.
+This is a drop-in interactive festival map for the **Valmax** app (Nibiru 2026, Costinești). It has a Vice City neon HUD and a Bump-style fog of war that lifts as attendees walk around: the player's GPS position (or a simulated walk in demo) clears a trail through the fog, and walking up to a landmark unlocks its zone. No QR codes. It also includes quests per venue, Hidden Packages for spreading out crowds, an organizer demo drawer, and a Spring Boot API client with a built-in demo backend.
 
 It works as soon as you add it to a project: `USE_MOCK_API = true` runs everything on an in-memory backend built from `assets/nibiru_pins.json`.
 
@@ -11,34 +11,40 @@ valmax-map-rn/
 └── src/
     ├── ValmaxFestivalMap.tsx     <ValmaxFestivalMap /> (puts everything together)
     ├── components/
-    │   ├── MapViewport.tsx       pinch 1x–4x, clamped pan, double-tap, + / − / recenter, canvas locked to 2400:1500
-    │   ├── FogOfWarLayer.tsx     fog + neon map, SVG <Mask> with soft <RadialGradient> reveals
+    │   ├── MapViewport.tsx       one canvas box locked to 2400:1500, pinch / wheel zoom 1x–6x, strictly clamped pan, + / − / recenter, Walk Mode taps
+    │   ├── FogOfWarLayer.tsx     neon map <Image> + fog SVG <Mask> with soft <RadialGradient> reveals, same pixel box
+    │   ├── PlayerDot.tsx         pulsing cyan/magenta player marker
     │   ├── UnlockRipple.tsx      neon shockwave when a zone unlocks / a package is collected
     │   ├── PinOverlay.tsx        markers that stay the same size on screen + rules that hide clutter
     │   ├── SecretDropsLayer.tsx  pulsing "?" radar pings drawn above the fog
-    │   ├── VenueBottomSheet.tsx  venue / package sheet with quests and unlock actions
-    │   ├── ValmaxHud.tsx         VALMAX pill, % DISCOVERED bar, XP, Day/Night, filter chips, DEMO pill
+    │   ├── VenueBottomSheet.tsx  venue / package sheet with quests, "Walk here (demo)" or the GPS distance
+    │   ├── ValmaxHud.tsx         one slim bar: VALMAX, % DISCOVERED line, XP, Day/Night, Filters (chip row), WALK, DEMO
     │   ├── UnlockBanner.tsx      GTA-style toast ("ZONE UNLOCKED // PLANET PARK  +250 XP")
     │   ├── DemoDrawer.tsx        organizer crowd-control drawer
     │   └── NeonButton.tsx
-    ├── hooks/useValmaxMap.ts     state + actions (unlock, tasks, drops, demo, banners, ripples)
+    ├── hooks/
+    │   ├── useValmaxMap.ts       state + actions (explore → automatic unlocks, tasks, drops, demo, banners, ripples)
+    │   ├── useExploration.ts     walked trail + zone reveals → % DISCOVERED over the festival grounds
+    │   └── usePlayerLocation.ts  expo-location GPS → map, simulated walking (taps, Walk here, arrows / WASD)
     ├── services/valmaxMapApi.ts  API_BASE_URL · USE_MOCK_API · HTTP client · demo fallback
     ├── services/mockMapBackend.ts in-memory backend (same rules as the real one)
-    ├── data/                     pin model, quest seeds, Hidden Package spots
-    ├── logic/                    % discovered + reveal geometry
-    ├── config.ts                 zoom, radii, XP, entrance pin
+    ├── data/                     pin model, festival fence polygon, quest seeds, Hidden Package spots
+    ├── logic/                    % discovered, reveal + trail geometry, GPS mapper
+    ├── config.ts                 zoom, radii, proximity, trail, GPS calibration, XP, entrance pin
     └── theme.ts                  palette, category colours, glyphs
 ```
 
 ## 1. Install
 
-The module only needs three native libraries.
+The module needs four native libraries.
 
 **Expo (SDK 50+)**
 
 ```bash
-npx expo install react-native-gesture-handler react-native-reanimated react-native-svg
+npx expo install react-native-gesture-handler react-native-reanimated react-native-svg expo-location
 ```
+
+For development builds, add the `expo-location` config plugin with a `locationWhenInUsePermission` text to `app.json` (Expo Go needs nothing).
 
 On Expo SDK 54+ with Reanimated 4, Expo also installs `react-native-worklets`, so you don't need to do anything extra. Run `npx expo prebuild` (or use a development build) if you're not using Expo Go.
 
@@ -78,53 +84,42 @@ export default function MapScreen() {
 | prop | default | |
 |---|---|---|
 | `api` | shared `valmaxMapApi` | your own `createValmaxMapApi({...})` client |
-| `verification` | none (unlocks succeed instantly, demo) | `{ scanQr, checkProximity }` hooks, see below |
 | `initialVariant` | `'night'` | `'night'` or `'day'` artwork |
-| `fit` | `'cover'` | `'cover'` fills the screen; `'contain'` shows the whole map at 1x |
-| `layering` | `'sharp'` | see *Fog rendering* below |
+| `fit` | `'contain'` | `'contain'` shows the whole festival at 1x between the HUD and the bottom inset; `'cover'` fills that area |
 | `showDemoControls` | `true` | DEMO pill + organizer drawer |
 | `safeAreaInsets` | iOS 47/34, Android status bar | pass `useSafeAreaInsets()` if you use safe-area-context |
 | `pinsFile` | bundled JSON | a newer `nibiru_pins.json` from the backend |
 | `onPinPress`, `onDropPress` | – | analytics / navigation callbacks |
 
-### QR / geofence hooks
+### Location and Walk Mode
 
-```tsx
-<ValmaxFestivalMap
-  verification={{
-    // open your scanner (expo-camera / vision-camera) → resolve the payload, or null if cancelled
-    scanQr: async ({ kind, id, label }) => openQrScanner({ title: `Scan the ${label} code` }),
-    // run your geofence (expo-location etc.) → resolve the location if inside, or null
-    checkProximity: async ({ xPercent, yPercent }) => getLocationIfNear(xPercent, yPercent),
-  }}
-/>
-```
-
-When **Simulate Walk / Instant Unlock** is on in the demo drawer, both hooks are skipped and every action succeeds with `method: "DEMO"`. Instant Unlock starts on when the API is in mock mode.
+- **On a phone at the festival** the map asks for location permission and follows the device GPS (`expo-location`). `config.ts → GEO_REFERENCE` turns a fix into map pixels: the scene behind `nibiru_pins.json` has +x east and +y north, every pin carries its scene position (`world`), and the scene → image transform is fitted on those. The origin, metres per scene unit and bearing are estimates: calibrate them on site.
+- **Off-site, on web, or without permission** the player is simulated and starts at the entrance (Acces Rapid Nord). The drawer shows the GPS status.
+- **WALK** (HUD) or the drawer's Walk Mode switch: tap or hold the map to walk the dot there, or use the arrow keys / WASD on web. Real GPS is ignored while it's on. Tapping a marker still opens it.
+- Unlock proofs sent to the backend: `{ "method": "GEOFENCE", "location": {...} }` with real GPS, `{ "method": "DEMO" }` when simulated.
 
 ### Use the pieces directly
 
-`index.ts` also exports `useValmaxMap`, `MapViewport`, `FogOfWarLayer`, `PinOverlay`, `SecretDropsLayer`, `VenueBottomSheet`, `ValmaxHud`, `UnlockBanner`, `DemoDrawer`, the model (`DEFAULT_MAP_MODEL`, `buildMapModel`), the images (`MAP_IMAGES`), the palette (`VALMAX_COLORS`) and every type.
+`index.ts` also exports `useValmaxMap`, `usePlayerLocation`, `useExploration`, `MapViewport`, `PlayerDot`, `FogOfWarLayer`, `PinOverlay`, `SecretDropsLayer`, `VenueBottomSheet`, `ValmaxHud`, `UnlockBanner`, `DemoDrawer`, the model (`DEFAULT_MAP_MODEL`, `buildMapModel`, `FESTIVAL_GROUNDS`, `createGeoMapper`), the images (`MAP_IMAGES`), the palette (`VALMAX_COLORS`) and every type.
 
 ## 3. How the map works
 
-- **Pins are placed by percentage.** The canvas has exactly the aspect ratio of `nibiru_pins.json` (`width / height` = 2400 / 1500). Every marker is placed at `xPercent` / `yPercent` of that canvas, so it lands on the right pixel on any screen. Markers shrink by 1 ÷ zoom, so they stay the same size on screen while the map zooms underneath.
+- **One canvas box.** The viewport computes a single whole-pixel box locked to `nibiru_pins.json` (2400 / 1500). The neon map, the fog SVG (`viewBox="0 0 2400 1500"`), ripples, pins, packages and the player dot all live in that one container (`overflow: hidden`), and only it is panned and zoomed, so layers can never drift apart. (On web an `<Image>` without an explicit size takes the asset's intrinsic 2400×1500, which used to spill past the fog.) Pan is clamped so every edge of the map can reach, but never leave, the edge of the visible area.
+- **Pins are placed by percentage** of that canvas, so they land on the right pixel on any screen. Markers shrink by 1 ÷ zoom, so they stay the same size on screen while the map zooms underneath.
 - **Unlock radii** (`config.ts`) are fractions of the map's short side (1500 px):
 
-  | zone type | which pins | radius | XP |
-  |---|---|---|---|
-  | `DISTRICT` | `tier: "primary"` (Arena, Hype Play, Berăria, Promenade, Funfair, Central Stage…) | 0.20 → 300 px | 250 |
-  | `LOCAL` | `tier: "secondary"` | 0.09 → 135 px | 75 |
-  | `GATE` | `acces_*` entrances | 0.18 → 270 px | 0 |
+  | zone type | which pins | radius | unlocks within | XP |
+  |---|---|---|---|---|
+  | `DISTRICT` | `tier: "primary"` (Arena, Hype Play, Berăria, Promenade, Funfair, Central Stage…) | 0.20 → 300 px | 90 px | 250 |
+  | `LOCAL` | `tier: "secondary"` | 0.09 → 135 px | 52 px | 75 |
+  | `GATE` | `acces_*` entrances | 0.18 → 270 px | 90 px | 0 |
 
-  Measured on the bundled data: a fresh session (only `acces_N`) is **6 %** discovered, one district adds about 10 %, and all primary hubs reach about 88 %.
-- **% DISCOVERED** samples the map on a 120×75 grid. The total that can be discovered is every zone that could ever unlock (all pins plus all package spots). A cell counts as discovered once it falls inside the inner 80 % of a revealed circle.
-- **Discovered vs. unlocked.** A pin is *discovered* when it sits inside any revealed area; its quests can then be claimed. It is *unlocked* when its own zone was checked into; that grants the zone XP and reveals its full radius.
+- **Walking clears fog.** Every player position adds a trail circle (105 px) once the player is 52 px away from earlier ones; spots already uncovered add nothing, so the SVG mask stays small. Walking within the proximity above unlocks a pin automatically: landmarks play the shockwave and the `ZONE UNLOCKED` toast, small spots just ripple. Walking up to a Hidden Package collects it.
+- **% DISCOVERED** samples the map on a 120×75 grid and counts only the cells inside the festival fence (`data/grounds.ts`), so sea, roads and car parks never count and every cell can be reached on foot. A cell is discovered once it falls inside the inner 80 % of a revealed circle (trail, zone or package). From 96 % it snaps to 100 % and the fog fades out. Measured on the bundled data: a fresh session (only `acces_N`) is **3.5 %**, every landmark gives **87.5 %**, and walking the rest reaches 100 %. The trail is client-side (not sent to the backend).
+- **Discovered vs. unlocked.** A pin is *discovered* when it sits inside any revealed area (you can see it). It is *unlocked* once you walked up to it; that grants the zone XP, reveals its full radius and makes its quests claimable.
 - **Clutter rules.** With the `ALL` filter you see primary hubs and live drops, and secondary pins only once zoom ≥ 1.8. `QUESTS` shows pins with open quests. `DROPS` shows only packages. A category chip shows that whole category at any zoom.
 - **Hidden Packages** render above the fog as pulsing `?` radar pings, so they pull people into fogged areas without revealing the building underneath. Collecting one clears fog in a 135 px radius around it. Package spots are tied to official pins in `data/dropSpots.ts`: Planet Park, Zone C, Funfair, Lidl / East strip, Big Top and Magazin Lidl.
-- **Fog rendering** (`layering`):
-  - `classic`: the fog image is the base, and the neon map is drawn on top through the SVG mask.
-  - `sharp` (default): same picture, but the neon map is the native `<Image>` and the fog is the masked SVG layer (an inverted mask). A native image stays crisp when zoomed to 4x, while an SVG layer is rasterized at its 1x size, so only the fog loses sharpness.
+- **Fog rendering.** The neon map is a native `<Image>` (crisp when zoomed to 6x) and the fog is an SVG image above it with an inverted mask of soft radial holes. Only the fog loses sharpness when zoomed, since an SVG layer is rasterized at its 1x size.
 - **`code` vs. `zone`.** The current `nibiru_pins.json` stores the legend letter in `code` (A–V, partner letters, `17`), and older exports used `zone`. The model exposes `pin.zone = zone ?? code`.
 
 ## 4. Backend config
@@ -170,10 +165,9 @@ All endpoints use `application/json`. Send `Authorization: Bearer <jwt>` when `g
   "nearPinId": "C",
   "spawnedAt": "2026-07-14T21:03:11.000Z", "expiresAt": "2026-07-14T21:23:11.000Z" }  // expiresAt may be null
 
-// VerificationProofDto (request body for unlock / drop claim)
-{ "method": "QR", "qrCode": "VALMAX-A-GATE" }                                     // QR
-{ "method": "GEOFENCE", "location": { "latitude": 43.948, "longitude": 28.638, "accuracyMeters": 12 } }
-{ "method": "DEMO" }                                                               // demo builds only
+// VerificationProofDto (request body for unlock / drop claim, sent automatically when the player gets close)
+{ "method": "GEOFENCE", "location": { "latitude": 43.9605, "longitude": 28.6395, "accuracyMeters": 12 } }
+{ "method": "DEMO" }                                                               // simulated walk (demo builds only)
 ```
 
 ### `GET /api/map/state` → `200 MapStateDto`
@@ -199,7 +193,7 @@ All endpoints use `application/json`. Send `Authorization: Bearer <jwt>` when `g
 
 - Unlocking is idempotent: unlocking again returns `xpAwarded: 0`.
 - XP: primary hub 250, secondary 75, entrance 0.
-- Errors: `404` unknown pin, `400` invalid proof (QR missing or wrong, outside the geofence).
+- Errors: `404` unknown pin, `400` invalid proof (outside the geofence).
 
 ### `POST /api/tasks/{taskId}/claim` (no body) → `200 TaskActionResponseDto`
 
@@ -207,7 +201,7 @@ All endpoints use `application/json`. Send `Authorization: Bearer <jwt>` when `g
 { "task": { "id": "t-A-1", "pinId": "A", "title": "…", "description": "…", "type": "CHECK_IN", "xp": 150, "status": "CLAIMED" }, "xpAwarded": 0, "totalXp": 250 }
 ```
 
-- Allowed only when the task is `AVAILABLE` and its pin is discovered (unlocked, or inside a revealed area).
+- Allowed only when the task is `AVAILABLE` and its pin is unlocked (the app only offers it then).
 - Errors: `404` unknown task, `409` wrong status or zone still fogged.
 
 ### `POST /api/tasks/{taskId}/complete` (no body) → `200 TaskActionResponseDto`
@@ -252,7 +246,7 @@ public record SecretDropDto(String id, String label, String areaName, double xPe
 public record MapStateDto(String userId, int totalXp, List<String> unlockedPinIds, List<FestivalTaskDto> tasks,
                           List<SecretDropDto> drops, Instant serverTime) {}
 public record GeoPoint(double latitude, double longitude, Double accuracyMeters) {}
-public record VerificationProofDto(String method, String qrCode, GeoPoint location) {}
+public record VerificationProofDto(String method, GeoPoint location) {}
 public record UnlockResponseDto(String pinId, List<String> unlockedPinIds, int xpAwarded, int totalXp) {}
 public record TaskActionResponseDto(FestivalTaskDto task, int xpAwarded, int totalXp) {}
 public record SpawnDropRequestDto(String reason, String sourcePinId, Integer rewardXp, Integer multiplier, String perk) {}
@@ -263,12 +257,12 @@ The quests in `src/data/questSeeds.ts` (77 tasks across the official venues and 
 
 ## 6. Pitch demo script
 
-1. Open the map. Only Acces Rapid Nord is revealed (**6 % DISCOVERED**).
-2. Tap the **Nibiru Arena** pin, then **UNLOCK ZONE (CHECK-IN / QR)**. A shockwave plays, the toast reads `ZONE UNLOCKED // NIBIRU ARENA +250 XP`, and the district lights up.
-3. Claim a quest, then complete it (`TASK COMPLETE … +150 XP`).
+1. Open the map. The whole festival fits on screen; only Acces Rapid Nord is revealed (**3.5 % DISCOVERED**) and the player dot stands at the entrance.
+2. Tap **WALK**, then tap next to **Nibiru Arena**. The dot walks there, clearing a trail through the fog; zones it passes unlock on the way, and at the Arena a shockwave plays and the toast reads `ZONE UNLOCKED // NIBIRU ARENA +250 XP`.
+3. Tap the Arena pin, claim a quest, then complete it (`TASK COMPLETE … +150 XP`).
 4. Tap **DEMO**, then **SIMULATE CROWD BOTTLENECK AT ARENA → SPAWN SECRET DROP**. The map flies to a new pulsing **SECRET DROP** (2X XP + FREE DRINK) in a fogged area.
-5. Tap the package, then **INSTANT COLLECT (DEMO)**. The toast reads `HIDDEN PACKAGE COLLECTED // … +400 XP` and the fog clears around it.
-6. Use **WALK TO NEXT ZONE** to reveal the festival hub by hub, and **RESET FOG** to start over.
+5. Tap the package, then **WALK HERE (DEMO)**. When the dot arrives, the toast reads `HIDDEN PACKAGE COLLECTED // … +400 XP` and the fog clears around it.
+6. Use **AUTO-WALK TO NEXT ZONE** to reveal the festival hub by hub, **UNLOCK 100% MAP** to clear all fog at once, and **RESET FOG** to start over.
 
 ## 7. Verification
 

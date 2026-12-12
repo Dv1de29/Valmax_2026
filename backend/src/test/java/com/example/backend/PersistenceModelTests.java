@@ -13,11 +13,11 @@ import com.example.backend.friendship.FriendshipStatus;
 import com.example.backend.map.MapLocation;
 import com.example.backend.map.MapLocationCategory;
 import com.example.backend.organization.Organization;
-import com.example.backend.task.GenericTask;
 import com.example.backend.task.Task;
 import com.example.backend.task.TaskSession;
 import com.example.backend.task.TaskSessionMemberStatus;
 import com.example.backend.task.TaskSessionStatus;
+import com.example.backend.task.TreasureHuntTask;
 import com.example.backend.user.User;
 import com.example.backend.user.UserRepository;
 import com.example.backend.user.UserRole;
@@ -90,10 +90,10 @@ class PersistenceModelTests {
 
     @Test
     void everyTaskNeedsAnOrganization() {
-        assertThatThrownBy(() -> new GenericTask("Find the hidden sign", 10, null))
+        assertThatThrownBy(() -> new TreasureHuntTask("Find the hidden sign", 10, null))
                 .isInstanceOf(NullPointerException.class);
 
-        Task task = em.persistAndFlush(new GenericTask("Find the hidden sign", 10, organization()));
+        Task task = em.persistAndFlush(new TreasureHuntTask("Find the hidden sign", 10, organization()));
         assertThatThrownBy(() -> task.setOrganization(null)).isInstanceOf(NullPointerException.class);
         em.clear();
 
@@ -154,7 +154,7 @@ class PersistenceModelTests {
         User ana = user("ana");
         User bob = user("bob");
         MapLocation stage = em.persistAndFlush(new MapLocation("Main stage", MapLocationCategory.STAGE, 0.5, 0.5));
-        Task task = new GenericTask("Dance at the main stage", 50, organization());
+        Task task = new TreasureHuntTask("Dance at the main stage", 50, organization());
         task.setLocation(stage);
         task.setParticipants(2, 4);
         em.persistAndFlush(task);
@@ -175,7 +175,7 @@ class PersistenceModelTests {
     @Test
     void sameUserCannotBeInASessionTwice() {
         User ana = user("ana");
-        Task task = em.persistAndFlush(new GenericTask("Find the hidden sign", 10, organization()));
+        Task task = em.persistAndFlush(new TreasureHuntTask("Find the hidden sign", 10, organization()));
 
         TaskSession session = new TaskSession(task, ana);
         session.addMember(ana, TaskSessionMemberStatus.INVITED);

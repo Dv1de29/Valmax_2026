@@ -2,6 +2,7 @@ import React, { memo, useEffect } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { FONT, VX, formatXp } from '../theme';
+import type { GpsStatus } from '../types';
 import { NeonButton } from './NeonButton';
 
 export interface DemoDrawerProps {
@@ -9,10 +10,14 @@ export interface DemoDrawerProps {
   topInset: number;
   bottomInset: number;
   busyKey: string | null;
-  instantUnlock: boolean;
-  onToggleInstantUnlock: (v: boolean) => void;
+  walkMode: boolean;
+  onToggleWalkMode: (v: boolean) => void;
+  gpsStatus: GpsStatus;
+  /** Auto-walk is only possible while the player is simulated (not driven by GPS). */
+  canAutoWalk: boolean;
   onSpawnBottleneck: () => void;
-  onSimulateWalk: () => void;
+  onWalkToNextZone: () => void;
+  onUnlockAll: () => void;
   onResetFog: () => void;
   onClose: () => void;
   stats: { discoveredPercent: number; unlocked: number; totalPins: number; activeDrops: number; totalXp: number };
@@ -66,17 +71,19 @@ export const DemoDrawer = memo(function DemoDrawer(props: DemoDrawerProps) {
         <Text style={styles.section}>LIVE DEMO</Text>
         <View style={styles.switchRow}>
           <View style={styles.flex}>
-            <Text style={styles.switchLabel}>SIMULATE WALK / INSTANT UNLOCK</Text>
-            <Text style={styles.hint}>Skip QR / GPS checks: every unlock and package collect succeeds instantly.</Text>
+            <Text style={styles.switchLabel}>WALK MODE</Text>
+            <Text style={styles.hint}>Tap or hold the map (arrow keys / WASD on web) to walk there. Fog clears along the path and zones unlock as you reach them.</Text>
           </View>
           <Switch
-            value={props.instantUnlock}
-            onValueChange={props.onToggleInstantUnlock}
+            value={props.walkMode}
+            onValueChange={props.onToggleWalkMode}
             trackColor={{ false: 'rgba(255,255,255,0.18)', true: 'rgba(0, 240, 255, 0.55)' }}
-            thumbColor={props.instantUnlock ? VX.cyan : '#cfcbe6'}
+            thumbColor={props.walkMode ? VX.cyan : '#cfcbe6'}
           />
         </View>
-        <NeonButton label="WALK TO NEXT ZONE" variant="secondary" onPress={props.onSimulateWalk} disabled={!!busy} />
+        <Text style={styles.hint}>GPS: {GPS_LABEL[props.gpsStatus]}</Text>
+        <NeonButton label="AUTO-WALK TO NEXT ZONE" variant="secondary" onPress={props.onWalkToNextZone} disabled={!props.canAutoWalk} />
+        <NeonButton label="UNLOCK 100% MAP" variant="success" onPress={props.onUnlockAll} disabled={props.stats.discoveredPercent >= 100} />
         <NeonButton label="RESET FOG" variant="danger" onPress={props.onResetFog} loading={busy === 'reset'} disabled={!!busy && busy !== 'reset'} />
 
         <Text style={styles.footer}>API: {props.apiMode === 'mock' ? 'LOCAL DEMO MODE (USE_MOCK_API)' : 'SPRING BOOT BACKEND'}</Text>
@@ -84,6 +91,14 @@ export const DemoDrawer = memo(function DemoDrawer(props: DemoDrawerProps) {
     </Animated.View>
   );
 });
+
+const GPS_LABEL: Record<GpsStatus, string> = {
+  locating: 'LOCATING…',
+  denied: 'PERMISSION DENIED · DEMO WALKING',
+  unavailable: 'NOT AVAILABLE HERE · DEMO WALKING',
+  offsite: 'OFF-SITE · DEMO WALKING',
+  onsite: 'ON SITE · LIVE LOCATION',
+};
 
 function Stat({ label, value, color }: { label: string; value: string; color: string }) {
   return (

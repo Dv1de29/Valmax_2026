@@ -36,11 +36,13 @@ import com.example.backend.user.UserRole;
 public class DevDataSeeder implements ApplicationRunner {
 
     public static final String DEMO_EMAIL = "demo@valmax.dev";
+    public static final String ADMIN_EMAIL = "admin@valmax.dev";
     public static final String DEMO_PASSWORD = "password123";
     private static final String EMAIL_DOMAIN = "@valmax.dev";
 
     /** Login emails are {@code <username>@valmax.dev}. */
     static final List<SeedProfile> PROFILES = List.of(
+            new SeedProfile("admin", "Festival Admin", UserRole.ADMIN),
             new SeedProfile("demo", "Demo User"),
             new SeedProfile("alex.rivera", "Alex Rivera"),
             new SeedProfile("maya_chen", "Maya Chen"),
@@ -98,6 +100,21 @@ public class DevDataSeeder implements ApplicationRunner {
         seedDemoSquad();
         seedDemoInvite();
         seedOrganization();
+        seedDemoProgress();
+    }
+
+    /** Demo's XP and hype for Home's hero card, until tasks award them. Only while demo still has none. */
+    static final int DEMO_XP = 2340;
+    static final int DEMO_HYPE = 3;
+
+    private void seedDemoProgress() {
+        users.findByEmail(DEMO_EMAIL)
+                .filter(demo -> demo.getXp() == 0)
+                .ifPresent(demo -> {
+                    demo.addXp(DEMO_XP);
+                    demo.setHypeLevel(DEMO_HYPE);
+                    log.info("Dev seed: gave {} {} XP and hype {}", DEMO_EMAIL, DEMO_XP, DEMO_HYPE);
+                });
     }
 
     private void seedAccounts() {
@@ -181,7 +198,6 @@ public class DevDataSeeder implements ApplicationRunner {
         SeedProfile(String username, String displayName) {
             this(username, displayName, UserRole.USER);
         }
-
         String email() {
             return username + EMAIL_DOMAIN;
         }

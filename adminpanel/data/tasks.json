@@ -1,6 +1,23 @@
 {
   "tasks": [
     {
+      "id": "a2e2a6f7-92d2-4fd7-8514-3644c11e9919",
+      "type": "GENERIC",
+      "category": "main",
+      "title": "Scan Final QR Code",
+      "description": "Scan the final hidden QR code hidden across the festival map located at the La Mici restaurant.",
+      "points": 100,
+      "locationId": null,
+      "minParticipants": 1,
+      "maxParticipants": 1,
+      "startsAt": "2026-12-12T10:39:00.000Z",
+      "endsAt": "2026-12-12T21:42:00.000Z",
+      "active": false,
+      "createdAt": "2026-12-12T15:40:07.315Z",
+      "updatedAt": "2026-12-12T15:40:07.315Z",
+      "version": 0
+    },
+    {
       "id": "4f6c4c19-28d9-4c7e-9c6f-4216d0602878",
       "type": "GENERIC",
       "category": "main",

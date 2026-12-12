@@ -32,10 +32,9 @@ export class MockMapBackend implements ValmaxMapApi {
     return this.respond(this.snapshot());
   }
 
-  async unlockPin(pinId: string, proof: VerificationProofDto): Promise<UnlockResponseDto> {
+  async unlockPin(pinId: string, _proof: VerificationProofDto): Promise<UnlockResponseDto> {
     const pin = this.model.pinById[pinId];
     if (!pin) throw new ValmaxApiError(`Unknown pin ${pinId}`, 404);
-    if (proof.method === 'QR' && !proof.qrCode) throw new ValmaxApiError('QR payload missing', 400);
     let xpAwarded = 0;
     if (!this.state.unlockedPinIds.includes(pinId)) {
       this.state.unlockedPinIds = [...this.state.unlockedPinIds, pinId];
@@ -75,11 +74,10 @@ export class MockMapBackend implements ValmaxMapApi {
     return this.respond(drop);
   }
 
-  async claimDrop(dropId: string, proof: VerificationProofDto): Promise<ClaimDropResponseDto> {
+  async claimDrop(dropId: string, _proof: VerificationProofDto): Promise<ClaimDropResponseDto> {
     const drop = this.state.drops.find((d) => d.id === dropId);
     if (!drop) throw new ValmaxApiError(`Unknown drop ${dropId}`, 404);
     if (drop.status !== 'ACTIVE') throw new ValmaxApiError(`Drop is ${drop.status}`, 409);
-    if (proof.method === 'QR' && !proof.qrCode) throw new ValmaxApiError('QR payload missing', 400);
     const next: SecretDropDto = { ...drop, status: 'COLLECTED' };
     this.state.drops = this.state.drops.map((d) => (d.id === dropId ? next : d));
     this.state.totalXp += next.rewardXp;

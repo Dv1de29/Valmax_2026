@@ -1,13 +1,41 @@
 package com.example.backend.task;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonValue;
+
 /**
  * The kinds of task; each value matches one {@link Task} subclass, whose
- * {@code @DiscriminatorValue} is the value's name (stored in {@code tasks.type}).
- *
- * <p>To add a kind (e.g. {@code QR_CODE}, {@code CHECK_IN}, {@code PHOTO}, {@code QUIZ}):
- * add the value here and create its subclass like {@link GenericTask}.
+ * {@code @DiscriminatorValue} is {@link #getValue()} (stored in {@code tasks.type}).
  */
 public enum TaskType {
-    /** {@link GenericTask}: no special completion rule. */
-    GENERIC
+    TREASURE_HUNT("Treasure Hunt"),
+    SNAPSHOT_CHALLENGES("Snapshot Challenges"),
+    SKILL_TRIALS("Skill Trials"),
+    CREW_TASKS("Crew Tasks"),
+    UGC_CONTENT("UGC Content");
+
+    private final String value;
+
+    TaskType(String value) {
+        this.value = value;
+    }
+
+    @JsonValue
+    public String getValue() {
+        return value;
+    }
+
+    @JsonCreator
+    public static TaskType fromValue(String raw) {
+        if (raw == null) {
+            throw new IllegalArgumentException("Task type is required.");
+        }
+        String trimmed = raw.trim();
+        for (TaskType type : values()) {
+            if (type.value.equalsIgnoreCase(trimmed) || type.name().equalsIgnoreCase(trimmed)) {
+                return type;
+            }
+        }
+        throw new IllegalArgumentException("Unknown task type: " + raw);
+    }
 }

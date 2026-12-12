@@ -5,8 +5,8 @@ import { Spacing } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
 import type { SquadApiResponse, SquadInviteApiResponse, UserSummaryApiResponse } from '@/services/api/api.types';
 import { ElevatedButton } from '@/ui-components';
+import { activeTier, formatMultiplier } from '@/utils/squad-multiplier';
 
-import { activeTier, formatMultiplier } from '../../squad-multiplier';
 import { SquadExitButtons } from '../squad-exit-buttons';
 import { MultiplierTiers } from '../multiplier-tiers';
 import { SquadInviteButton } from '../squad-invite-button';
