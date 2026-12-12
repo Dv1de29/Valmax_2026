@@ -1,7 +1,7 @@
 package com.example.backend.wheel.dto;
 
-import com.example.backend.wheel.WheelIcon;
+import com.example.backend.prize.PrizeIcon;
 
 /** One slice of the prize wheel. */
-public record WheelSegmentResponse(String id, String label, WheelIcon icon) {
+public record WheelSegmentResponse(String id, String label, PrizeIcon icon) {
 }

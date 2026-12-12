@@ -200,14 +200,14 @@ export interface RefreshTokenPayload {
   refreshToken: string;
 }
 
-/** Picture on a prize-wheel slice (backend `WheelIcon`). */
-export type WheelIconApi = 'TICKET' | 'GIFT' | 'STAR' | 'CLOVER';
+/** Picture of a prize: on its wheel slice, shop voucher and in My prizes (backend `PrizeIcon`). */
+export type PrizeIconApi = 'TICKET' | 'GIFT' | 'STAR' | 'CLOVER';
 
 /** One slice of the prize wheel (backend `WheelSegmentResponse`). */
 export interface WheelSegmentApiResponse {
   id: string;
   label: string;
-  icon: WheelIconApi;
+  icon: PrizeIconApi;
 }
 
 /** `GET /api/wheel` (backend `WheelResponse`): the slices, clockwise from the top. */
@@ -232,7 +232,7 @@ export interface WonPrizeApiResponse {
   /** The wheel slice or shop item it came from, e.g. `free-water` or `official-tshirt`. */
   segmentId: string;
   label: string;
-  icon: WheelIconApi;
+  icon: PrizeIconApi;
   /** Shown as a QR at the stand to redeem it, e.g. `VMX-K7P2-Q9MD`. */
   voucherCode: string;
   /** Where to redeem it, e.g. `Bar Laguna, Beach Stage`; `null` for older prizes. */

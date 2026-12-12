@@ -1,4 +1,4 @@
-package com.example.backend.wheel.dto;
+package com.example.backend.prize.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;

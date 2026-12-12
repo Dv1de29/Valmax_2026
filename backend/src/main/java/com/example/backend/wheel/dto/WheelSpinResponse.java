@@ -2,6 +2,8 @@ package com.example.backend.wheel.dto;
 
 import java.time.Instant;
 
+import com.example.backend.prize.dto.WonPrizeResponse;
+
 /**
  * Result of a spin: where the wheel stops ({@code segmentIndex} in {@link WheelResponse#segments()}) and the prize.
  *

@@ -1,4 +1,4 @@
-package com.example.backend.wheel;
+package com.example.backend.prize;
 
 import java.util.Optional;
 import java.util.UUID;

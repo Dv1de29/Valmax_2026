@@ -49,7 +49,7 @@ com.example.backend
 - Current model (one package per feature):
   - `user/User` (`users`, incl. `last_spin_at` for the daily wheel spin, `coins`, and nullable `organization_id`: a user is in at most one organization; check with `user.isMemberOf(org)`). `role` (`UserRole`: `USER`, `ORGANIZATION_MEMBER`, `ADMIN`) follows the organization: `setOrganization` makes it `ORGANIZATION_MEMBER` or back to `USER`, and `ADMIN` is kept (toggle with `setAdmin`). There's no plain `setRole`, so role and organization can't disagree. The role is in the JWT `roles` claim (`ROLE_ORGANIZATION_MEMBER` for `hasRole(...)`), and a change reaches the token at the next refresh.
   - `organization/Organization` (`organizations`: unique `name`, `description`). The groups running the festival; every task belongs to one, and its members will get their own role on its tasks (decided in services from `users.organization_id`, not stored on the task). No organization endpoints yet; `GET /api/users/me` (and the `user` in auth responses) includes `organization: { id, name }` or `null` (`organization/dto/OrganizationSummaryResponse.from`, null-safe; build `UserResponse` inside a transaction since the relation is lazy). The dev seed creates "Valmax Festival" with andrei.ionescu and ioana.pop as members.
-  - `wheel/WonPrize` (`won_prizes`, every voucher in My prizes: won on the wheel or bought in the shop)
+  - `prize/WonPrize` (`won_prizes`, every voucher in My prizes: won on the wheel or bought in the shop)
   - `shop/Purchase` (`purchases`, shop items bought, one row per user and item)
   - `auth/RefreshToken` (`refresh_tokens`)
   - `friendship/Friendship` (`friendships`, one row per user pair)
@@ -121,24 +121,26 @@ Entity rules:
   - Invitee: `GET /api/squads/invites` (newest first, no join code), `POST /api/squads/invites/{id}/accept` (locks the squad; `squad_full` keeps the invite), `POST /api/squads/invites/{id}/decline`. Error `invite_not_found` (404); it's 404 for anyone but the invitee too.
 - LIKE search text goes through `common/persistence/LikePatterns` (`normalize`, `contains`, `startsWith`) with `escape '\'` in the query.
 
+## Prizes and vouchers
+
+- The `prize` package owns My prizes, separate from whatever hands prizes out (wheel, shop, later tasks …). It never imports `wheel` or `shop`; they call it.
+- `prize/PrizeService` + `PrizeController` (`/api/prizes`) + `VoucherController` (`/api/vouchers`):
+  - `GET /api/prizes?page=0&size=20` (size 1-50) returns my prizes, newest first, as a `PageResponse<WonPrizeResponse>`.
+  - `GET /api/prizes/{id}` returns one of my prizes (404 if it isn't mine). The app's voucher screen polls it to see when the voucher gets used.
+  - `POST /api/vouchers/redeem` `{ code }` is for stand staff, `ADMIN` only (`SecurityConfig`). It marks the voucher used. The code is case-insensitive. Errors: 404 for an unknown code, 409 `voucher_used` or `voucher_expired`.
+- **Giving someone a prize:** call `PrizeService.issueVoucher(source, user, itemId, label, icon, location, validDays)` inside your transaction. It saves a `WonPrize` with a new unique code like `VMX-K7P2-Q9MD` (shown as a QR in the app), valid until midnight `validDays` days later. Add a `PrizeSource` value for a new kind of source. Label, icon (`PrizeIcon`: `TICKET | GIFT | STAR | CLOVER`) and location are copied in, so a prize stays readable if its source changes.
+- `WonPrizeResponse` is `{ id, source, segmentId, label, icon, voucherCode, location, wonAt, expiresAt, usedAt, status }`. `source` is `WHEEL | SHOP` (`PrizeSource`, column default `WHEEL` for older rows). `status` is `ACTIVE | USED | EXPIRED` (`VoucherStatus`), worked out from `usedAt` and `expiresAt` and never stored. A null `location` or `expiresAt` only happens on prizes won before those fields existed.
+- Dev seed account `store.staff@valmax.dev` (ADMIN) can redeem vouchers.
+
 ## Prize wheel
 
-- `wheel/WheelService` + `WheelController` (`/api/wheel`) + `VoucherController` (`/api/vouchers`):
-  - `GET /api/wheel` returns `{ segments: [{ id, label, icon }], canSpin, nextSpinAt }`. Segments run clockwise from the top, and `icon` is `TICKET | GIFT | STAR | CLOVER`.
-  - `POST /api/wheel/spin` returns `{ segmentIndex, prize, wonPrize, nextSpinAt }`.
-  - `GET /api/wheel/prizes?page=0&size=20` (size 1-50) returns my prizes, newest first, as a `PageResponse<WonPrizeResponse>`.
-  - `GET /api/wheel/prizes/{id}` returns one of my prizes (404 if it isn't mine). The app's voucher screen polls it to see when the voucher gets used.
-  - `POST /api/vouchers/redeem` `{ code }` is for stand staff, `ADMIN` only (`SecurityConfig`). It marks the voucher used. The code is case-insensitive. Errors: 404 for an unknown code, 409 `voucher_used` or `voucher_expired`.
-- `WonPrizeResponse` is `{ id, source, segmentId, label, icon, voucherCode, location, wonAt, expiresAt, usedAt, status }`. `source` is `WHEEL | SHOP` (`PrizeSource`, column default `WHEEL` for older rows). `status` is `ACTIVE | USED | EXPIRED` (`VoucherStatus`), worked out from `usedAt` and `expiresAt` and never stored. A null `location` or `expiresAt` only happens on prizes won before those fields existed.
+- `wheel/WheelService` + `WheelController` (`/api/wheel`), only the wheel itself:
+  - `GET /api/wheel` returns `{ segments: [{ id, label, icon }], canSpin, nextSpinAt }`. Segments run clockwise from the top, and `icon` is a `PrizeIcon`.
+  - `POST /api/wheel/spin` returns `{ segmentIndex, prize, wonPrize, nextSpinAt }` (`wonPrize` is a `WonPrizeResponse`).
 - **One spin per day per user.** `User.lastSpinAt` (`users.last_spin_at`, nullable) records the last spin. A "day" is midnight to midnight in `Europe/Bucharest` (`FestivalClock.ZONE`), and `nextSpinAt` is the next midnight. A second spin that day gets 409 `already_spun_today`. Two spins at once fail on the user's `version` (409 `conflict`). We store a time instead of a `didSpin` boolean, so nothing has to reset it every night.
 - The server picks the prize, weighted by each slice's `weight` (never sent to the app). The app only animates to `segmentIndex`.
-- Every win is saved as `wheel/WonPrize` (`won_prizes`) with:
-  - a unique voucher code like `VMX-K7P2-Q9MD` (shown as a QR in the app);
-  - the slice's `location` (the stand);
-  - `expiresAt`, which is midnight `validDays` days after the win (1 = tonight).
-  Label, icon and location are copied in, so a prize stays readable if the wheel changes. The CLOVER slice ("Better luck next time") saves nothing, and `wonPrize` comes back `null`.
+- Every win goes to My prizes through `PrizeService.issueVoucher(WHEEL, …)` with the slice's `location` (the stand) and `validDays` (1 = until tonight). The CLOVER slice ("Better luck next time") saves nothing, and `wonPrize` comes back `null`.
 - The slices (prize, weight, stand, `validDays`) are a constant list in `WheelService` for now. The stands are fictional test data. Move the slices to a table when organizers need to edit them.
-- Dev seed account `store.staff@valmax.dev` (ADMIN) can redeem vouchers.
 
 ## Shop and coins
 
@@ -147,6 +149,6 @@ Entity rules:
   - `GET /api/shop` returns `{ coins, items }`, the featured sponsor offer first. Each item is `{ id, name, category, location, price, icon, featured, purchased, voucherCode }`, where `category` is `FOOD | DRINKS | MERCH | PERKS` and `icon` is `ShopIcon`.
   - `POST /api/shop/items/{id}/purchase` returns `{ coins, item }`. Errors: 404 for an unknown item, 409 `insufficient_coins` or `already_purchased`.
 - Each item can be bought **once per user** (`shop/Purchase`, table `purchases`, unique `(user_id, item_id)`). A purchase saves the price paid and a voucher code. `voucherCode` is `null` until bought.
-- **A purchase also lands in My prizes.** `ShopService` calls `WheelService.issueVoucher(SHOP, …)`. This saves a `WonPrize` with source `SHOP` and the same code as the `Purchase`, valid until midnight 3 days later. Merch shows as a GIFT icon, the rest as a TICKET. So shop vouchers show a QR, expire and get redeemed by staff exactly like wheel prizes.
+- **A purchase also lands in My prizes.** `ShopService` calls `PrizeService.issueVoucher(SHOP, …)`. This saves a `WonPrize` with source `SHOP` and the same code as the `Purchase`, valid until midnight 3 days later. Merch shows as a GIFT icon, the rest as a TICKET. So shop vouchers show a QR, expire and get redeemed by staff exactly like wheel prizes.
 - The catalog is a constant list in `ShopService`, like the wheel's slices. The stands are fictional test data.
 - Voucher codes come from `common/voucher/VoucherCodeGenerator` (`VMX-XXXX-XXXX`). Festival days and expiry come from `common/time/FestivalClock` (`Europe/Bucharest`).
