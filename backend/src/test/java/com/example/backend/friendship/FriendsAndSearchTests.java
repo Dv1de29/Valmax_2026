@@ -235,7 +235,7 @@ class FriendsAndSearchTests {
         String declinedId = requestId(sendRequest(declined, me));
         as(me, post("/api/friends/requests/" + declinedId + "/decline"));
 
-        String body = as(me, get("/api/users/suggestions").queryParam("limit", "50"))
+        String body = as(me, get("/api/friends/suggested").queryParam("limit", "50"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         List<String> usernames = JsonPath.read(body, "$[*].user.username");
@@ -247,7 +247,7 @@ class FriendsAndSearchTests {
         assertThat(relationships).containsOnly("NONE");
         assertThat(body).doesNotContain("@example.com");
 
-        as(me, get("/api/users/suggestions").queryParam("limit", "2")).andExpect(jsonPath("$.length()").value(2));
-        as(me, get("/api/users/suggestions").queryParam("limit", "0")).andExpect(status().isBadRequest());
+        as(me, get("/api/friends/suggested").queryParam("limit", "2")).andExpect(jsonPath("$.length()").value(2));
+        as(me, get("/api/friends/suggested").queryParam("limit", "0")).andExpect(status().isBadRequest());
     }
 }

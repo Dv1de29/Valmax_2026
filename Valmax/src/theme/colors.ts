@@ -143,6 +143,12 @@ export interface SemanticColors {
     onSolid: string;
   };
 
+  /** Overlays drawn over the screen. */
+  overlay: {
+    /** Dims the screen behind dialogs and sheets. */
+    scrim: string;
+  };
+
   /** Backgrounds for initials avatars (no photo); each user gets one by name. */
   avatar: {
     lavender: string;
@@ -153,6 +159,20 @@ export interface SemanticColors {
     rose: string;
     /** Initials on top of any avatar color. */
     onColor: string;
+  };
+
+  /** Prize wheel. A bright object in both modes, so the values are the same in light and dark. */
+  wheel: {
+    /** Even slices (0, 2, 4…) */
+    sliceA: string;
+    /** Odd slices */
+    sliceB: string;
+    /** Outer ring and pointer */
+    rim: string;
+    /** Ticket icons */
+    icon: string;
+    /** Special prizes (gift, star, clover) */
+    iconHighlight: string;
   };
 }
 
@@ -240,6 +260,9 @@ const lightColors: SemanticColors = {
     solid: '#4FB3C8',
     onSolid: '#FFFFFF',
   },
+  overlay: {
+    scrim: 'rgba(0, 0, 0, 0.5)',
+  },
   avatar: {
     lavender: '#D8C8FF',
     sky: '#A8D8FF',
@@ -248,6 +271,13 @@ const lightColors: SemanticColors = {
     peach: '#FFC7A8',
     rose: '#FFB3D1',
     onColor: '#111111',
+  },
+  wheel: {
+    sliceA: '#F2DCE3',
+    sliceB: '#F7F5F6',
+    rim: '#A8174A',
+    icon: '#2E3A8C',
+    iconHighlight: '#B3123E',
   },
 };
 
@@ -335,6 +365,9 @@ const darkColors: SemanticColors = {
     solid: '#4FB3C8',
     onSolid: '#FFFFFF',
   },
+  overlay: {
+    scrim: 'rgba(0, 0, 0, 0.5)',
+  },
   avatar: {
     lavender: '#D8C8FF',
     sky: '#A8D8FF',
@@ -343,6 +376,13 @@ const darkColors: SemanticColors = {
     peach: '#FFC7A8',
     rose: '#FFB3D1',
     onColor: '#111111',
+  },
+  wheel: {
+    sliceA: '#F2DCE3',
+    sliceB: '#F7F5F6',
+    rim: '#A8174A',
+    icon: '#2E3A8C',
+    iconHighlight: '#B3123E',
   },
 };
 

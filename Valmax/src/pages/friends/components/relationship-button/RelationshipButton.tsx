@@ -3,8 +3,7 @@ import { useState } from 'react';
 import { ApiError } from '@/services/api/api-error';
 import type { FriendRelationshipApi, UserSummaryApiResponse } from '@/services/api/api.types';
 import { sendFriendRequest } from '@/services/api/friends.api';
-
-import { RowButton } from '../row-button';
+import { RowButton } from '@/ui-components';
 
 export interface RelationshipButtonProps {
   user: UserSummaryApiResponse;

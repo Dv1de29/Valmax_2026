@@ -1,6 +1,7 @@
 package com.example.backend.common.dev;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -11,8 +12,14 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.example.backend.squad.Squad;
+import com.example.backend.squad.SquadInvite;
+import com.example.backend.squad.SquadInviteRepository;
+import com.example.backend.squad.SquadMemberRepository;
+import com.example.backend.squad.SquadRepository;
 import com.example.backend.user.User;
 import com.example.backend.user.UserRepository;
+import com.example.backend.user.UserRole;
 
 /**
  * Creates dev accounts so the app can be logged into (and has people to befriend) right away:
@@ -42,21 +49,47 @@ public class DevDataSeeder implements ApplicationRunner {
             new SeedProfile("ioana.pop", "Ioana Pop"),
             new SeedProfile("kai_nakamura", "Kai Nakamura"),
             new SeedProfile("zoe.martin", "Zoe Martin"),
-            new SeedProfile("andrei.ionescu", "Andrei Ionescu"));
+            new SeedProfile("andrei.ionescu", "Andrei Ionescu"),
+            // Stand staff: ADMIN, so it can redeem vouchers (POST /api/vouchers/redeem).
+            new SeedProfile("store.staff", "Store Staff", UserRole.ADMIN));
 
     private static final Logger log = LoggerFactory.getLogger(DevDataSeeder.class);
 
+    /** Demo's squad: demo leads, these join (all must be in {@link #PROFILES}). */
+    static final String DEMO_SQUAD_NAME = "Valmax Squad";
+    static final List<String> DEMO_SQUAD_MEMBERS = List.of("alex.rivera", "maya_chen", "jordan.lee");
+    private static final String DEMO_SQUAD_CODE = "DEMO42";
+    /** Gets a pending invite to demo's squad, to show the invites list on Profile. */
+    static final String DEMO_INVITEE = "sam_okafor";
+
     private final UserRepository users;
+    private final SquadRepository squads;
+    private final SquadMemberRepository squadMembers;
+    private final SquadInviteRepository squadInvites;
     private final PasswordEncoder passwordEncoder;
 
-    public DevDataSeeder(UserRepository users, PasswordEncoder passwordEncoder) {
+    public DevDataSeeder(
+            UserRepository users,
+            SquadRepository squads,
+            SquadMemberRepository squadMembers,
+            SquadInviteRepository squadInvites,
+            PasswordEncoder passwordEncoder) {
         this.users = users;
+        this.squads = squads;
+        this.squadMembers = squadMembers;
+        this.squadInvites = squadInvites;
         this.passwordEncoder = passwordEncoder;
     }
 
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
+        seedAccounts();
+        seedDemoSquad();
+        seedDemoInvite();
+    }
+
+    private void seedAccounts() {
         List<SeedProfile> missing = PROFILES.stream()
                 .filter(profile -> !users.existsByEmail(profile.email()))
                 .toList();
@@ -65,13 +98,54 @@ public class DevDataSeeder implements ApplicationRunner {
         }
         // Same password for all, so hash it once (BCrypt is deliberately slow).
         String passwordHash = passwordEncoder.encode(DEMO_PASSWORD);
-        missing.forEach(profile ->
-                users.save(new User(profile.email(), profile.username(), passwordHash, profile.displayName())));
+        missing.forEach(profile -> {
+            User user = new User(profile.email(), profile.username(), passwordHash, profile.displayName());
+            user.setRole(profile.role());
+            users.save(user);
+        });
         log.info("Dev seed: created {} account(s) ({}, …), password {}",
                 missing.size(), missing.get(0).email(), DEMO_PASSWORD);
     }
 
-    record SeedProfile(String username, String displayName) {
+    /**
+     * Puts demo in a 4-person squad (join code {@value #DEMO_SQUAD_CODE}) so the Profile squad card
+     * has something to show. Skipped if demo is already in a squad or the code is taken;
+     * members already in another squad are left out.
+     */
+    private void seedDemoSquad() {
+        User demo = users.findByEmail(DEMO_EMAIL).orElse(null);
+        if (demo == null || squadMembers.existsByUserId(demo.getId()) || squads.existsByJoinCode(DEMO_SQUAD_CODE)) {
+            return;
+        }
+        Squad squad = new Squad(DEMO_SQUAD_NAME, DEMO_SQUAD_CODE, demo);
+        DEMO_SQUAD_MEMBERS.stream()
+                .map(users::findByUsername)
+                .flatMap(Optional::stream)
+                .filter(user -> !squadMembers.existsByUserId(user.getId()))
+                .forEach(squad::addMember);
+        squads.save(squad);
+        log.info("Dev seed: created squad '{}' (code {}) with {} members",
+                DEMO_SQUAD_NAME, DEMO_SQUAD_CODE, squad.getMembers().size());
+    }
+
+    /** Invites {@value #DEMO_INVITEE} to demo's squad (from demo) unless they're in a squad or invited. */
+    private void seedDemoInvite() {
+        Squad squad = squads.findByJoinCode(DEMO_SQUAD_CODE).orElse(null);
+        User invitee = users.findByUsername(DEMO_INVITEE).orElse(null);
+        if (squad == null || invitee == null || squad.isFull()
+                || squadMembers.existsByUserId(invitee.getId())
+                || squadInvites.existsBySquadIdAndInviteeId(squad.getId(), invitee.getId())) {
+            return;
+        }
+        squadInvites.save(new SquadInvite(squad, invitee, squad.getLeader()));
+        log.info("Dev seed: invited @{} to '{}'", DEMO_INVITEE, squad.getName());
+    }
+
+    record SeedProfile(String username, String displayName, UserRole role) {
+        SeedProfile(String username, String displayName) {
+            this(username, displayName, UserRole.USER);
+        }
+
         String email() {
             return username + EMAIL_DOMAIN;
         }

@@ -23,10 +23,6 @@ export const getMe = (): Promise<UserApiResponse> => getRequest<UserApiResponse>
 export const searchUsers = (query: string, limit = 20): Promise<UserSearchResultApiResponse[]> =>
   getRequest<UserSearchResultApiResponse[]>('/users/search', { params: { query, limit } });
 
-/** `GET /api/users/suggestions` — up to `limit` (1-50) random people I could add. */
-export const getSuggestions = (limit = 10): Promise<UserSearchResultApiResponse[]> =>
-  getRequest<UserSearchResultApiResponse[]>('/users/suggestions', { params: { limit } });
-
 /**
  * `PUT /api/users/me/avatar` — replaces the profile photo (JPEG/PNG/WebP, max 5 MB).
  * Returns the updated profile, whose `avatarUrl` points at the new photo.
