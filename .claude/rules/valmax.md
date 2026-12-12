@@ -18,13 +18,14 @@ Also read `Valmax/AGENTS.md` for Expo specifics. Expo changes every SDK: check t
 
 ```
 src/
-  app/          Routes only (Expo Router). One file = one screen. _layout.tsx = navigator.
-  components/   App-specific building blocks (tabs, themed text/view, layout pieces).
-  ui-components/ Custom design-system components (ElevatedButton, ...). One folder per
-                component: <name>/{Component.tsx,styles.ts,index.ts}; re-export it from
+  app/          Routes only (Expo Router): a map of URLs, no UI code. See "Screens and navigation".
+  pages/        One folder per screen: pages/<name>/<Name>Page.tsx, plus pages/<name>/components/
+                for pieces only that screen uses.
+  components/   App-wide building blocks (AppTabs, ThemedText, ThemedView, AppearancePicker).
+  ui-components/ Design-system components (ElevatedButton, IconButton, ScreenHeader). One folder
+                per component: <name>/{Component.tsx, styles.ts, index.ts}; re-export it from
                 ui-components/index.ts and import from `@/ui-components`.
-  features/     Feature modules once a feature grows past ~2 files:
-                features/<name>/{components,hooks,api.ts,types.ts}
+  navigation/   Navigation config: tabs.ts (the tab list).
   hooks/        Shared hooks (use-*.ts).
   services/api/ Backend client (axios): config.ts, client.ts, api-error.ts, api.types.ts,
                 and one <resource>.api.ts per backend resource.
@@ -35,13 +36,34 @@ src/
   utils/        Pure helper functions, no React.
 ```
 
-- Keep screens in `src/app/` thin: they compose components and call hooks. Business logic, data fetching and state go in hooks or `features/`.
+- Pages compose components and call hooks. Shared logic goes in `hooks/`, state in `store/`, backend calls in `services/api/`.
 - Import with the `@/` alias (`@/components/...`), never long `../../` paths.
-- Platform-specific variants use suffixes: `foo.tsx`, `foo.web.tsx`, `foo.ios.tsx`.
+- Platform-specific variants use suffixes: `Foo.tsx`, `Foo.web.tsx`, `Foo.ios.tsx`.
+
+## Screens and navigation
+
+```
+app/
+  _layout.tsx          Providers + root <Stack> (headerShown: false)
+  (tabs)/_layout.tsx   <AppTabs />: screens in (tabs)/ show the tab bar
+  (tabs)/index.tsx     /          -> HomePage
+  (tabs)/profile.tsx   /profile   -> ProfilePage
+  settings.tsx         /settings  -> SettingsPage, pushed over the tabs (no tab bar)
+```
+
+- Route files are thin, about 5 lines: `export default function XRoute() { return <XPage /> }`. They only turn URL params (always strings) into typed props, e.g. `<TaskPage taskId={Number(taskId)} />`. The UI lives in `pages/`.
+- **New screen:** create `pages/<name>/<Name>Page.tsx` and a route file. Put it in `app/(tabs)/` if it should show the tab bar, or directly in `app/` to push over the tabs with a back button. Register a root-level screen as `<Stack.Screen name="..." />` in `app/_layout.tsx`.
+- **New tab:** add the route in `app/(tabs)/` and one entry in `src/navigation/tabs.ts`. Both tab bars (`AppTabs.tsx` native, `AppTabs.web.tsx` web) read that list; never hardcode tabs in them.
+- **Modals:** add an `app/(modals)/` group with a Stack layout, registered in the root stack with `options={{ presentation: 'modal' }}`.
+- **Auth (later):** wrap groups in `<Stack.Protected guard={...}>` in the root layout, e.g. `(auth)` when logged out and `(tabs)` when logged in.
+- Headers: navigation headers are off. Every page starts with `<ScreenHeader title="..." />` from `@/ui-components` (`showBack` on pushed screens, `right` for `IconButton` actions). It handles the notch and status-bar inset.
+- Navigate with `useRouter()` from `expo-router`: `router.push('/settings')`, `router.back()`. Typed routes are on, so paths are type-checked.
+- Icons: `lucide-react-native` (`<Settings color={color} size={24} />`). Tab bar icons use SF Symbols (iOS) and Material icons (Android) in `tabs.ts`.
 
 ## Code style
 
-- Files and folders are `kebab-case` (`user-card.tsx`, `use-auth.ts`). Components are `PascalCase` named exports (`export function UserCard`). Hooks are `useX`.
+- Folders are `kebab-case` (`pages/profile/`, `ui-components/icon-button/`). Component files are `PascalCase` and match the component (`ProfilePage.tsx`, `ScreenHeader.tsx`). Other files are `kebab-case` or camelCase like their main export: hooks `use-colors.ts`, `useElevatedButtonPress.ts`, slices `settings.slice.ts`, API `health.api.ts`, `styles.ts`, `index.ts`.
+- Components are named exports (`export function ProfilePage`). Only route and layout files in `app/` use `export default`, because Expo Router requires it.
 - TypeScript is strict. No `any`; use `unknown` and narrow it. Export the types other files need.
 - Function components only. Props type sits next to the component (`type UserCardProps = {...}`).
 - Styling: `StyleSheet.create` at the bottom of the file. Never hardcode hex values in components.
@@ -54,7 +76,7 @@ src/
 - Colors come from semantic tokens in `src/theme/colors.ts` (`SemanticColors`, light + dark). Read them with `const colors = useColors()` and use them by role: `colors.text.primary`, `colors.surface.background`, `colors.cta.primary`, `colors.accent.solid`, `colors.negative.text`, and so on.
 - To restyle the app, change the values in `theme/colors.ts`. A new token goes in the `SemanticColors` interface and in both `lightColors` and `darkColors`.
 - Light or dark mode comes from `useColorScheme()` in `@/hooks/use-color-scheme`. It follows the user's choice (the persisted `settings.appearance`: system, light or dark), with `system` resolved to the phone's mode. Never import `useColorScheme` from `react-native`, because it ignores the user's choice.
-- `AppearancePicker` (`@/components/appearance-picker`) is the ready-made light/dark/system switch for a Settings screen.
+- `AppearancePicker` (`@/components/AppearancePicker`) is the light/dark/system switch, used on the Settings screen.
 - `ThemedText` (`themeColor`: a `text` token, e.g. `"secondary"`) and `ThemedView` (`type`: a `surface` token, e.g. `"top"`) read the same tokens. `src/constants/theme.ts` holds only fonts, spacing and layout constants, no colors.
 
 ## Calling the backend

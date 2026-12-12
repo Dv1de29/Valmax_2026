@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
+import { ThemedText } from '@/components/ThemedText';
 import { useColors } from '@/hooks/use-colors';
 import { useAppDispatch, useAppSelector } from '@/store';
 import {

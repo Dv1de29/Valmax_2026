@@ -1,12 +1,11 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useMemo } from 'react';
 import { Provider } from 'react-redux';
 import { PersistGate } from 'redux-persist/integration/react';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { AnimatedSplashOverlay } from '@/components/AnimatedIcon';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { persistor, store } from '@/store';
 import { semanticColors } from '@/theme/colors';
@@ -24,7 +23,7 @@ export default function RootLayout() {
   );
 }
 
-/** Applies the active light/dark mode (user's Settings choice or the phone's). */
+/** Applies the active light/dark mode and declares the root stack. */
 function ThemedApp() {
   const colorMode = useColorScheme();
 
@@ -42,8 +41,17 @@ function ThemedApp() {
     <ThemeProvider value={navigationTheme}>
       {/* Inverted: light glyphs on a dark app, dark glyphs on a light one. */}
       <StatusBar style={colorMode === 'dark' ? 'light' : 'dark'} />
+      {/* Root stack. Headers are drawn by each page with <ScreenHeader>.
+          (tabs)/    -> screens with the tab bar
+          settings   -> pushed over the tabs with a back button
+          Add a (modals)/ group with presentation: 'modal' for slide-up screens,
+          and wrap groups in <Stack.Protected guard={...}> once there is auth. */}
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="settings" />
+      </Stack>
+      {/* Last, so the launch animation plays on top of everything. */}
       <AnimatedSplashOverlay />
-      <AppTabs />
     </ThemeProvider>
   );
 }
