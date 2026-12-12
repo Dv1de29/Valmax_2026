@@ -3,6 +3,7 @@ import { Settings } from 'lucide-react-native';
 import { useCallback, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { useTabBarScroll } from '@/components/tab-bar/TabBarCollapse';
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
 import { Spacing } from '@/constants/theme';
@@ -22,6 +23,7 @@ import { useMySquad } from './use-my-squad';
 export function ProfilePage() {
   const router = useRouter();
   const colors = useColors();
+  const { scrollProps, bottomSpace } = useTabBarScroll();
   const user = useAppSelector(selectCurrentUser);
   const avatar = useAvatarPicker(Boolean(user?.avatarUrl));
   const mySquad = useMySquad();
@@ -54,7 +56,9 @@ export function ProfilePage() {
 
   return (
     <ThemedView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView
+        {...scrollProps}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: Spacing.five + bottomSpace }]}>
         <ScreenHeader
           title="Profile"
           right={
