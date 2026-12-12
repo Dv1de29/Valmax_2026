@@ -3,6 +3,7 @@ import { promises as fs } from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { TASK_CATEGORIES, TASK_TYPES, type TaskCategory, type TaskRecord, type TaskType } from '@/types/task';
+import { getAdminSession } from '@/lib/adminSession';
 
 interface TasksStore {
   tasks: TaskRecord[];
@@ -38,21 +39,32 @@ function parseOptionalInstant(value: unknown, fieldName: string): { value: strin
 }
 
 export async function GET() {
+  const session = await getAdminSession();
+  if (!session) {
+    return NextResponse.json({ error: 'Admin authentication required.' }, { status: 401 });
+  }
   const store = await readStore();
   return NextResponse.json(store);
 }
 
 export async function POST(request: Request) {
+  const session = await getAdminSession();
+  if (!session) {
+    return NextResponse.json({ error: 'Admin authentication required.' }, { status: 401 });
+  }
+
   try {
     const body = await request.json();
 
-    const type = String(body?.type ?? 'GENERIC').trim().toUpperCase() as TaskType;
-    if (!TASK_TYPES.includes(type)) {
+    const rawType = String(body?.type ?? TASK_TYPES[0]).trim();
+    const matchedType = TASK_TYPES.find((t) => t.toLowerCase() === rawType.toLowerCase());
+    if (!matchedType) {
       return NextResponse.json(
         { error: `Invalid task type. Allowed values: ${TASK_TYPES.join(', ')}.` },
         { status: 400 },
       );
     }
+    const type: TaskType = matchedType;
 
     const category = String(body?.category ?? 'main').trim().toLowerCase() as TaskCategory;
     if (!TASK_CATEGORIES.includes(category)) {

@@ -36,6 +36,11 @@ public class AuthController {
         return authService.login(request);
     }
 
+    @PostMapping("/admin-login")
+    public AuthResponse adminLogin(@Valid @RequestBody LoginRequest request) {
+        return authService.adminLogin(request);
+    }
+
     /** Trades a refresh token for a new access + refresh token pair (the old one stops working). */
     @PostMapping("/refresh")
     public AuthResponse refresh(@Valid @RequestBody RefreshTokenRequest request) {

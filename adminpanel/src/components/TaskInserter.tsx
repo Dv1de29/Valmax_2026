@@ -29,7 +29,7 @@ interface FeedbackMessage {
 }
 
 const INITIAL_FORM: TaskFormState = {
-  type: "GENERIC",
+  type: "Treasure Hunt",
   category: "main",
   title: "",
   description: "",
@@ -151,8 +151,7 @@ export function TaskInserter() {
         <div>
           <h2 className={styles.sectionTitle}>Task Inserter</h2>
           <p className={styles.sectionSub}>
-            Insert a row into <code>tasks</code> (joined subclass table{" "}
-            <code>generic_tasks</code>).
+            Insert a row into <code>tasks</code> with its selected task type.
           </p>
         </div>
         <button

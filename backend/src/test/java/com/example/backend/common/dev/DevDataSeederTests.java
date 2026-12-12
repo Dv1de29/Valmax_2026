@@ -9,6 +9,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.example.backend.user.UserRepository;
+import com.example.backend.user.UserRole;
 
 @SpringBootTest(properties = {
     "app.dev-seed.enabled=true",
@@ -31,13 +32,19 @@ class DevDataSeederTests {
         // Already ran on startup; running again must not duplicate anything.
         seeder.run(new DefaultApplicationArguments());
 
-        assertThat(users.count()).isEqualTo(11);
-        assertThat(DevDataSeeder.PROFILES).hasSize(11);
+        assertThat(users.count()).isEqualTo(12);
+        assertThat(DevDataSeeder.PROFILES).hasSize(12);
         DevDataSeeder.PROFILES.forEach(profile -> {
             var user = users.findByEmail(profile.email()).orElseThrow();
             assertThat(user.getUsername()).isEqualTo(profile.username());
+            assertThat(user.getRole()).isEqualTo(profile.role());
             assertThat(passwordEncoder.matches(DevDataSeeder.DEMO_PASSWORD, user.getPasswordHash())).isTrue();
         });
         assertThat(users.findByEmail(DevDataSeeder.DEMO_EMAIL)).isPresent();
+        assertThat(users.findByEmail(DevDataSeeder.ADMIN_EMAIL))
+                .isPresent()
+                .get()
+                .extracting(u -> u.getRole())
+                .isEqualTo(UserRole.ADMIN);
     }
 }

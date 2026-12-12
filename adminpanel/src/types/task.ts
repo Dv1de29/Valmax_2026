@@ -1,5 +1,11 @@
 /** Matches com.example.backend.task.TaskType */
-export const TASK_TYPES = ['GENERIC'] as const;
+export const TASK_TYPES = [
+  'Treasure Hunt',
+  'Snapshot Challenges',
+  'Skill Trials',
+  'Crew Tasks',
+  'UGC Content',
+] as const;
 export type TaskType = (typeof TASK_TYPES)[number];
 
 export const TASK_CATEGORIES = ['main', 'optional'] as const;
