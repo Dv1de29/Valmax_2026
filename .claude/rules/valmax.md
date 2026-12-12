@@ -25,7 +25,7 @@ src/
   ui-components/ Design-system components (ElevatedButton, IconButton, ScreenHeader). One folder
                 per component: <name>/{Component.tsx, styles.ts, index.ts}; re-export it from
                 ui-components/index.ts and import from `@/ui-components`.
-  navigation/   Navigation config: tabs.ts (the tab list).
+  navigation/   Navigation config: routes.ts (typed URLs), tabs.ts (the tab list).
   hooks/        Shared hooks (use-*.ts).
   services/api/ Backend client (axios): config.ts, client.ts, api-error.ts, api.types.ts,
                 and one <resource>.api.ts per backend resource.
@@ -47,8 +47,12 @@ app/
   _layout.tsx          Providers + root <Stack> (headerShown: false)
   (tabs)/_layout.tsx   <AppTabs />: screens in (tabs)/ show the tab bar
   (tabs)/index.tsx     /          -> HomePage
+  (tabs)/friends.tsx   /friends   -> FriendsPage
   (tabs)/profile.tsx   /profile   -> ProfilePage
-  settings.tsx         /settings  -> SettingsPage, pushed over the tabs (no tab bar)
+  friends/search.tsx      /friends/search      -> FriendSearchPage, pushed over the tabs
+  settings/index.tsx      /settings            -> SettingsPage, pushed over the tabs (no tab bar)
+  settings/developer/index.tsx   /settings/developer         -> DeveloperPage, __DEV__ only (Stack.Protected)
+  settings/developer/colors.tsx  /settings/developer/colors  -> ColorsPage (token preview), __DEV__ only
 ```
 
 - Route files are thin, about 5 lines: `export default function XRoute() { return <XPage /> }`. They only turn URL params (always strings) into typed props, e.g. `<TaskPage taskId={Number(taskId)} />`. The UI lives in `pages/`.
@@ -57,7 +61,9 @@ app/
 - **Modals:** add an `app/(modals)/` group with a Stack layout, registered in the root stack with `options={{ presentation: 'modal' }}`.
 - **Auth (later):** wrap groups in `<Stack.Protected guard={...}>` in the root layout, e.g. `(auth)` when logged out and `(tabs)` when logged in.
 - Headers: navigation headers are off. Every page starts with `<ScreenHeader title="..." />` from `@/ui-components` (`showBack` on pushed screens, `right` for `IconButton` actions). It handles the notch and status-bar inset.
-- Navigate with `useRouter()` from `expo-router`: `router.push('/settings')`, `router.back()`. Typed routes are on, so paths are type-checked.
+- Navigate with `useRouter()` from `expo-router` and the URLs in `src/navigation/routes.ts`: `router.push(ROUTES.settings)`, `router.back()`. Don't write URL strings inline. Typed routes are on, but they mistype index screens (`/settings/index` instead of `/settings`), so `ROUTES` is the one place that types URLs. Add an entry for every new screen.
+- Sub-pages of a screen live inside its page folder and may use its components: `pages/settings/developer/DeveloperPage.tsx` uses `pages/settings/components/`. Once a component is needed by unrelated pages, move it to `ui-components/`.
+- Dev-only UI: gate it with `__DEV__` in the page **and** wrap its route in `<Stack.Protected guard={__DEV__}>` so a production build can't reach it even by deep link.
 - Icons: `lucide-react-native` (`<Settings color={color} size={24} />`). Tab bar icons use SF Symbols (iOS) and Material icons (Android) in `tabs.ts`.
 
 ## Code style
@@ -77,6 +83,7 @@ app/
 - To restyle the app, change the values in `theme/colors.ts`. A new token goes in the `SemanticColors` interface and in both `lightColors` and `darkColors`.
 - Light or dark mode comes from `useColorScheme()` in `@/hooks/use-color-scheme`. It follows the user's choice (the persisted `settings.appearance`: system, light or dark), with `system` resolved to the phone's mode. Never import `useColorScheme` from `react-native`, because it ignores the user's choice.
 - `AppearancePicker` (`@/components/AppearancePicker`) is the light/dark/system switch, used on the Settings screen.
+- To try new colors, use Settings → Developer menu → Colors: tap a token, type a hex or pick a preset, and the page re-renders with it. The changes are listed as `group.token: '#HEX'` lines to copy into `theme/colors.ts`. This works through `ColorsOverrideProvider` (`src/theme/`), which makes `useColors()` return an overridden palette inside it. Only that page uses it.
 - `ThemedText` (`themeColor`: a `text` token, e.g. `"secondary"`) and `ThemedView` (`type`: a `surface` token, e.g. `"top"`) read the same tokens. `src/constants/theme.ts` holds only fonts, spacing and layout constants, no colors.
 
 ## Calling the backend
@@ -84,6 +91,7 @@ app/
 - All requests go through the helpers in `src/services/api/client.ts` (`getRequest`, `postRequest`, ...). The base URL comes from `config.ts` (`EXPO_PUBLIC_API_URL` + `/api`). Never call `fetch` or axios directly from components.
 - One `<resource>.api.ts` per backend resource exporting typed functions (`getUser(id): Promise<UserApiResponse>`). Paths are relative to `/api` (`/users/${id}`).
 - Request/response types go in `api.types.ts` and mirror the backend DTO records exactly.
+- In dev builds every request prints one line in the `npx expo start` terminal, e.g. `[REQUEST/ GET]: /users/me Status: 200 (84 ms)` (`services/api/request-logger.ts`). Release builds log nothing.
 - Every failure rejects with `ApiError`. Show users `apiErrorMessage(error, fallback)`. Check `error.isNetworkError` for offline, `error.code` for the backend's error code (`not_found`, `validation_failed`, ...), and `error.fieldErrors` for per-input form messages.
 
 ## App state and persistence
@@ -93,3 +101,25 @@ app/
 - Only pure-JS libraries or modules included in Expo Go (no native build). Don't add MMKV or other native storage.
 - AsyncStorage is not encrypted: no tokens or passwords in Redux or `storage`. Use `expo-secure-store` for secrets.
 - For one-off values the UI doesn't read through Redux, use `storage.get/set/remove` from `@/store/storage`.
+
+## Auth
+
+- Tokens live only in `src/services/auth/token-storage` (Keychain/Keystore via `expo-secure-store`; AsyncStorage on web through `token-storage.web.ts`). Never put them in Redux or other storage.
+- The API client (`services/api/client.ts`) attaches `Authorization: Bearer <access token>` to every request except `/auth/*`. On a 401 it refreshes once and retries; parallel 401s share one refresh because the backend rotates refresh tokens. If refreshing fails, it wipes the tokens and calls the session-expired listener, which signs out. Pages never handle tokens.
+- `store/auth`: `status` is `unknown` → `signedIn` / `signedOut`, plus `user` (the `/users/me` profile, `null` when offline). Thunks: `restoreSession` (run on launch by `useAppBootstrap`), `logIn`, `signUp`, `logOut`, `sessionExpired`. Read with `selectIsSignedIn` and `selectCurrentUser`.
+- Routing: `app/_layout.tsx` renders nothing while `unknown`, then `<Stack.Protected guard={!isSignedIn}>` shows `(auth)/` (Login) and `guard={isSignedIn}` shows everything else. Logging in or out only dispatches; the guard switch navigates. Signed-out screens live in `app/(auth)/` (`/login`, `/register`) and are built with `pages/auth/components/AuthFormLayout`. Map request errors with `toAuthFormErrors` (`pages/auth/auth-errors.ts`): `validation_failed` messages go under their fields, and specific codes too (e.g. `email_taken` → email).
+- Dev logins: `demo@valmax.dev` or any seeded profile (`alex.rivera@valmax.dev`, `maya_chen@valmax.dev`, … see `DevDataSeeder`), all with password `password123`.
+
+## Images and uploads
+
+- Show user photos with `<Avatar name imageUrl size />` from `@/ui-components` (initials when there's no photo). Pass the raw `avatarUrl` from the API: `Avatar` and `ProfileHeader` run it through `resolveFileUrl` (`services/api/config.ts`), because backend paths like `/api/files/...` need the API host in front.
+- Uploads: pick with `expo-image-picker`, shrink with `expo-image-manipulator` (`ImageManipulator.manipulate(uri).resize(...).renderAsync()` → `saveAsync({ format: SaveFormat.JPEG, compress: 0.8 })`), then send it as `FormData` (see `uploadAvatar` in `users.api.ts`, which also handles web). Both libraries work in Expo Go.
+- The Profile photo flow is in `pages/profile/use-avatar-picker.ts`: tap the photo to pick one (or Change / Remove when there is one).
+
+## Friends
+
+- `pages/friends/FriendsPage` (Friends tab) holds two `UserListSection`s, "Friend requests" (hidden when empty) and "Your friends", plus a search bar and an "Add a friend" row that open `pages/friends/search/FriendSearchPage`. The search page shows suggestions while the box is empty and debounced results (`useDebouncedValue`) while typing.
+- `pages/friends/components/UserListSection` is the reusable list. Pass `strings` (`title`, `empty`, `showMore`) and `fetchPage(page)` returning a `PageApiResponse<T>` with `T` having a `user`. It renders a non-scrolling FlatList (the page scrolls, so there's no nested-list warning) of one page (10 by default), shows "{title} · {total}", and "Show more" appends the next page. Row buttons go in `renderAction(item, { removeItem, reload })`. Change `reloadKey` to reload it from outside.
+- Paged endpoints take `?page=0&size=10` and return `{ items, page, size, totalItems, hasMore }`. Non-paged lists (search, suggestions) are wrapped as one page.
+- Row parts: `UserRow` (avatar, name, @username, action slot), `RowButton` (small `ElevatedButton`), `RelationshipButton` (Add / Requested / Accept / Friends from a search result's `relationship`), and `ActionRow` (icon row like "Add a friend").
+- Initials avatars get a pastel from `colors.avatar` picked by name (same person, same color).

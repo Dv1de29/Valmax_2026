@@ -1,0 +1,138 @@
+package com.example.backend.friendship;
+
+import java.time.Instant;
+import java.util.UUID;
+
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.example.backend.common.error.ApiException;
+import com.example.backend.common.error.ConflictException;
+import com.example.backend.common.error.NotFoundException;
+import com.example.backend.common.web.PageResponse;
+import com.example.backend.friendship.dto.FriendshipResponse;
+import com.example.backend.user.User;
+import com.example.backend.user.UserRepository;
+
+/**
+ * Friend requests and friendships. One {@link Friendship} row per pair of users holds the
+ * whole history: PENDING → ACCEPTED, or PENDING → DECLINED → (new request) PENDING.
+ *
+ * <p>A request only shows to the two users involved; anyone else gets 404 for it.
+ */
+@Service
+public class FriendshipService {
+
+    private final FriendshipRepository friendships;
+    private final UserRepository users;
+
+    public FriendshipService(FriendshipRepository friendships, UserRepository users) {
+        this.friendships = friendships;
+        this.users = users;
+    }
+
+    /** My friends, by name. Pages are zero-based. */
+    @Transactional(readOnly = true)
+    public PageResponse<FriendshipResponse> listFriends(UUID me, int page, int size) {
+        return PageResponse.of(friendships.findFriends(me, PageRequest.of(page, size)), f -> FriendshipResponse.of(f, me));
+    }
+
+    /** Requests waiting for my answer, newest first. */
+    @Transactional(readOnly = true)
+    public PageResponse<FriendshipResponse> listIncomingRequests(UUID me, int page, int size) {
+        return PageResponse.of(
+                friendships.findIncomingRequests(me, PageRequest.of(page, size)), f -> FriendshipResponse.of(f, me));
+    }
+
+    /** Requests I sent that are still pending, newest first. */
+    @Transactional(readOnly = true)
+    public PageResponse<FriendshipResponse> listOutgoingRequests(UUID me, int page, int size) {
+        return PageResponse.of(
+                friendships.findOutgoingRequests(me, PageRequest.of(page, size)), f -> FriendshipResponse.of(f, me));
+    }
+
+    /**
+     * Sends a friend request to {@code targetId}. If they had already sent me one, we become
+     * friends right away. A declined pair can be asked again.
+     */
+    @Transactional
+    public FriendshipResponse sendRequest(UUID me, UUID targetId) {
+        if (me.equals(targetId)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "cannot_befriend_self", "You can't add yourself.");
+        }
+        User target = users.findById(targetId).orElseThrow(() -> new NotFoundException("User", targetId));
+        User requester = users.getReferenceById(me);
+
+        Friendship friendship = friendships.findPair(me, targetId).orElse(null);
+        if (friendship == null) {
+            friendship = friendships.save(Friendship.request(requester, target));
+        } else {
+            switch (friendship.getStatus()) {
+                case ACCEPTED -> throw new ConflictException("already_friends", "You're already friends.");
+                case BLOCKED -> throw new ConflictException(
+                        "cannot_send_request", "You can't send a friend request to this user.");
+                case PENDING -> {
+                    if (friendship.isRequestedBy(me)) {
+                        throw new ConflictException("request_already_sent", "Friend request already sent.");
+                    }
+                    friendship.accept(Instant.now()); // they asked first: that's a yes
+                }
+                case DECLINED -> friendship.reopen(requester);
+            }
+        }
+        return FriendshipResponse.of(friendship, me);
+    }
+
+    /** Accepts a request sent to me. */
+    @Transactional
+    public FriendshipResponse accept(UUID me, UUID friendshipId) {
+        Friendship friendship = findPendingSentTo(me, friendshipId);
+        friendship.accept(Instant.now());
+        return FriendshipResponse.of(friendship, me);
+    }
+
+    /** Declines a request sent to me. They can ask again later. */
+    @Transactional
+    public void decline(UUID me, UUID friendshipId) {
+        findPendingSentTo(me, friendshipId).decline(Instant.now());
+    }
+
+    /** Withdraws a request I sent that hasn't been answered. */
+    @Transactional
+    public void cancel(UUID me, UUID friendshipId) {
+        Friendship friendship = findPending(me, friendshipId);
+        if (!friendship.isRequestedBy(me)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "not_requester", "Only the sender can cancel a request.");
+        }
+        friendships.delete(friendship);
+    }
+
+    /** Ends a friendship. Either user can then send a new request. */
+    @Transactional
+    public void removeFriend(UUID me, UUID friendUserId) {
+        Friendship friendship = friendships.findPair(me, friendUserId)
+                .filter(found -> found.getStatus() == FriendshipStatus.ACCEPTED)
+                .orElseThrow(() -> new NotFoundException("You're not friends with this user."));
+        friendships.delete(friendship);
+    }
+
+    private Friendship findPendingSentTo(UUID me, UUID friendshipId) {
+        Friendship friendship = findPending(me, friendshipId);
+        if (friendship.isRequestedBy(me)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "not_recipient", "Only the person you asked can answer.");
+        }
+        return friendship;
+    }
+
+    private Friendship findPending(UUID me, UUID friendshipId) {
+        Friendship friendship = friendships.findById(friendshipId)
+                .filter(found -> found.involves(me))
+                .orElseThrow(() -> new NotFoundException("Friend request not found."));
+        if (friendship.getStatus() != FriendshipStatus.PENDING) {
+            throw new ConflictException("not_pending", "This request was already answered.");
+        }
+        return friendship;
+    }
+}

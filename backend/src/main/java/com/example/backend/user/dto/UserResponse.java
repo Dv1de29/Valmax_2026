@@ -1,0 +1,32 @@
+package com.example.backend.user.dto;
+
+import java.time.Instant;
+import java.util.UUID;
+
+import com.example.backend.user.User;
+import com.example.backend.user.UserRole;
+
+/**
+ * The signed-in user's own profile. Never includes the password hash.
+ * Mirrored by {@code UserApiResponse} in {@code Valmax/src/services/api/api.types.ts}.
+ */
+public record UserResponse(
+        UUID id,
+        String email,
+        String username,
+        String displayName,
+        String avatarUrl,
+        UserRole role,
+        Instant createdAt) {
+
+    public static UserResponse from(User user) {
+        return new UserResponse(
+                user.getId(),
+                user.getEmail(),
+                user.getUsername(),
+                user.getDisplayName(),
+                user.getAvatarUrl(),
+                user.getRole(),
+                user.getCreatedAt());
+    }
+}

@@ -1,0 +1,20 @@
+import type { Href } from 'expo-router';
+
+/**
+ * App URLs. Navigate with these instead of string literals: `router.push(ROUTES.settings)`.
+ *
+ * Typed routes (`.expo/types/router.d.ts`) list index screens as `/index` and
+ * `/settings/index`, while their real URLs are `/` and `/settings`, so this file
+ * is the one place that types them as `Href`. Add an entry when you add a screen.
+ */
+export const ROUTES = {
+  login: '/login' as Href,
+  register: '/register' as Href,
+  home: '/' as Href,
+  friends: '/friends' as Href,
+  friendSearch: '/friends/search' as Href,
+  profile: '/profile' as Href,
+  settings: '/settings' as Href,
+  developer: '/settings/developer' as Href,
+  developerColors: '/settings/developer/colors' as Href,
+} as const;

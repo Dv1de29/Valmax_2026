@@ -1,0 +1,177 @@
+package com.example.backend.task;
+
+import java.time.Instant;
+
+import com.example.backend.common.persistence.BaseEntity;
+import com.example.backend.map.MapLocation;
+
+import org.hibernate.Hibernate;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.DiscriminatorColumn;
+import jakarta.persistence.DiscriminatorType;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.Index;
+import jakarta.persistence.Inheritance;
+import jakarta.persistence.InheritanceType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.validation.constraints.Min;
+
+/**
+ * Parent of every kind of task: something users can do at the festival, alone or with friends.
+ * Users attempt a task through a {@link TaskSession}; completing it awards {@code points} to every member.
+ *
+ * <p><b>Inheritance (JOINED):</b> the fields here live in {@code tasks}; each subclass adds its own
+ * table (e.g. {@code generic_tasks}) sharing the same {@code id}. The {@code type} column says which
+ * subclass a row is. Queries on {@code Task} (e.g. {@code TaskRepository.findAll}) return the right
+ * subclass instances.
+ *
+ * <p><b>Adding a kind of task:</b> add a {@link TaskType} value, then a subclass with
+ * {@code @Entity}, {@code @Table(name = "<kind>_tasks")}, {@code @DiscriminatorValue("<TYPE>")} and its own
+ * fields, and return the type from {@link #getType()}. See {@link GenericTask}.
+ * Keep completion rules out of entities; they go in a service.
+ */
+@Entity
+@Table(name = "tasks", indexes = @Index(name = "idx_tasks_location", columnList = "location_id"))
+@Inheritance(strategy = InheritanceType.JOINED)
+@DiscriminatorColumn(name = "type", discriminatorType = DiscriminatorType.STRING, length = 30)
+public abstract class Task extends BaseEntity {
+
+    @Column(nullable = false, length = 120)
+    private String title;
+
+    @Column(length = 2000)
+    private String description;
+
+    @Min(0)
+    @Column(nullable = false)
+    private int points;
+
+    /** Where it happens on the map; {@code null} for tasks not tied to a place. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "location_id")
+    private MapLocation location;
+
+    /** 1/1 for a solo task; e.g. 2/5 for a group task done with friends. */
+    @Min(1)
+    @Column(nullable = false)
+    private int minParticipants = 1;
+
+    @Min(1)
+    @Column(nullable = false)
+    private int maxParticipants = 1;
+
+    /** Optional availability window; {@code null} means no limit on that side. */
+    private Instant startsAt;
+
+    private Instant endsAt;
+
+    @Column(nullable = false)
+    private boolean active = true;
+
+    protected Task() {
+        // for JPA
+    }
+
+    protected Task(String title, int points) {
+        this.title = title;
+        this.points = points;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public int getPoints() {
+        return points;
+    }
+
+    public void setPoints(int points) {
+        this.points = points;
+    }
+
+    public MapLocation getLocation() {
+        return location;
+    }
+
+    public void setLocation(MapLocation location) {
+        this.location = location;
+    }
+
+    /**
+     * Which kind of task this is. Stored in the {@code type} column by Hibernate (from the
+     * subclass's {@code @DiscriminatorValue}), so it can't be changed after creation.
+     */
+    public abstract TaskType getType();
+
+    /**
+     * This task as its concrete subclass. Use it on tasks reached through a lazy relation
+     * (e.g. {@code session.getTask()}): Hibernate hands those out as a proxy of {@code Task},
+     * which {@code instanceof} / casts to a subclass don't see through.
+     *
+     * @throws IllegalStateException if the task isn't a {@code type}
+     */
+    public static <T extends Task> T as(Task task, Class<T> type) {
+        Object real = Hibernate.unproxy(task);
+        if (!type.isInstance(real)) {
+            throw new IllegalStateException("Task " + task.getId() + " is not a " + type.getSimpleName());
+        }
+        return type.cast(real);
+    }
+
+    public int getMinParticipants() {
+        return minParticipants;
+    }
+
+    public int getMaxParticipants() {
+        return maxParticipants;
+    }
+
+    /** Sets both bounds together so min ≤ max always holds. */
+    public void setParticipants(int min, int max) {
+        if (min < 1 || max < min) {
+            throw new IllegalArgumentException("Participants must satisfy 1 <= min <= max");
+        }
+        this.minParticipants = min;
+        this.maxParticipants = max;
+    }
+
+    public Instant getStartsAt() {
+        return startsAt;
+    }
+
+    public void setStartsAt(Instant startsAt) {
+        this.startsAt = startsAt;
+    }
+
+    public Instant getEndsAt() {
+        return endsAt;
+    }
+
+    public void setEndsAt(Instant endsAt) {
+        this.endsAt = endsAt;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
+    }
+}

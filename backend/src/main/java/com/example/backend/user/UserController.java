@@ -1,0 +1,73 @@
+package com.example.backend.user;
+
+import java.util.List;
+
+import org.springframework.http.MediaType;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+import com.example.backend.common.security.CurrentUser;
+import com.example.backend.user.dto.UserResponse;
+import com.example.backend.user.dto.UserSearchResultResponse;
+
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
+
+@RestController
+@RequestMapping("/api/users")
+public class UserController {
+
+    private final UserService userService;
+
+    public UserController(UserService userService) {
+        this.userService = userService;
+    }
+
+    /** The signed-in user's profile. */
+    @GetMapping("/me")
+    public UserResponse me(@AuthenticationPrincipal Jwt jwt) {
+        return userService.getProfile(CurrentUser.id(jwt));
+    }
+
+    /**
+     * {@code GET /api/users/search?query=al&limit=20}: other users whose username or name
+     * contains {@code query}, at most {@code limit} (1-50, default 20), with my relationship to each.
+     */
+    @GetMapping("/search")
+    public List<UserSearchResultResponse> search(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(defaultValue = "") @Size(max = 50, message = "Search text is too long.") String query,
+            @RequestParam(defaultValue = "20") @Min(value = 1, message = "Limit must be at least 1.")
+                    @Max(value = 50, message = "Limit can be at most 50.") int limit) {
+        return userService.search(CurrentUser.id(jwt), query, limit);
+    }
+
+    /** {@code GET /api/users/suggestions?limit=10}: random people I could add (1-50, default 10). */
+    @GetMapping("/suggestions")
+    public List<UserSearchResultResponse> suggestions(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(defaultValue = "10") @Min(value = 1, message = "Limit must be at least 1.")
+                    @Max(value = 50, message = "Limit can be at most 50.") int limit) {
+        return userService.suggestions(CurrentUser.id(jwt), limit);
+    }
+
+    /** Replaces the profile photo. Multipart form with one part named {@code file}. */
+    @PutMapping(path = "/me/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public UserResponse updateAvatar(@AuthenticationPrincipal Jwt jwt, @RequestPart("file") MultipartFile file) {
+        return userService.updateAvatar(CurrentUser.id(jwt), file);
+    }
+
+    @DeleteMapping("/me/avatar")
+    public UserResponse removeAvatar(@AuthenticationPrincipal Jwt jwt) {
+        return userService.removeAvatar(CurrentUser.id(jwt));
+    }
+}

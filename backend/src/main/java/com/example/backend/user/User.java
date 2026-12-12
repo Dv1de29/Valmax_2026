@@ -1,0 +1,102 @@
+package com.example.backend.user;
+
+import java.util.Locale;
+
+import com.example.backend.common.persistence.BaseEntity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Table;
+
+/**
+ * A festival-goer's account. Table is {@code users}: {@code user} is reserved in PostgreSQL.
+ *
+ * <p>{@code email} and {@code username} are stored lowercase so uniqueness is case-insensitive.
+ * Never expose this entity from a controller; map it to a response record (no password hash).
+ */
+@Entity
+@Table(name = "users")
+public class User extends BaseEntity {
+
+    @Column(nullable = false, unique = true, length = 254)
+    private String email;
+
+    /** Public handle used to find and add friends; letters, digits, dots and underscores. */
+    @Column(nullable = false, unique = true, length = 30)
+    private String username;
+
+    /** BCrypt hash. Never the raw password. */
+    @Column(nullable = false, length = 100)
+    private String passwordHash;
+
+    @Column(nullable = false, length = 60)
+    private String displayName;
+
+    @Column(length = 500)
+    private String avatarUrl;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private UserRole role = UserRole.USER;
+
+    protected User() {
+        // for JPA
+    }
+
+    public User(String email, String username, String passwordHash, String displayName) {
+        setEmail(email);
+        setUsername(username);
+        this.passwordHash = passwordHash;
+        this.displayName = displayName;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    public String getUsername() {
+        return username;
+    }
+
+    public void setUsername(String username) {
+        this.username = username.trim().toLowerCase(Locale.ROOT);
+    }
+
+    public String getPasswordHash() {
+        return passwordHash;
+    }
+
+    public void setPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+
+    public String getDisplayName() {
+        return displayName;
+    }
+
+    public void setDisplayName(String displayName) {
+        this.displayName = displayName;
+    }
+
+    public String getAvatarUrl() {
+        return avatarUrl;
+    }
+
+    public void setAvatarUrl(String avatarUrl) {
+        this.avatarUrl = avatarUrl;
+    }
+
+    public UserRole getRole() {
+        return role;
+    }
+
+    public void setRole(UserRole role) {
+        this.role = role;
+    }
+}

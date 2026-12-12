@@ -1,0 +1,122 @@
+package com.example.backend;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
+
+import com.example.backend.friendship.Friendship;
+import com.example.backend.friendship.FriendshipStatus;
+import com.example.backend.map.MapLocation;
+import com.example.backend.map.MapLocationCategory;
+import com.example.backend.task.GenericTask;
+import com.example.backend.task.Task;
+import com.example.backend.task.TaskSession;
+import com.example.backend.task.TaskSessionMemberStatus;
+import com.example.backend.task.TaskSessionStatus;
+import com.example.backend.user.User;
+import com.example.backend.user.UserRepository;
+
+import jakarta.validation.ConstraintViolationException;
+
+/** Saves every entity into a fresh H2 (PostgreSQL mode) and checks the model's built-in rules. */
+@DataJpaTest
+class PersistenceModelTests {
+
+    @Autowired
+    private TestEntityManager em;
+
+    @Autowired
+    private UserRepository users;
+
+    private User user(String name) {
+        return em.persistAndFlush(new User(name + "@Example.com", name, "hash", name));
+    }
+
+    @Test
+    void baseEntityFillsIdTimestampsAndVersion() {
+        User user = user("Ana");
+
+        assertThat(user.getId()).isNotNull();
+        assertThat(user.getCreatedAt()).isNotNull();
+        assertThat(user.getUpdatedAt()).isEqualTo(user.getCreatedAt());
+        assertThat(user.getVersion()).isZero();
+    }
+
+    @Test
+    void emailAndUsernameAreStoredLowercase() {
+        user("Ana");
+        em.clear();
+
+        assertThat(users.findByEmail("ana@example.com")).isPresent();
+        assertThat(users.findByUsername("ana")).isPresent();
+    }
+
+    @Test
+    void friendshipPairIsStoredOnceWhoeverAsks() {
+        User ana = user("ana");
+        User bob = user("bob");
+        Friendship request = em.persistAndFlush(Friendship.request(bob, ana));
+
+        assertThat(request.getRequestedBy()).isEqualTo(bob);
+        assertThat(request.getUserA().getId()).isLessThan(request.getUserB().getId());
+        assertThat(request.getStatus()).isEqualTo(FriendshipStatus.PENDING);
+
+        // The reverse request maps to the same ordered pair, so the unique constraint rejects it.
+        assertThatThrownBy(() -> em.persistAndFlush(Friendship.request(ana, bob)))
+                .rootCause().message().containsIgnoringCase("uk_friendships_pair");
+    }
+
+    @Test
+    void userCannotBefriendThemselves() {
+        User ana = user("ana");
+
+        assertThatThrownBy(() -> Friendship.request(ana, ana)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void mapCoordinatesMustBeFractionsOfTheImage() {
+        em.persistAndFlush(new MapLocation("Main stage", MapLocationCategory.STAGE, 0.5, 0.25));
+
+        assertThatThrownBy(() -> em.persistAndFlush(new MapLocation("Off map", MapLocationCategory.OTHER, 1.5, 0.2)))
+                .isInstanceOf(ConstraintViolationException.class);
+    }
+
+    @Test
+    void sessionSavesItsMembersAndCreatorJoinsFirst() {
+        User ana = user("ana");
+        User bob = user("bob");
+        MapLocation stage = em.persistAndFlush(new MapLocation("Main stage", MapLocationCategory.STAGE, 0.5, 0.5));
+        Task task = new GenericTask("Dance at the main stage", 50);
+        task.setLocation(stage);
+        task.setParticipants(2, 4);
+        em.persistAndFlush(task);
+
+        TaskSession session = new TaskSession(task, ana);
+        session.addMember(bob, TaskSessionMemberStatus.INVITED);
+        em.persistAndFlush(session);
+        em.clear();
+
+        TaskSession loaded = em.find(TaskSession.class, session.getId());
+        assertThat(loaded.getStatus()).isEqualTo(TaskSessionStatus.OPEN);
+        assertThat(loaded.getMembers()).hasSize(2);
+        assertThat(loaded.getMembers().get(0).getUser().getId()).isEqualTo(ana.getId());
+        assertThat(loaded.getMembers().get(0).getStatus()).isEqualTo(TaskSessionMemberStatus.JOINED);
+        assertThat(loaded.getMembers().get(0).getJoinedAt()).isNotNull();
+    }
+
+    @Test
+    void sameUserCannotBeInASessionTwice() {
+        User ana = user("ana");
+        Task task = em.persistAndFlush(new GenericTask("Find the hidden sign", 10));
+
+        TaskSession session = new TaskSession(task, ana);
+        session.addMember(ana, TaskSessionMemberStatus.INVITED);
+
+        assertThatThrownBy(() -> em.persistAndFlush(session))
+                .rootCause().message().containsIgnoringCase("uk_task_session_members_session_user");
+    }
+}

@@ -41,3 +41,64 @@ com.example.backend
 - Configuration goes in `src/main/resources/application.properties`. Use `@ConfigurationProperties` records for groups of settings. No secrets in the repo; use environment variables.
 - Small methods, descriptive names, no commented-out code. Use `Optional` for "may not exist" return values, never as a field or parameter.
 - When an endpoint changes, update the TypeScript types and API call in `Valmax/src/services/api/` too (see the root CLAUDE.md).
+
+## Database and entities
+
+- Dev database is H2 in PostgreSQL mode, stored in `backend/data/` (git-ignored). Tests use an in-memory H2 (`src/test/resources/config/application.properties`). The H2 console is at `/h2-console`. Moving to PostgreSQL later means swapping the `h2` dependency for `org.postgresql:postgresql` and changing `spring.datasource.*`.
+- Schema: `ddl-auto=update` for now, so Hibernate creates tables and adds columns from the entities. Before there is real data, switch to Flyway migrations (`src/main/resources/db/migration/V1__init.sql`, …) and set `ddl-auto=validate`.
+- Current model (one package per feature):
+  - `user/User` (`users`)
+  - `auth/RefreshToken` (`refresh_tokens`)
+  - `friendship/Friendship` (`friendships`, one row per user pair)
+  - `map/MapLocation` (`map_locations`, `x`/`y` are 0..1 fractions of the map image)
+  - `task/Task` (`tasks`, abstract parent) with subclasses such as `task/GenericTask` (`generic_tasks`), plus `task/TaskSession` (`task_sessions`), `task/TaskSessionMember` (`task_session_members`). Solo and group attempts are both sessions.
+
+Entity rules:
+- Extend `common/persistence/BaseEntity`, which gives a UUID `id`, `createdAt`/`updatedAt` (UTC `Instant`) and `version` (optimistic locking). Don't redeclare these fields.
+- Table names are plural snake_case. Never use `user`, `order` or `group`, which are reserved in PostgreSQL. Columns are derived from field names (`displayName` → `display_name`).
+- Use a `protected` no-arg constructor for JPA, plus a public constructor (or static factory) taking the required fields. Getters and setters are written by hand; no Lombok.
+- Enums use `@Enumerated(EnumType.STRING)` with a `length`. Times use `Instant`. Avoid database-specific column types (JSON, arrays).
+- Every relation is `fetch = FetchType.LAZY` with an explicit `@JoinColumn(name = "..._id")`. Add an `@Index` on foreign keys that aren't already the first column of a unique constraint. Name constraints `uk_<table>_<cols>` and indexes `idx_<table>_<col>`.
+- Invariants live in the entity (e.g. `Friendship.request` orders the pair, and `Task.setParticipants` checks min ≤ max). Validate column ranges with Jakarta annotations (`@Min`, `@DecimalMax`).
+- Child collections are changed only through the parent (`TaskSession.addMember`); the getter returns an unmodifiable view.
+- **Adding a column:** add the field to the entity, nullable or with a default so existing rows stay valid (later also a Flyway `V<n>__...sql`). Expose it by adding it to the response/request record, and update the matching type in `Valmax/src/services/api/api.types.ts`.
+- **Tasks are a class hierarchy** (`@Inheritance(JOINED)`). `Task` is abstract and holds the shared columns in `tasks`, whose `type` column records the kind. Each kind is a subclass with its own table and fields. **New kind:** add a `TaskType` value, then copy `GenericTask`: `@Entity`, `@Table(name = "<kind>_tasks")`, `@DiscriminatorValue("<TYPE>")`, a protected no-arg constructor, `getType()` returning the new value, and the kind's own fields. `TaskInheritanceTests` checks every subclass's `@DiscriminatorValue` against its `getType()`. Never add kind-specific columns to `Task`.
+- To reach a subclass through a lazy relation (`session.getTask()`), use `Task.as(task, QrCodeTask.class)`: lazy tasks are Hibernate proxies of `Task`, and a plain cast or `instanceof` fails. Keep completion rules in services, not in the entities.
+- Entities never leave the service layer. Controllers return DTO records.
+
+## Auth and security
+
+- Spring Security + `spring-boot-starter-security-oauth2-resource-server`, stateless. Access tokens are HS256 JWTs (`sub` = user id, `roles` claim, 15 min) signed with `app.auth.jwt-secret`, which must be set to a random 32+ byte value outside local dev. Refresh tokens are random, stored SHA-256-hashed in `refresh_tokens`, last 7 days, and **rotate** on every `/api/auth/refresh`. Reusing a revoked token revokes all of that user's sessions.
+- Endpoints: `POST /api/auth/register | login | refresh | logout` are public, as are `/api/health` and `/h2-console`. Everything else needs `Authorization: Bearer <access token>`. Add new public paths in `common/security/SecurityConfig`.
+- In controllers, get the caller with `@AuthenticationPrincipal Jwt jwt` and `CurrentUser.id(jwt)`. Never trust a user id sent in the request body or path for "me" operations.
+- 401 and 403 are handled by `GlobalExceptionHandler` (`unauthorized`, `forbidden`). Login failures return `invalid_credentials`, the same for an unknown email and a wrong password.
+- Passwords are BCrypt-hashed (`PasswordEncoder` bean). `DevDataSeeder` creates `demo@valmax.dev` plus 10 sample profiles (`<username>@valmax.dev`, all `password123`) when `app.dev-seed.enabled=true`. It adds any listed account that is missing, so new entries reach existing dev databases. Disable it anywhere but local dev.
+- Tests: `AuthFlowTests` covers the whole flow. `@WebMvcTest` slices that don't test security use `@AutoConfigureMockMvc(addFilters = false)`.
+
+## Uploaded files
+
+- Files (profile photos for now) go through `common/storage/FileStorage`. `LocalFileStorage` writes to `app.storage.root` (`backend/uploads/`, git-ignored). To move to cloud storage, add another `FileStorage` implementation; nothing else changes.
+- Never store file bytes in the database. An entity keeps the file's public path (`FileController.pathFor(key)` → `/api/files/avatars/<uuid>.jpg`), and the app resolves it against the API host.
+- Validate uploads by their content with `ImageType.detect` (JPEG/PNG/WebP), never by file name or Content-Type. The size limit is `spring.servlet.multipart.max-file-size` (5 MB) and returns 413 `file_too_large`.
+- `GET /api/files/**` is public and cached for a year: names are random and never reused, so replacing a file means saving a new key. Delete the old file after the database change commits (see `UserService.deleteAfterCommit`).
+- Avatar endpoints: `PUT /api/users/me/avatar` (multipart, part `file`) and `DELETE /api/users/me/avatar`, both returning the updated `UserResponse`.
+
+## Logging
+
+- `common/logging/RequestLoggingFilter` logs one line per request in the `./mvnw spring-boot:run` terminal, in the same format as the app: `[REQUEST/ GET]: /api/users/me Status: 200 (12 ms)`. It runs before Spring Security, so 401/403 are logged too. 5xx lines are WARN. Query strings and bodies are never logged. Toggle it with `app.request-logging.enabled` (off in tests).
+- Log with SLF4J (`LoggerFactory.getLogger(...)`). Never log passwords, tokens or full request bodies.
+
+## Friends and user search
+
+- `friendship/FriendshipService` + `FriendController` (`/api/friends`): paged lists (`?page=0&size=10`, size 1-50, returning `common/web/PageResponse`) of friends (by name), `requests/incoming` and `requests/outgoing` (newest first), plus send, accept, decline, cancel, and unfriend (`DELETE /api/friends/{userId}`). One `Friendship` row per pair holds the history. Change its state only through `accept` / `decline` / `reopen`; there are no setters.
+- Rules:
+  - Sending to someone who already asked you makes you friends.
+  - A declined pair can ask again (the same row is reopened).
+  - Only the addressee can accept or decline (`not_recipient`), and only the sender can cancel (`not_requester`).
+  - Answering a request that's no longer pending gives `not_pending`. A request is 404 to anyone not in it.
+  - Other error codes: `cannot_befriend_self`, `already_friends`, `request_already_sent`.
+- `GET /api/users/search?query=&limit=20` (1-50): username or display name contains the query, case-insensitive. `%` and `_` match literally, and username prefix matches come first. It excludes the caller and returns `{ user: UserSummaryResponse, relationship }`.
+- Other users are always exposed as `UserSummaryResponse` (id, username, displayName, avatarUrl), never with their email. `UserResponse` (with email) is only for the signed-in user themselves.
+- Unique-constraint or optimistic-lock failures (simultaneous changes) map to 409 `conflict` in `GlobalExceptionHandler`.
+- `GET /api/users/suggestions?limit=10` (1-50): random users you have no accepted, pending or blocked friendship with (declined ones can appear again). This is the place to add ranking later (mutual friends, etc.).
+- List endpoints that can grow are paged with `PageResponse.of(page, mapper)`. Write a separate `countQuery` when the query uses `join fetch`.
