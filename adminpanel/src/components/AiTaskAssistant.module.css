@@ -1,0 +1,237 @@
+.card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--pro-solid) 38%, var(--border-default));
+  background-color: color-mix(in srgb, var(--surface-background) 90%, transparent);
+  backdrop-filter: blur(16px);
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 20px 50px color-mix(in srgb, var(--shadow-dark) 80%, transparent);
+}
+
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--freeze-solid), var(--pro-solid), var(--avatar-lavender));
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border-default) 85%, transparent);
+}
+
+.mcpBadge {
+  display: inline-flex;
+  padding: 3px 9px;
+  margin-bottom: 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--freeze-text);
+  background-color: color-mix(in srgb, var(--freeze-surface) 78%, var(--surface-underground));
+  border: 1px solid color-mix(in srgb, var(--freeze-solid) 45%, transparent);
+}
+
+.title {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.015em;
+}
+
+.subtitle {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  margin-top: 2px;
+}
+
+.clearBtn {
+  background-color: var(--surface-top);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.clearBtn:hover:not(:disabled) {
+  border-color: var(--accent-solid);
+  color: var(--text-primary);
+}
+
+.quickRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.quickChip {
+  text-align: left;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-text);
+  background-color: color-mix(in srgb, var(--accent-surface) 65%, var(--surface-underground));
+  border: 1px solid color-mix(in srgb, var(--accent-solid) 38%, transparent);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.quickChip:hover:not(:disabled) {
+  background-color: var(--accent-surface);
+  border-color: var(--accent-solid);
+}
+
+.quickChip:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.feed {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 290px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.bubble {
+  padding: 10px 13px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.48;
+  white-space: pre-wrap;
+}
+
+.userBubble {
+  align-self: flex-end;
+  max-width: 86%;
+  background: linear-gradient(135deg, var(--cta-primary), var(--pro-solid));
+  color: var(--accent-on-solid);
+}
+
+.assistantBubble {
+  align-self: flex-start;
+  max-width: 94%;
+  background-color: var(--surface-top);
+  border: 1px solid var(--border-default);
+  color: var(--text-primary);
+}
+
+.bubbleText {
+  word-break: break-word;
+}
+
+.toolBadgeRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.toolBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.toolBadgeOk {
+  background-color: var(--positive-surface);
+  border: 1px solid color-mix(in srgb, var(--positive-solid) 55%, transparent);
+  color: var(--positive-text);
+}
+
+.toolBadgeErr {
+  background-color: var(--negative-surface);
+  border: 1px solid color-mix(in srgb, var(--negative-solid) 55%, transparent);
+  color: var(--negative-text);
+}
+
+.thinkingRow {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pro-text);
+  padding: 4px 6px;
+}
+
+.errorBox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background-color: var(--negative-surface);
+  border: 1px solid var(--negative-solid);
+  color: var(--negative-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.inputRow {
+  display: flex;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--border-default) 85%, transparent);
+}
+
+.input {
+  flex: 1;
+  border: 1px solid var(--border-default);
+  background-color: color-mix(in srgb, var(--surface-underground) 88%, var(--surface-top));
+  color: var(--text-primary);
+  border-radius: 999px;
+  padding: 10px 15px;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.input::placeholder {
+  color: var(--border-stronger);
+}
+
+.input:focus {
+  border-color: var(--border-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-solid) 25%, transparent);
+}
+
+.sendBtn {
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent-text) 40%, transparent);
+  background: linear-gradient(135deg, var(--cta-primary), var(--pro-solid));
+  color: var(--accent-on-solid);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.15s ease;
+}
+
+.sendBtn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.sendBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

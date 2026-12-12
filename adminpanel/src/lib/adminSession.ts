@@ -18,7 +18,7 @@ export interface AdminSession {
 export const ADMIN_SESSION_COOKIE = 'bpif_admin_session';
 
 export function getBackendUrl(): string {
-  return (process.env.BACKEND_URL || 'http://localhost:8081').replace(/\/+$/, '');
+  return (process.env.BACKEND_URL || 'http://localhost:8080').replace(/\/+$/, '');
 }
 
 export async function getAdminSession(): Promise<AdminSession | null> {

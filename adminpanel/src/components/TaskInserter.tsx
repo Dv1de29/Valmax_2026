@@ -49,7 +49,11 @@ function toUtcIsoOrNull(localDateTime: string): string | null {
   return parsed.toISOString();
 }
 
-export function TaskInserter() {
+interface TaskInserterProps {
+  onTaskCreated?: () => void;
+}
+
+export function TaskInserter({ onTaskCreated }: TaskInserterProps = {}) {
   const [form, setForm] = useState<TaskFormState>(INITIAL_FORM);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<FeedbackMessage | null>(null);
@@ -131,9 +135,10 @@ export function TaskInserter() {
       } else {
         setFeedback({
           type: "success",
-          text: `Inserted ${data.task.category} task ${data.task.id} (${data.task.type}).`,
+          text: `Inserted task "${data.task.title}" (${data.task.type}) — ID ${data.task.id}.`,
         });
         setForm(INITIAL_FORM);
+        onTaskCreated?.();
       }
     } catch {
       setFeedback({
