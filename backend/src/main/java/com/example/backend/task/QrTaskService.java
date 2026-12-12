@@ -12,11 +12,8 @@ import com.example.backend.common.error.ApiException;
 import com.example.backend.common.error.ConflictException;
 import com.example.backend.common.error.NotFoundException;
 import com.example.backend.common.time.FestivalClock;
-import com.example.backend.squad.SquadMemberRepository;
-import com.example.backend.squad.SquadMultipliers;
 import com.example.backend.task.dto.QrTaskCodeResponse;
-import com.example.backend.task.dto.QrTaskCompletionResponse;
-import com.example.backend.user.PlayerLevels;
+import com.example.backend.task.dto.TaskCompletionResponse;
 import com.example.backend.user.User;
 import com.example.backend.user.UserRepository;
 
@@ -30,15 +27,15 @@ public class QrTaskService {
     private final QrCodeTaskRepository qrTasks;
     private final TaskSessionRepository sessions;
     private final UserRepository users;
-    private final SquadMemberRepository squadMembers;
+    private final TaskRewards rewards;
     private final FestivalClock clock;
 
     public QrTaskService(QrCodeTaskRepository qrTasks, TaskSessionRepository sessions, UserRepository users,
-            SquadMemberRepository squadMembers, FestivalClock clock) {
+            TaskRewards rewards, FestivalClock clock) {
         this.qrTasks = qrTasks;
         this.sessions = sessions;
         this.users = users;
-        this.squadMembers = squadMembers;
+        this.rewards = rewards;
         this.clock = clock;
     }
 
@@ -49,12 +46,12 @@ public class QrTaskService {
      * both pay: the second fails on the user's version (409 {@code conflict}).
      */
     @Transactional
-    public QrTaskCompletionResponse complete(UUID userId, String token) {
+    public TaskCompletionResponse complete(UUID userId, String token) {
         QrCodeTask task = qrTasks.findByQrToken(token.trim())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "qr_task_not_found",
                         "This QR code isn't a Valmax task."));
         Instant now = clock.now();
-        if (!isAvailable(task, now)) {
+        if (!task.isAvailableAt(now)) {
             throw new ConflictException("task_unavailable", "This task isn't available right now.");
         }
         if (sessions.existsByTaskAndMemberWithStatus(task.getId(), userId, TaskSessionStatus.COMPLETED)) {
@@ -62,17 +59,8 @@ public class QrTaskService {
         }
 
         User user = users.findById(userId).orElseThrow(() -> new NotFoundException("User", userId));
-        TaskSession session = new TaskSession(task, user);
-        session.setStartedAt(now);
-        session.setCompletedAt(now);
-        session.setStatus(TaskSessionStatus.COMPLETED);
-        sessions.save(session);
-
-        double multiplier = squadMultiplier(userId);
-        int xpEarned = (int) Math.round(task.getPoints() * multiplier);
-        user.addXp(xpEarned);
-        return new QrTaskCompletionResponse(task.getId(), task.getTitle(), task.getPoints(), multiplier, xpEarned,
-                user.getXp(), PlayerLevels.levelFor(user.getXp()));
+        TaskSession session = sessions.save(new TaskSession(task, user));
+        return rewards.complete(session, user, now, null);
     }
 
     /** Every QR task with its code. Dev only (see {@code DevQrCodeController}): the codes complete the tasks. */
@@ -81,16 +69,5 @@ public class QrTaskService {
         return qrTasks.findAllByOrderByTitleAsc().stream().map(QrTaskCodeResponse::from).toList();
     }
 
-    private static boolean isAvailable(Task task, Instant now) {
-        return task.isActive()
-                && (task.getStartsAt() == null || !now.isBefore(task.getStartsAt()))
-                && (task.getEndsAt() == null || now.isBefore(task.getEndsAt()));
-    }
 
-    /** The bonus for the player's squad size right now; 1.0 without a squad. */
-    private double squadMultiplier(UUID userId) {
-        return squadMembers.findByUserId(userId)
-                .map(member -> SquadMultipliers.forMemberCount(member.getSquad().getMembers().size()))
-                .orElse(1.0);
-    }
 }

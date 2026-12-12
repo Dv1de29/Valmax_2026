@@ -339,8 +339,12 @@ export interface CompleteQrTaskPayload {
   token: string;
 }
 
-/** A QR task I just completed (backend `QrTaskCompletionResponse`). */
-export interface QrTaskCompletionApiResponse {
+/**
+ * A task I just completed: from a QR scan, a staff-confirmed activity, or the `TASK_COMPLETED` socket
+ * event (backend `TaskCompletionResponse`).
+ */
+export interface TaskCompletionApiResponse {
+  sessionId: string;
   taskId: string;
   title: string;
   /** The task's base points. */
@@ -365,3 +369,131 @@ export interface QrTaskCodeApiResponse {
   /** Put this in the QR code: `valmax://tasks/qr/<qrToken>`. */
   link: string;
 }
+
+/** An activity I can start (backend `ActivityTaskResponse`). Staff of its organization confirm it. */
+export interface ActivityTaskApiResponse {
+  taskId: string;
+  title: string;
+  description: string | null;
+  points: number;
+  organizationName: string;
+}
+
+/** My started activity with the QR to show staff (backend `ActivityClaimResponse`). */
+export interface ActivityClaimApiResponse {
+  sessionId: string;
+  taskId: string;
+  title: string;
+  points: number;
+  /** One-time code; build the QR's link with `activityClaimLink(claimCode)`. */
+  claimCode: string;
+  /** `valmax://tasks/activity/claim/<claimCode>` (the store-build form). */
+  link: string;
+  /** ISO time the code stops working (15 minutes after starting). */
+  expiresAt: string;
+}
+
+export type TaskSessionStatusApi = 'OPEN' | 'IN_PROGRESS' | 'COMPLETED' | 'ABANDONED';
+
+/** Where my activity attempt stands (backend `ActivitySessionResponse`). */
+export interface ActivitySessionApiResponse {
+  sessionId: string;
+  taskId: string;
+  title: string;
+  status: TaskSessionStatusApi;
+  /** When my QR stops working; `null` once completed. */
+  claimExpiresAt: string | null;
+  /** The reward, once `status` is `COMPLETED`. */
+  result: TaskCompletionApiResponse | null;
+}
+
+/** What staff see after scanning a player's activity QR (backend `ActivityClaimPreviewResponse`). */
+export interface ActivityClaimPreviewApiResponse {
+  sessionId: string;
+  taskId: string;
+  title: string;
+  points: number;
+  player: UserSummaryApiResponse;
+  expiresAt: string;
+}
+
+/** Staff confirmed a player's activity (backend `ActivityConfirmationResponse`). */
+export interface ActivityConfirmationApiResponse {
+  player: UserSummaryApiResponse;
+  result: TaskCompletionApiResponse;
+}
+
+/** A pop-battle variant an organization runs (backend `PopBattleVariantResponse`). */
+export interface PopBattleVariantApiResponse {
+  taskId: string;
+  title: string;
+  description: string | null;
+  /** First to this many pops wins… */
+  targetTaps: number;
+  /** …or whoever has more when this runs out. */
+  durationSeconds: number;
+  points: number;
+  active: boolean;
+  organizationName: string;
+}
+
+/** Pop battles I've played today of the daily maximum (backend `PopBattleAllowanceResponse`). */
+export interface PopBattleAllowanceApiResponse {
+  used: number;
+  max: number;
+  remaining: number;
+}
+
+/** My hosted battle with the QR to show my opponent (backend `PopBattleHostResponse`). */
+export interface PopBattleHostApiResponse {
+  battleId: string;
+  taskId: string;
+  title: string;
+  targetTaps: number;
+  durationSeconds: number;
+  points: number;
+  /** One-time code; build the QR's link with `battleJoinLink(joinCode)`. */
+  joinCode: string;
+  link: string;
+  /** ISO time the code stops working (2 minutes). */
+  expiresAt: string;
+  /** Battles I can still play today; this one counts once someone joins. */
+  battlesLeftToday: number;
+}
+
+export type PopBattleStatusApi = 'WAITING' | 'RUNNING' | 'FINISHED' | 'CANCELLED';
+
+/** A pop battle as both players see it (backend `PopBattleResponse`); also in the `BATTLE_*` socket events. */
+export interface PopBattleApiResponse {
+  battleId: string;
+  taskId: string;
+  title: string;
+  targetTaps: number;
+  durationSeconds: number;
+  points: number;
+  status: PopBattleStatusApi;
+  host: UserSummaryApiResponse;
+  opponent: UserSummaryApiResponse | null;
+  /** When tapping starts (after the 3-2-1) and ends; `null` while waiting. */
+  startsAt: string | null;
+  endsAt: string | null;
+  /** The server's time when this was sent: count down by the server's clock, not the phone's. */
+  serverNow: string;
+  hostTaps: number;
+  opponentTaps: number;
+  /** `null` until finished, and on a draw. */
+  winnerId: string | null;
+  draw: boolean;
+  hostXp: number | null;
+  opponentXp: number | null;
+}
+
+/** Messages the server pushes over the app's socket (`/ws`). */
+export type SocketEventApi =
+  | { type: 'TASK_COMPLETED'; result: TaskCompletionApiResponse }
+  /** The opponent scanned the QR: count down to `battle.startsAt`. */
+  | { type: 'BATTLE_STARTING'; battle: PopBattleApiResponse }
+  /** Someone reported taps. */
+  | { type: 'BATTLE_PROGRESS'; battle: PopBattleApiResponse }
+  | { type: 'BATTLE_FINISHED'; battle: PopBattleApiResponse };
+

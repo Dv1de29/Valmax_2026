@@ -9,6 +9,7 @@ export * from './empty-state';
 export * from './gradient-fill';
 export * from './icon-button';
 export * from './level-badge';
+export * from './outcome';
 export * from './pressable-scale';
 export * from './row-button';
 export * from './screen-header';

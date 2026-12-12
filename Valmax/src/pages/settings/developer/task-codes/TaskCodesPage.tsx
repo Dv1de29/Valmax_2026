@@ -11,7 +11,7 @@ import { apiErrorMessage } from '@/services/api/api-error';
 import type { QrTaskCodeApiResponse } from '@/services/api/api.types';
 import { getDevQrCodes } from '@/services/api/tasks.api';
 import { ElevatedButton, ScreenHeader } from '@/ui-components';
-import { qrTaskLink } from '@/utils/qr-task-link';
+import { qrTaskLink } from '@/utils/task-links';
 
 const QR_SIZE = 200;
 
