@@ -4,7 +4,15 @@ export { useFestivalLocation, type FestivalLocation, type UseFestivalLocationOpt
 export { useSimulatedWalk, type SimulatedWalk, type UseSimulatedWalkOptions } from './src/hooks/useSimulatedWalk';
 export { useExploration, type Exploration } from './src/hooks/useExploration';
 
-export { MapViewport, type MapViewportHandle, type MapViewportProps, type MapPressEvent, type CanvasSize } from './src/components/MapViewport';
+export {
+  MapViewport,
+  type MapViewportHandle,
+  type MapViewportProps,
+  type MapPressEvent,
+  type MapPoint,
+  type MapFit,
+  type CanvasSize,
+} from './src/components/MapViewport';
 export { FogOfWarLayer, type FogOfWarLayerProps } from './src/components/FogOfWarLayer';
 export { PinOverlay, isPinVisible, type PinOverlayProps } from './src/components/PinOverlay';
 export { SecretDropsLayer, type SecretDropsLayerProps } from './src/components/SecretDropsLayer';

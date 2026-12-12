@@ -11,7 +11,7 @@ valmax-map-rn/
 └── src/
     ├── ValmaxFestivalMap.tsx     <ValmaxFestivalMap /> (puts everything together)
     ├── components/
-    │   ├── MapViewport.tsx       one canvas box locked to 2400:1500, pinch / wheel zoom 1x–6x, strictly clamped pan, + / − / recenter, Walk Mode taps
+    │   ├── MapViewport.tsx       one canvas box locked to 2400:1500, auto cover / contain fit, UI-thread pinch + pan, wheel zoom, clamped pan, + / − / recenter, Walk Mode taps
     │   ├── FogOfWarLayer.tsx     neon map <Image> + fog SVG <Mask> with soft <RadialGradient> reveals, same pixel box
     │   ├── PlayerDot.tsx         pulsing cyan/magenta player marker
     │   ├── UnlockRipple.tsx      neon shockwave when a zone unlocks / a package is collected
@@ -25,7 +25,7 @@ valmax-map-rn/
     ├── hooks/
     │   ├── useValmaxMap.ts       state + actions (explore → automatic unlocks, tasks, drops, demo, banners, ripples)
     │   ├── useExploration.ts     walked trail + zone reveals → % DISCOVERED over the festival fence (saved locally)
-    │   ├── useFestivalLocation.ts live GPS (filtered + smoothed), off-site handling, "Anchor GPS here (5x)"
+    │   ├── useFestivalLocation.ts live GPS (filtered + smoothed), off-site handling, "Anchor GPS here" (10x / 25x / 50x)
     │   └── useSimulatedWalk.ts   Walk Mode: tap / hold, "Walk here", arrows / WASD
     ├── services/valmaxMapApi.ts  API_BASE_URL · USE_MOCK_API · HTTP client · demo fallback
     ├── services/mockMapBackend.ts demo backend (same rules as the real one), state saved locally
@@ -88,9 +88,10 @@ export default function MapScreen() {
 |---|---|---|
 | `api` | shared `valmaxMapApi` | your own `createValmaxMapApi({...})` client |
 | `initialVariant` | `'night'` | `'night'` or `'day'` artwork |
-| `fit` | `'contain'` | `'contain'` shows the whole festival at 1x between the HUD and the bottom inset; `'cover'` fills that area |
+| `fit` | `'auto'` | `'auto'`: `'cover'` on portrait / narrow screens (full-bleed, the HUD floats over the map, opens centred on the player), `'contain'` on wide ones (the whole festival below the HUD). Max zoom is 3.5× the cover size either way |
 | `showDemoControls` | `true` | DEMO pill + organizer drawer |
-| `safeAreaInsets` | iOS 47/34, Android status bar | pass `useSafeAreaInsets()` if you use safe-area-context |
+| `safeAreaInsets` | iOS 47/34, Android status bar | system insets: pass `useSafeAreaInsets()` if you use safe-area-context |
+| `bottomOverlay` | `0` | floating UI over the bottom of the map above the safe area, e.g. a floating tab bar's height + gaps |
 | `pinsFile` | bundled JSON | a newer `nibiru_pins.json` from the backend |
 | `onPinPress`, `onDropPress` | – | analytics / navigation callbacks |
 
@@ -110,7 +111,7 @@ Exports: `gpsToMap(lat, lng)`, `mapToGps(xPercent, yPercent)`, `distanceMeters(.
 
 - **Live GPS** (`useFestivalLocation`): asks for foreground permission, then `watchPositionAsync` (BestForNavigation, every 2 s / 3 m). Readings worse than 25 m accuracy are dropped and the rest are smoothed (EMA), so the dot glides. Inside the fence (or within 30 m of it, since the entrances sit on the fence line) GPS drives the player: the trail grows every 1.5 % of the map width (36 px ≈ 13 m) inside the fence, and pins unlock within their real-world proximity.
 - **Off-site** (e.g. at a hackathon in Bucharest): an `OFF-SITE` pill shows in the HUD, the dot stays put, and Walk Mode keeps working. With no permission or no geolocation (e.g. desktop web, plain-http LAN) the player is simulated.
-- **Anchor GPS here (5x)** (DEMO drawer): your current real position becomes the North Entrance, and real walking deltas count 5× on the map, so 10–15 m in a room crosses Nibiru with live GPS (the HUD shows `ANCHOR 5X`).
+- **Anchor GPS here** (DEMO drawer): your current real position becomes the North Entrance, and one real metre counts 25 m on the map by default (presets 10x / 25x / 50x; switching keeps the dot where it is), so a short walk in a room crosses Nibiru with live GPS. The HUD shows `ANCHOR 25X`. **Re-anchor here** resets the origin to where you stand. While anchored, GPS is sampled every 1 s / 1 m, readings up to 85 m accuracy are accepted and smoothing is lighter (`GPS_ANCHOR` in `config.ts`), so indoor steps register; real festival GPS keeps the strict `GPS_ONSITE` settings (2 s / 3 m, ≤ 25 m).
 - **WALK** (HUD) or the drawer's Walk Mode switch: tap or hold the map to walk the dot there, or use the arrow keys / WASD on web. GPS is ignored while it's on. Tapping a marker still opens it.
 - **Saved progress:** the walked trail (and Unlock 100 %) and the demo backend's state (unlocked zones, XP, quests, packages) are saved with AsyncStorage (localStorage on web), so they survive reloads. **Reset Fog** clears both.
 - Unlock proofs sent to the backend: `{ "method": "GEOFENCE", "location": {...} }` with real on-site GPS, `{ "method": "DEMO" }` when simulated or anchored.
@@ -121,7 +122,10 @@ Exports: `gpsToMap(lat, lng)`, `mapToGps(xPercent, yPercent)`, `distanceMeters(.
 
 ## 3. How the map works
 
-- **One canvas box.** The viewport computes a single whole-pixel box locked to `nibiru_pins.json` (2400 / 1500). The neon map, the fog SVG (`viewBox="0 0 2400 1500"`), ripples, pins, packages and the player dot all live in that one container (`overflow: hidden`), and only it is panned and zoomed, so layers can never drift apart. (On web an `<Image>` without an explicit size takes the asset's intrinsic 2400×1500, which used to spill past the fog.) Pan is clamped so every edge of the map can reach, but never leave, the edge of the visible area.
+- **Smooth gestures.** Pan and pinch are explicit worklets on the UI thread that only write shared values (translate + scale of the canvas). The pinch stays anchored on the point between the fingers, and while it runs it owns the translation (the pan re-bases afterwards, so nothing jumps). Markers keep their on-screen size through a counter-scale that only updates when a zoom settles, and React only hears about the zoom then (`onZoomEnd` → secondary pins on/off), so a pinch never re-renders the fog, the pins or anything else.
+- **Floating UI never traps the map.** The HUD (bar + status row) and the bottom bars (`bottomOverlay` + safe area) float over the map. The map fills the screen behind them (`#0A0814` around it), and the pan range lets every edge of the map reach the unobstructed area between them, at every zoom: drag the top-right corner (Central Stage B, Lidl) down below the HUD, or the bottom venues up above a tab bar.
+- **Venue sheet.** It opens in a transparent `<Modal>` (above any tab bar, padded for the system navigation bar), closes with ✕, the backdrop, a downward drag or Android back, and unmounts once it has slid away, so nothing peeks while it's closed.
+- **One canvas box.** The viewport computes a single whole-pixel box locked to `nibiru_pins.json` (2400 / 1500). The neon map, the fog SVG (`viewBox="0 0 2400 1500"`), ripples, pins, packages and the player dot all live in that one container (`overflow: hidden`), and only it is panned and zoomed, so layers can never drift apart. (On web an `<Image>` without an explicit size takes the asset's intrinsic 2400×1500, which used to spill past the fog.) Pan is clamped as described above: every edge of the map can reach, but never pass, the edge of the unobstructed area.
 - **Pins are placed by percentage** of that canvas, so they land on the right pixel on any screen. Markers shrink by 1 ÷ zoom, so they stay the same size on screen while the map zooms underneath.
 - **Unlock radii** (`config.ts`) are fractions of the map's short side (1500 px):
 

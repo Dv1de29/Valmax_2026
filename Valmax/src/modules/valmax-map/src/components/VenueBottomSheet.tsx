@@ -1,6 +1,6 @@
-import React, { memo, useEffect, useRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import React, { memo, useEffect, useRef, useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { Easing, interpolate, runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { FONT, VX, categoryColor, formatXp, pinGlyph, radiusLabel } from '../theme';
 import type { FestivalTaskDto, LocationSource, MapPin, SecretDropDto, TaskType } from '../types';
@@ -12,6 +12,7 @@ export type VenueSheetContent =
 
 export interface VenueBottomSheetProps {
   content: VenueSheetContent | null;
+  /** System bottom inset (home indicator / Android navigation buttons): the sheet opens in a full-screen modal. */
   bottomInset: number;
   busyKey: string | null;
   /** demo: offer "Walk here"; gps / anchor: show how far away the spot is. */
@@ -35,56 +36,82 @@ const TASK_LABEL: Record<TaskType, string> = {
   SOCIAL: 'SOCIAL',
 };
 
-/** GTA 6-styled bottom sheet for a venue (zone status + quests) or a Hidden Package. */
+const SPRING = { damping: 20, stiffness: 190, mass: 0.8 };
+/** Extra distance below the screen when closed. */
+const OFFSCREEN = 40;
+
+/**
+ * GTA 6-styled bottom sheet for a venue (zone status + quests) or a Hidden Package. It opens in a transparent
+ * <Modal>, so it always sits above a floating tab bar, and pads for the system navigation bar. Closed, it is
+ * not rendered at all: it mounts on open and unmounts once its slide-out animation ends.
+ */
 export const VenueBottomSheet = memo(function VenueBottomSheet(props: VenueBottomSheetProps) {
   const { height: winH } = useWindowDimensions();
   const sheetH = Math.min(winH * 0.68, 600);
+  const fullH = sheetH + props.bottomInset;
+  const hiddenY = fullH + OFFSCREEN;
   const open = props.content !== null;
+  const [mounted, setMounted] = useState(open);
+  if (open && !mounted) setMounted(true);
   // keep rendering the last content while the sheet animates out
   const last = useRef<VenueSheetContent | null>(null);
   if (props.content) last.current = props.content;
   const content = props.content ?? last.current;
 
-  const y = useSharedValue(sheetH);
+  const y = useSharedValue(hiddenY);
   const dragStart = useSharedValue(0);
 
   useEffect(() => {
-    y.value = open ? withSpring(0, { damping: 20, stiffness: 190, mass: 0.8 }) : withTiming(sheetH + 40, { duration: 240, easing: Easing.in(Easing.cubic) });
-  }, [open, sheetH, y]);
+    if (open) {
+      y.value = withSpring(0, SPRING);
+    } else if (mounted) {
+      y.value = withTiming(hiddenY, { duration: 240, easing: Easing.in(Easing.cubic) }, (finished) => {
+        if (finished) runOnJS(setMounted)(false);
+      });
+    }
+  }, [open, mounted, hiddenY, y]);
 
   const onClose = props.onClose;
   const drag = Gesture.Pan()
     .onStart(() => {
+      'worklet';
       dragStart.value = y.value;
     })
     .onUpdate((e) => {
+      'worklet';
       y.value = Math.max(0, dragStart.value + e.translationY);
     })
     .onEnd((e) => {
+      'worklet';
       if (y.value > sheetH * 0.28 || e.velocityY > 900) runOnJS(onClose)();
-      else y.value = withSpring(0, { damping: 20, stiffness: 190 });
+      else y.value = withSpring(0, SPRING);
     });
 
   const sheetStyle = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
-  const backdropStyle = useAnimatedStyle(() => ({ opacity: interpolate(y.value, [0, sheetH], [1, 0]) }));
+  const backdropStyle = useAnimatedStyle(() => ({ opacity: interpolate(y.value, [0, fullH], [1, 0]) }));
 
-  if (!content) return null;
+  if (!mounted || !content) return null;
 
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents={open ? 'auto' : 'none'}>
-      <Animated.View style={[styles.backdrop, backdropStyle]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={props.onClose} accessibilityLabel="Close" />
-      </Animated.View>
-      <Animated.View style={[styles.sheet, { height: sheetH + props.bottomInset, paddingBottom: props.bottomInset }, sheetStyle]}>
-        <View style={styles.topLine} />
-        <GestureDetector gesture={drag}>
-          <View style={styles.handleArea}>
-            <View style={styles.handle} />
-          </View>
-        </GestureDetector>
-        {content.kind === 'pin' ? <PinContent {...props} content={content} /> : <DropContent {...props} content={content} />}
-      </Animated.View>
-    </View>
+    <Modal transparent visible animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
+      {/* a modal is its own native root: gestures inside it need their own GestureHandlerRootView */}
+      <GestureHandlerRootView style={styles.flex}>
+        <View style={styles.flex} pointerEvents={open ? 'auto' : 'none'}>
+          <Animated.View style={[styles.backdrop, backdropStyle]}>
+            <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
+          </Animated.View>
+          <Animated.View style={[styles.sheet, { height: fullH, paddingBottom: props.bottomInset }, sheetStyle]}>
+            <View style={styles.topLine} />
+            <GestureDetector gesture={drag}>
+              <View style={styles.handleArea}>
+                <View style={styles.handle} />
+              </View>
+            </GestureDetector>
+            {content.kind === 'pin' ? <PinContent {...props} content={content} /> : <DropContent {...props} content={content} />}
+          </Animated.View>
+        </View>
+      </GestureHandlerRootView>
+    </Modal>
   );
 });
 

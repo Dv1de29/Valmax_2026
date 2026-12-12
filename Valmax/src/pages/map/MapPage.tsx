@@ -18,14 +18,16 @@ type MapPageProps = {
  */
 export function MapPage({ pushed = false }: MapPageProps) {
   const insets = useSafeAreaInsets();
-  // As a tab, the floating tab bar sits over the map: keep the HUD and bottom sheet above it.
+  // As a tab, the floating tab bar sits over the bottom of the map (bottomSpace = safe area + bar + gaps).
   const { bottomSpace } = useTabBarScroll();
+  const tabBarOverlay = pushed ? 0 : Math.max(0, bottomSpace - insets.bottom);
 
   return (
     <ThemedView style={styles.container}>
       <ScreenHeader title="Map" showBack={pushed} />
-      {/* ScreenHeader clears the notch; the floating tab bar overlaps the screen at the bottom. */}
-      <ValmaxFestivalMap safeAreaInsets={{ top: 0, bottom: pushed ? insets.bottom : bottomSpace }} />
+      {/* ScreenHeader clears the notch. The map runs under the floating tab bar (it can be dragged clear of it),
+          and its bottom sheet opens in a modal above the bar, padded for the system navigation bar. */}
+      <ValmaxFestivalMap safeAreaInsets={{ top: 0, bottom: insets.bottom }} bottomOverlay={tabBarOverlay} />
     </ThemedView>
   );
 }

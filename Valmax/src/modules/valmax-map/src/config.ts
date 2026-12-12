@@ -1,9 +1,12 @@
 import type { RadiusType } from './types';
 
-/** Viewport zoom bounds and behaviour. 1x = the whole map fits between the HUD and the bottom edge. */
+/**
+ * Viewport zoom. 1x = fitted: full-bleed cover on portrait phones, the whole map below the HUD on wide screens.
+ * The max is relative to the cover size, so it is the same detail on every screen.
+ */
 export const ZOOM = {
   min: 1,
-  max: 6,
+  maxOverCover: 3.5,
   step: 1.6,
   /** Mouse-wheel zoom per wheel pixel (web). Trackpad pinches (ctrl + wheel) use `pinchSensitivity`. */
   wheelSensitivity: 0.0015,
@@ -58,23 +61,33 @@ export const UNLOCK_PROXIMITY_M: Record<RadiusType, number> = {
   LOCAL: 18,
 };
 
-/** Live GPS tracking (expo-location). Calibration lives in utils/gpsCalibration.ts. */
-export const GPS = {
-  /** watchPositionAsync throttling. */
-  timeIntervalMs: 2000,
-  distanceIntervalM: 3,
+/** How a GPS stream is sampled and filtered (expo-location watchPositionAsync + anti-jitter). */
+export interface GpsProfile {
+  timeIntervalMs: number;
+  distanceIntervalM: number;
   /** Readings less precise than this are ignored. */
-  maxAccuracyM: 25,
+  maxAccuracyM: number;
   /** EMA weight of the newest reading (0–1): lower = smoother, laggier. */
-  smoothing: 0.4,
+  smoothing: number;
+}
+
+/** Real festival GPS: strict, high-accuracy readings only. */
+export const GPS_ONSITE: GpsProfile = { timeIntervalMs: 2000, distanceIntervalM: 3, maxAccuracyM: 25, smoothing: 0.4 };
+
+/** "Anchor GPS here" (indoor demo): looser filter, faster sampling and lighter smoothing, so short walks register. */
+export const GPS_ANCHOR: GpsProfile = { timeIntervalMs: 1000, distanceIntervalM: 1, maxAccuracyM: 85, smoothing: 0.7 };
+
+/** Live GPS tracking. Calibration lives in utils/gpsCalibration.ts. */
+export const GPS = {
   /** A reading this far from the smoothed position restarts the smoothing (first fix, long pause). */
   resmoothBeyondM: 150,
   /** Further than this from the grounds' centre is off-site without evaluating the mapper. */
   farOffsiteM: 2000,
   /** Entrances sit on the fence line: fixes this close outside it still count as on site (they just add no trail). */
   onsiteMarginM: 30,
-  /** "Anchor GPS here": real walking deltas are multiplied by this on the festival map. */
-  anchorScale: 5,
+  /** "Anchor GPS here" presets: one real metre counts this many metres on the festival map. */
+  anchorScales: [10, 25, 50],
+  defaultAnchorScale: 25,
 } as const;
 
 /** Pin unlocked at the start of a fresh session (main entrance); the player starts here. */

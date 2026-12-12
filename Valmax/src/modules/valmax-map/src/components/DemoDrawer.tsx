@@ -17,6 +17,12 @@ export interface DemoDrawerProps {
   /** Anchoring needs a working GPS (any location, e.g. the hackathon room). */
   canAnchor: boolean;
   onToggleAnchor: (v: boolean) => void;
+  /** Active multiplier (one real metre = this many map metres) and the presets to choose from. */
+  anchorScale: number;
+  anchorScales: readonly number[];
+  onAnchorScale: (scale: number) => void;
+  /** Re-anchor at the current real position without toggling off / on. */
+  onReanchor: () => void;
   /** Auto-walk is only possible while the player is simulated (not driven by GPS). */
   canAutoWalk: boolean;
   onSpawnBottleneck: () => void;
@@ -88,10 +94,10 @@ export const DemoDrawer = memo(function DemoDrawer(props: DemoDrawerProps) {
         <Text style={styles.hint}>GPS: {GPS_LABEL[props.gpsStatus]}</Text>
         <View style={styles.switchRow}>
           <View style={styles.flex}>
-            <Text style={styles.switchLabel}>ANCHOR GPS HERE (5X)</Text>
+            <Text style={styles.switchLabel}>ANCHOR GPS HERE ({props.anchorScale}X)</Text>
             <Text style={styles.hint}>
-              Your real position becomes the North Entrance and every real step counts 5× on the map: walk 10–15 m in the room to
-              cross Nibiru with live GPS.
+              Your real position becomes the North Entrance and every real metre counts {props.anchorScale} m on the map, so a short
+              walk in the room crosses Nibiru with live GPS.
             </Text>
           </View>
           <Switch
@@ -101,6 +107,32 @@ export const DemoDrawer = memo(function DemoDrawer(props: DemoDrawerProps) {
             trackColor={{ false: 'rgba(255,255,255,0.18)', true: 'rgba(61, 255, 180, 0.55)' }}
             thumbColor={props.anchored ? VX.success : '#cfcbe6'}
           />
+        </View>
+        <View style={styles.chipRow}>
+          {props.anchorScales.map((k) => {
+            const active = k === props.anchorScale;
+            return (
+              <Pressable
+                key={k}
+                onPress={() => props.onAnchorScale(k)}
+                style={[styles.chip, active && styles.chipActive]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                accessibilityLabel={`Anchor multiplier ${k} times`}
+              >
+                <Text style={[styles.chipText, active && styles.chipTextActive]}>{k}X</Text>
+              </Pressable>
+            );
+          })}
+          <Pressable
+            onPress={props.onReanchor}
+            disabled={!props.anchored}
+            style={[styles.chip, styles.reanchor, !props.anchored && styles.chipDisabled]}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !props.anchored }}
+          >
+            <Text style={[styles.chipText, { color: VX.success }]}>RE-ANCHOR HERE</Text>
+          </Pressable>
         </View>
         <NeonButton label="AUTO-WALK TO NEXT ZONE" variant="secondary" onPress={props.onWalkToNextZone} disabled={!props.canAutoWalk} />
         <NeonButton label="UNLOCK 100% MAP" variant="success" onPress={props.onUnlockAll} disabled={props.stats.discoveredPercent >= 100} />
@@ -158,6 +190,13 @@ const styles = StyleSheet.create({
   tall: { height: 60 },
   hint: { color: VX.textDim, fontSize: 11, lineHeight: 15, fontFamily: FONT.body },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chip: { height: 30, paddingHorizontal: 11, borderRadius: 15, borderWidth: 1, borderColor: VX.lineStrong, justifyContent: 'center' },
+  chipActive: { backgroundColor: VX.success, borderColor: VX.success },
+  chipDisabled: { opacity: 0.4 },
+  chipText: { color: VX.textDim, fontSize: 10.5, fontWeight: '900', letterSpacing: 1, fontFamily: FONT.body },
+  chipTextActive: { color: VX.obsidian },
+  reanchor: { borderColor: 'rgba(61, 255, 180, 0.6)' },
   flex: { flex: 1 },
   switchLabel: { color: VX.text, fontSize: 11, fontWeight: '900', letterSpacing: 1, fontFamily: FONT.body },
   footer: { color: VX.textMute, fontSize: 9, fontWeight: '800', letterSpacing: 1.2, marginTop: 8, fontFamily: FONT.body },

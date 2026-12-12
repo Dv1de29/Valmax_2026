@@ -16,7 +16,8 @@ import type { SecretDropDto } from '../types';
 export interface SecretDropsLayerProps {
   /** ACTIVE drops only. They render above the fog so they pull people into still-fogged areas. */
   drops: SecretDropDto[];
-  scale: SharedValue<number>;
+  /** 1 / zoom, updated when a zoom settles. */
+  counterScale: SharedValue<number>;
   canvasWidth: number;
   canvasHeight: number;
   selectedDropId: string | null;
@@ -24,14 +25,14 @@ export interface SecretDropsLayerProps {
 }
 
 /** Hidden Packages: pulsing Vice City radar pings with a "?" — the building underneath stays hidden. */
-export const SecretDropsLayer = memo(function SecretDropsLayer({ drops, scale, canvasWidth, canvasHeight, selectedDropId, onPressDrop }: SecretDropsLayerProps) {
+export const SecretDropsLayer = memo(function SecretDropsLayer({ drops, counterScale, canvasWidth, canvasHeight, selectedDropId, onPressDrop }: SecretDropsLayerProps) {
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       {drops.map((d) => (
         <DropBeacon
           key={d.id}
           drop={d}
-          scale={scale}
+          counterScale={counterScale}
           x={(d.xPercent / 100) * canvasWidth}
           y={(d.yPercent / 100) * canvasHeight}
           selected={d.id === selectedDropId}
@@ -47,14 +48,14 @@ const RADAR = 92;
 
 interface DropBeaconProps {
   drop: SecretDropDto;
-  scale: SharedValue<number>;
+  counterScale: SharedValue<number>;
   x: number;
   y: number;
   selected: boolean;
   onPress: (drop: SecretDropDto) => void;
 }
 
-const DropBeacon = memo(function DropBeacon({ drop, scale, x, y, selected, onPress }: DropBeaconProps) {
+const DropBeacon = memo(function DropBeacon({ drop, counterScale, x, y, selected, onPress }: DropBeaconProps) {
   const hot = drop.reason !== 'SEED';
   const ring = hot ? VX.magenta : VX.cyan;
   const core = hot ? VX.amber : VX.magenta;
@@ -65,13 +66,13 @@ const DropBeacon = memo(function DropBeacon({ drop, scale, x, y, selected, onPre
     return () => cancelAnimation(pulse);
   }, [hot, pulse]);
 
-  const counterScale = useAnimatedStyle(() => ({ transform: [{ scale: 1 / scale.value }] }));
+  const sizeStyle = useAnimatedStyle(() => ({ transform: [{ scale: counterScale.value }] }));
   const bob = useAnimatedStyle(() => ({
     transform: [{ rotate: '45deg' }, { scale: interpolate(Math.sin(pulse.value * Math.PI * 2), [-1, 1], [0.94, 1.06]) }],
   }));
 
   return (
-    <Animated.View pointerEvents="box-none" style={[styles.box, { left: x - BOX / 2, top: y - BOX / 2 }, counterScale]}>
+    <Animated.View pointerEvents="box-none" style={[styles.box, { left: x - BOX / 2, top: y - BOX / 2 }, sizeStyle]}>
       <RadarRing pulse={pulse} offset={0} color={ring} />
       <RadarRing pulse={pulse} offset={1 / 3} color={ring} />
       <RadarRing pulse={pulse} offset={2 / 3} color={ring} />

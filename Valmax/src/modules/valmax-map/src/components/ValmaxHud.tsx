@@ -24,16 +24,22 @@ export interface ValmaxHudProps {
   walkMode: boolean;
   onToggleWalk: () => void;
   locationSource: LocationSource;
-  /** Small status pill after % DISCOVERED (e.g. OFF-SITE, ANCHOR 5X). */
+  /** Small status pill under the bar (e.g. OFF-SITE, ANCHOR 5X). */
   statusPill: { label: string; color: string } | null;
   showDemo: boolean;
   demoActive: boolean;
   onDemoPress: () => void;
 }
 
-/** Height of the floating bar and its gap to the edges; the map fits below `topInset + HUD_MARGIN * 2 + HUD_BAR_HEIGHT`. */
+/** Height of the floating bar, its gap to the edges, and the row under it (status pill, Walk Mode hint). */
 export const HUD_BAR_HEIGHT = 40;
 export const HUD_MARGIN = 6;
+export const HUD_SUBROW_HEIGHT = 24;
+
+/** Screen space the HUD can cover (bar + row under it): the map can always be dragged out from under it. */
+export function hudClearance(topInset: number): number {
+  return topInset + HUD_MARGIN + HUD_BAR_HEIGHT + HUD_MARGIN + HUD_SUBROW_HEIGHT + HUD_MARGIN;
+}
 const LINE_H = 3;
 
 /**
@@ -53,14 +59,13 @@ export const ValmaxHud = memo(function ValmaxHud(props: ValmaxHudProps) {
           <Text style={[styles.logoText, { color: VX.magenta }]}>VAL</Text>
           <Text style={[styles.logoText, { color: VX.cyan }]}>MAX</Text>
         </View>
-        <Text style={styles.percent} numberOfLines={1}>
-          <Text style={styles.percentValue}>{discoveredPercent.toFixed(1)}%</Text> DISCOVERED
+        {/* the value never shrinks; only the label gives way on narrow phones */}
+        <Text style={styles.percentValue} numberOfLines={1}>
+          {formatPercent(discoveredPercent)}
         </Text>
-        {props.statusPill ? (
-          <View style={[styles.status, { borderColor: props.statusPill.color }]}>
-            <Text style={[styles.statusText, { color: props.statusPill.color }]}>{props.statusPill.label}</Text>
-          </View>
-        ) : null}
+        <Text style={styles.percentLabel} numberOfLines={1}>
+          DISCOVERED
+        </Text>
         <Text style={styles.xp} numberOfLines={1}>
           ★ {formatXp(totalXp)}
         </Text>
@@ -111,16 +116,29 @@ export const ValmaxHud = memo(function ValmaxHud(props: ValmaxHudProps) {
             );
           })}
         </ScrollView>
-      ) : walkMode ? (
-        <View style={styles.hint} pointerEvents="none">
-          <Text style={styles.hintText}>
-            WALK MODE · TAP OR HOLD THE MAP{Platform.OS === 'web' ? ' · ARROWS / WASD' : ''}
-          </Text>
+      ) : props.statusPill || walkMode ? (
+        <View style={styles.subRow} pointerEvents="none">
+          {props.statusPill ? (
+            <View style={[styles.pill, { borderColor: props.statusPill.color }]}>
+              <Text style={[styles.pillText, { color: props.statusPill.color }]}>{props.statusPill.label}</Text>
+            </View>
+          ) : null}
+          {walkMode ? (
+            <View style={[styles.pill, styles.hint]}>
+              <Text style={[styles.pillText, { color: VX.cyan }]} numberOfLines={1}>
+                WALK MODE · TAP OR HOLD THE MAP{Platform.OS === 'web' ? ' · ARROWS / WASD' : ''}
+              </Text>
+            </View>
+          ) : null}
         </View>
       ) : null}
     </View>
   );
 });
+
+function formatPercent(p: number): string {
+  return p >= 100 ? '100%' : `${p.toFixed(1)}%`;
+}
 
 function HudButton({
   label,
@@ -197,9 +215,9 @@ const styles = StyleSheet.create({
     height: HUD_BAR_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingLeft: 6,
-    paddingRight: 5,
+    gap: 4,
+    paddingLeft: 5,
+    paddingRight: 4,
     borderRadius: 14,
     borderWidth: 1,
     borderColor: VX.lineStrong,
@@ -209,31 +227,31 @@ const styles = StyleSheet.create({
   logo: {
     flexDirection: 'row',
     height: 26,
-    paddingHorizontal: 7,
+    paddingHorizontal: 5,
     borderRadius: 9,
     alignItems: 'center',
     borderWidth: 1,
     borderColor: 'rgba(255, 46, 147, 0.6)',
+    flexShrink: 0,
   },
-  logoText: { fontSize: 12, fontWeight: '900', fontStyle: 'italic', letterSpacing: 1, fontFamily: FONT.display },
-  percent: { flex: 1, color: VX.textDim, fontSize: 10, fontWeight: '900', fontStyle: 'italic', letterSpacing: 1, fontFamily: FONT.display },
-  percentValue: { color: VX.white, fontSize: 13 },
-  status: { height: 18, paddingHorizontal: 5, borderRadius: 5, borderWidth: 1, justifyContent: 'center', flexShrink: 0 },
-  statusText: { fontSize: 8.5, fontWeight: '900', letterSpacing: 1, fontFamily: FONT.body },
-  xp: { color: VX.amber, fontSize: 12, fontWeight: '900', fontStyle: 'italic', fontFamily: FONT.display, flexShrink: 0 },
+  logoText: { fontSize: 11, fontWeight: '900', fontStyle: 'italic', letterSpacing: 0.5, fontFamily: FONT.display },
+  percentValue: { flexShrink: 0, color: VX.white, fontSize: 13, fontWeight: '900', fontStyle: 'italic', fontFamily: FONT.display },
+  percentLabel: { flex: 1, minWidth: 0, color: VX.textDim, fontSize: 9.5, fontWeight: '900', fontStyle: 'italic', letterSpacing: 0.8, fontFamily: FONT.display },
+  xp: { color: VX.amber, fontSize: 11, fontWeight: '900', fontStyle: 'italic', fontFamily: FONT.display, flexShrink: 0 },
   btn: {
-    minWidth: 28,
-    height: 28,
+    minWidth: 26,
+    height: 26,
     borderRadius: 9,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: VX.glassSoft,
+    flexShrink: 0,
   },
-  btnWide: { paddingHorizontal: 7 },
+  btnWide: { paddingHorizontal: 5 },
   btnPressed: { transform: [{ scale: 0.94 }] },
   btnGlyph: { fontSize: 15, fontWeight: '900', fontFamily: FONT.body },
-  btnLabel: { fontSize: 9.5, fontWeight: '900', letterSpacing: 1.2, fontFamily: FONT.body },
+  btnLabel: { fontSize: 9, fontWeight: '900', letterSpacing: 0.8, fontFamily: FONT.body },
   btnDot: { position: 'absolute', top: 3, right: 3, width: 6, height: 6, borderRadius: 3 },
   track: { position: 'absolute', left: 0, right: 0, bottom: 0, height: LINE_H, backgroundColor: 'rgba(255, 255, 255, 0.08)' },
   fill: { height: LINE_H, overflow: 'hidden' },
@@ -255,14 +273,8 @@ const styles = StyleSheet.create({
   chipDot: { width: 7, height: 7, borderRadius: 4, marginRight: 6 },
   chipText: { color: VX.textDim, fontSize: 10.5, fontWeight: '900', letterSpacing: 1, fontFamily: FONT.body },
   chipCount: { color: VX.textMute, fontSize: 10, fontWeight: '800', marginLeft: 6, fontFamily: FONT.body },
-  hint: {
-    alignSelf: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: 'rgba(0, 240, 255, 0.45)',
-    backgroundColor: VX.glassStrong,
-  },
-  hintText: { color: VX.cyan, fontSize: 9.5, fontWeight: '900', letterSpacing: 1.2, fontFamily: FONT.body },
+  subRow: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
+  pill: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10, borderWidth: 1, backgroundColor: VX.glassStrong },
+  pillText: { fontSize: 9.5, fontWeight: '900', letterSpacing: 1.2, fontFamily: FONT.body },
+  hint: { flexShrink: 1, borderColor: 'rgba(0, 240, 255, 0.45)' },
 });

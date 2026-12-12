@@ -6,7 +6,8 @@ import type { MapFilter, MapPin } from '../types';
 
 export interface PinOverlayProps {
   pins: MapPin[];
-  scale: SharedValue<number>;
+  /** 1 / zoom, updated when a zoom settles: markers keep their on-screen size without per-frame work in a pinch. */
+  counterScale: SharedValue<number>;
   canvasWidth: number;
   canvasHeight: number;
   discoveredPinIds: Set<string>;
@@ -57,7 +58,7 @@ export const PinOverlay = memo(function PinOverlay(props: PinOverlayProps) {
         <PinMarker
           key={pin.id}
           pin={pin}
-          scale={props.scale}
+          counterScale={props.counterScale}
           x={(pin.xPercent / 100) * props.canvasWidth}
           y={(pin.yPercent / 100) * props.canvasHeight}
           discovered={props.discoveredPinIds.has(pin.id)}
@@ -76,7 +77,7 @@ const BOX = 132;
 
 interface PinMarkerProps {
   pin: MapPin;
-  scale: SharedValue<number>;
+  counterScale: SharedValue<number>;
   x: number;
   y: number;
   discovered: boolean;
@@ -87,15 +88,15 @@ interface PinMarkerProps {
   onPress: (pin: MapPin) => void;
 }
 
-const PinMarker = memo(function PinMarker({ pin, scale, x, y, discovered, unlocked, hasQuest, selected, showLabel, onPress }: PinMarkerProps) {
+const PinMarker = memo(function PinMarker({ pin, counterScale, x, y, discovered, unlocked, hasQuest, selected, showLabel, onPress }: PinMarkerProps) {
   const primary = pin.tier === 'primary';
   const size = primary ? 34 : 24;
   const color = discovered ? categoryColor(pin.category) : VX.locked;
-  // markers keep a constant on-screen size while the map zooms underneath
-  const counterScale = useAnimatedStyle(() => ({ transform: [{ scale: 1 / scale.value }] }));
+  // markers keep a constant on-screen size once a zoom settles (they scale with the map during a pinch)
+  const sizeStyle = useAnimatedStyle(() => ({ transform: [{ scale: counterScale.value }] }));
 
   return (
-    <Animated.View pointerEvents="box-none" style={[styles.box, { left: x - BOX / 2, top: y - BOX / 2 }, counterScale]}>
+    <Animated.View pointerEvents="box-none" style={[styles.box, { left: x - BOX / 2, top: y - BOX / 2 }, sizeStyle]}>
       {selected ? <View style={[styles.selectRing, { width: size + 18, height: size + 18, borderRadius: (size + 18) / 2, borderColor: color }]} /> : null}
       <Pressable
         onPress={() => onPress(pin)}

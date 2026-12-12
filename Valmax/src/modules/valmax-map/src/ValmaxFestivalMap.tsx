@@ -4,16 +4,16 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSharedValue } from 'react-native-reanimated';
 import { DemoDrawer } from './components/DemoDrawer';
 import { FogOfWarLayer } from './components/FogOfWarLayer';
-import { MapViewport, type CanvasSize, type MapPressEvent, type MapViewportHandle } from './components/MapViewport';
+import { MapViewport, type CanvasSize, type MapFit, type MapPressEvent, type MapViewportHandle } from './components/MapViewport';
 import { NeonButton } from './components/NeonButton';
 import { PinOverlay, isPinVisible } from './components/PinOverlay';
 import { PlayerDot } from './components/PlayerDot';
 import { SecretDropsLayer } from './components/SecretDropsLayer';
 import { UnlockBanner } from './components/UnlockBanner';
 import { UnlockRipple } from './components/UnlockRipple';
-import { HUD_BAR_HEIGHT, HUD_MARGIN, ValmaxHud, type HudFilter } from './components/ValmaxHud';
+import { ValmaxHud, hudClearance, type HudFilter } from './components/ValmaxHud';
 import { VenueBottomSheet, type VenueSheetContent } from './components/VenueBottomSheet';
-import { ENTRANCE_PIN_ID, ZOOM } from './config';
+import { ENTRANCE_PIN_ID, GPS, ZOOM } from './config';
 import { DEFAULT_MAP_MODEL, buildMapModel } from './data/pins';
 import { useFestivalLocation } from './hooks/useFestivalLocation';
 import { useValmaxMap } from './hooks/useValmaxMap';
@@ -30,12 +30,14 @@ export interface ValmaxFestivalMapProps {
   /** Defaults to the bundled assets/nibiru_pins.json. */
   pinsFile?: NibiruPinsFile;
   initialVariant?: MapVariant;
-  /** contain (default) shows the whole festival at 1x; cover fills the visible area. */
-  fit?: 'cover' | 'contain';
+  /** auto (default): full-bleed cover on portrait phones, the whole festival below the HUD on wide screens. */
+  fit?: MapFit;
   /** Show the DEMO pill + organizer crowd-control drawer. */
   showDemoControls?: boolean;
   /** Pass values from react-native-safe-area-context if you use it. */
   safeAreaInsets?: { top?: number; bottom?: number };
+  /** Floating UI over the bottom of the map, above the safe area (e.g. a floating tab bar's height + gaps). */
+  bottomOverlay?: number;
   onPinPress?: (pin: MapPin) => void;
   onDropPress?: (drop: SecretDropDto) => void;
   style?: StyleProp<ViewStyle>;
@@ -49,9 +51,10 @@ export function ValmaxFestivalMap({
   api,
   pinsFile,
   initialVariant = 'night',
-  fit = 'contain',
+  fit = 'auto',
   showDemoControls = true,
   safeAreaInsets,
+  bottomOverlay = 0,
   onPinPress,
   onDropPress,
   style,
@@ -59,6 +62,7 @@ export function ValmaxFestivalMap({
   const model = useMemo(() => (pinsFile ? buildMapModel(pinsFile) : DEFAULT_MAP_MODEL), [pinsFile]);
   const ctl = useValmaxMap({ api, model, initialVariant });
   const scale = useSharedValue(1);
+  const counterScale = useSharedValue(1);
   const viewport = useRef<MapViewportHandle>(null);
   const [zoomedIn, setZoomedIn] = useState(false);
   const [sheet, setSheet] = useState<SheetTarget | null>(null);
@@ -75,7 +79,9 @@ export function ValmaxFestivalMap({
     top: safeAreaInsets?.top ?? (Platform.OS === 'ios' ? 47 : StatusBar.currentHeight ?? 24),
     bottom: safeAreaInsets?.bottom ?? (Platform.OS === 'ios' ? 34 : 12),
   };
-  const hudBottom = insets.top + HUD_MARGIN * 2 + HUD_BAR_HEIGHT;
+  // what the floating UI covers: the map can always be dragged out from under it
+  const hudClear = hudClearance(insets.top);
+  const bottomClear = insets.bottom + bottomOverlay;
 
   // viewport focus requests coming from the controller (new drop, reset)
   useEffect(() => {
@@ -132,6 +138,13 @@ export function ValmaxFestivalMap({
   const showDrops = ctl.filter === 'ALL' || ctl.filter === 'DROPS' || ctl.filter === 'QUESTS';
 
   const { walkTo, teleport, getPosition } = player;
+  /** The map opens on the player, and Recenter returns to them. */
+  const homeTarget = useCallback(() => {
+    const p = getPosition();
+    return { xPercent: (100 * p.x) / model.width, yPercent: (100 * p.y) / model.height };
+  }, [getPosition, model]);
+  // React only learns the zoom once it settles: secondary pins appear / hide then, never mid-pinch
+  const onZoomEnd = useCallback((s: number) => setZoomedIn(s >= ZOOM.secondaryPinsAt), []);
   const percentToPx = useCallback((xPercent: number, yPercent: number): Point => ({ x: (xPercent / 100) * model.width, y: (yPercent / 100) * model.height }), [model]);
 
   /** Walk Mode tap: open the marker under the finger, otherwise walk there. */
@@ -178,7 +191,7 @@ export function ValmaxFestivalMap({
     walkTo(target.groundX, target.groundY);
   }, [model, getPosition, ctl.unlockedPinIds, ctl.discoveredPinIds, walkTo]);
 
-  const { setAnchored } = player;
+  const { setAnchored, setAnchorScale } = player;
   const onToggleAnchor = useCallback(
     (on: boolean) => {
       if (on) setWalkMode(false);
@@ -188,7 +201,7 @@ export function ValmaxFestivalMap({
   );
   const statusPill =
     player.anchored && player.gpsStatus === 'onsite'
-      ? { label: 'ANCHOR 5X', color: VX.success }
+      ? { label: `ANCHOR ${player.anchorScale}X`, color: VX.success }
       : player.gpsStatus === 'offsite'
         ? { label: 'OFF-SITE', color: VX.amber }
         : null;
@@ -215,7 +228,7 @@ export function ValmaxFestivalMap({
       ))}
       <PinOverlay
         pins={model.pins}
-        scale={scale}
+        counterScale={counterScale}
         canvasWidth={size.width}
         canvasHeight={size.height}
         discoveredPinIds={ctl.discoveredPinIds}
@@ -229,14 +242,14 @@ export function ValmaxFestivalMap({
       {showDrops ? (
         <SecretDropsLayer
           drops={ctl.activeDrops}
-          scale={scale}
+          counterScale={counterScale}
           canvasWidth={size.width}
           canvasHeight={size.height}
           selectedDropId={selectedDropId}
           onPressDrop={onPressDrop}
         />
       ) : null}
-      <PlayerDot x={player.x} y={player.y} scale={scale} canvasWidth={size.width} imageWidth={model.width} source={player.source} />
+      <PlayerDot x={player.x} y={player.y} counterScale={counterScale} canvasWidth={size.width} imageWidth={model.width} source={player.source} />
     </>
   );
 
@@ -248,12 +261,13 @@ export function ValmaxFestivalMap({
         ref={viewport}
         aspectRatio={model.aspectRatio}
         scale={scale}
+        counterScale={counterScale}
         fit={fit}
-        insets={{ top: hudBottom, bottom: insets.bottom + HUD_MARGIN }}
-        zoomThreshold={ZOOM.secondaryPinsAt}
-        onZoomThresholdChange={setZoomedIn}
+        insets={{ top: hudClear, bottom: bottomClear }}
+        homeTarget={homeTarget}
+        onZoomEnd={onZoomEnd}
         onMapPress={walkMode && player.source === 'demo' ? onMapPress : undefined}
-        controlsStyle={{ bottom: insets.bottom + 24 }}
+        controlsStyle={{ bottom: bottomClear + 16 }}
         renderCanvas={renderCanvas}
       />
 
@@ -275,7 +289,7 @@ export function ValmaxFestivalMap({
         onDemoPress={() => setDemoOpen((v) => !v)}
       />
 
-      {banner ? <UnlockBanner key={banner.id} banner={banner} top={hudBottom + 40} onDone={ctl.dismissBanner} /> : null}
+      {banner ? <UnlockBanner key={banner.id} banner={banner} top={hudClear + 4} onDone={ctl.dismissBanner} /> : null}
 
       <VenueBottomSheet
         content={sheetContent}
@@ -293,7 +307,7 @@ export function ValmaxFestivalMap({
         <DemoDrawer
           visible={demoOpen}
           topInset={insets.top}
-          bottomInset={insets.bottom}
+          bottomInset={bottomClear}
           busyKey={ctl.busyKey}
           walkMode={walkMode}
           onToggleWalkMode={setWalkMode}
@@ -301,6 +315,10 @@ export function ValmaxFestivalMap({
           anchored={player.anchored}
           canAnchor={player.gpsStatus !== 'denied' && player.gpsStatus !== 'unavailable'}
           onToggleAnchor={onToggleAnchor}
+          anchorScale={player.anchorScale}
+          anchorScales={GPS.anchorScales}
+          onAnchorScale={setAnchorScale}
+          onReanchor={() => void setAnchored(true)}
           canAutoWalk={player.source === 'demo' && hasLockedZone}
           onSpawnBottleneck={() => {
             setDemoOpen(false);

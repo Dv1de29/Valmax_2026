@@ -14,11 +14,11 @@ import { FONT, VX } from '../theme';
 import type { LocationSource } from '../types';
 
 export interface PlayerDotProps {
-  /** Player position in source-image px (from usePlayerLocation). */
+  /** Player position in source-image px (from useFestivalLocation). */
   x: SharedValue<number>;
   y: SharedValue<number>;
-  /** Viewport zoom, so the marker keeps its on-screen size. */
-  scale: SharedValue<number>;
+  /** 1 / zoom, updated when a zoom settles, so the marker keeps its on-screen size. */
+  counterScale: SharedValue<number>;
   canvasWidth: number;
   imageWidth: number;
   source: LocationSource;
@@ -28,7 +28,7 @@ const BOX = 84;
 const AVATAR = 20;
 
 /** Vice City player marker: magenta-ringed cyan avatar with a pulsing radar ring. Never blocks taps. */
-export const PlayerDot = memo(function PlayerDot({ x, y, scale, canvasWidth, imageWidth, source }: PlayerDotProps) {
+export const PlayerDot = memo(function PlayerDot({ x, y, counterScale, canvasWidth, imageWidth, source }: PlayerDotProps) {
   const k = canvasWidth / imageWidth;
   const pulse = useSharedValue(0);
 
@@ -38,7 +38,7 @@ export const PlayerDot = memo(function PlayerDot({ x, y, scale, canvasWidth, ima
   }, [pulse]);
 
   const place = useAnimatedStyle(() => ({
-    transform: [{ translateX: x.value * k - BOX / 2 }, { translateY: y.value * k - BOX / 2 }, { scale: 1 / scale.value }],
+    transform: [{ translateX: x.value * k - BOX / 2 }, { translateY: y.value * k - BOX / 2 }, { scale: counterScale.value }],
   }));
   const ring = useAnimatedStyle(() => ({
     opacity: interpolate(pulse.value, [0, 0.15, 1], [0, 0.9, 0]),

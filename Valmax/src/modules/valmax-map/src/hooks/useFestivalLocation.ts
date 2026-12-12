@@ -1,7 +1,7 @@
 import * as Location from 'expo-location';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Easing, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
-import { GPS } from '../config';
+import { GPS, GPS_ANCHOR, GPS_ONSITE } from '../config';
 import type { MapModel } from '../data/pins';
 import type { Point } from '../logic/geometry';
 import type { GpsStatus, LocationSource, PlayerFix, VerificationProofDto } from '../types';
@@ -28,8 +28,15 @@ export interface FestivalLocation {
   /** Latest smoothed on-site GPS position in source-image px (null while off-site / without GPS). */
   gpsPosition: Point | null;
   anchored: boolean;
-  /** Anchor the current real GPS fix to the North Entrance; real steps count GPS.anchorScale× on the map. */
+  /**
+   * on: (re-)anchor the current real GPS fix to the North Entrance (call again to re-anchor where you stand);
+   * off: back to plain GPS. Resolves false when no fix could be read.
+   */
   setAnchored: (on: boolean) => Promise<boolean>;
+  /** One real metre counts this many metres on the map while anchored. */
+  anchorScale: number;
+  /** Change the multiplier; the player stays where they are on the map. */
+  setAnchorScale: (scale: number) => void;
   /** Current position, for event handlers. */
   getPosition: () => Point;
   /** Demo: walk the dot in a straight line to (x, y). Ignored while GPS drives. */
@@ -39,7 +46,8 @@ export interface FestivalLocation {
 }
 
 const DEMO_PROOF: VerificationProofDto = { method: 'DEMO' };
-const GLIDE = { duration: GPS.timeIntervalMs * 0.9, easing: Easing.linear };
+
+type Reading = { lat: number; lng: number; accuracy?: number };
 
 /**
  * The player's position on the festival map: live GPS (expo-location, filtered and smoothed) when on site,
@@ -53,11 +61,13 @@ export function useFestivalLocation({ model, start, walkMode, onFix }: UseFestiv
   const [gpsStatus, setGpsStatus] = useState<GpsStatus>('locating');
   const [gpsPosition, setGpsPosition] = useState<Point | null>(null);
   const [anchored, setAnchoredState] = useState(false);
+  const [anchorScale, setAnchorScaleState] = useState<number>(GPS.defaultAnchorScale);
   const source: LocationSource = walkMode || gpsStatus !== 'onsite' ? 'demo' : anchored ? 'anchor' : 'gps';
 
   /** Smoothed real GPS reading, the anchor's real origin, and whether GPS currently moves the dot. */
-  const smoothed = useRef<{ lat: number; lng: number; accuracy?: number } | null>(null);
+  const smoothed = useRef<Reading | null>(null);
   const anchor = useRef<LatLng | null>(null);
+  const scaleRef = useRef<number>(GPS.defaultAnchorScale);
   const gpsDriving = useRef(false);
   const onFixRef = useRef(onFix);
   const walkModeRef = useRef(walkMode);
@@ -83,10 +93,11 @@ export function useFestivalLocation({ model, start, walkMode, onFix }: UseFestiv
 
   /** Place the player from a smoothed real reading (anchored if anchoring is on). */
   const applyGps = useCallback(
-    (reading: { lat: number; lng: number; accuracy?: number }) => {
+    (reading: Reading) => {
       const a = anchor.current;
+      const k = scaleRef.current;
       const eff: LatLng = a
-        ? { lat: NORTH_ENTRANCE.lat + GPS.anchorScale * (reading.lat - a.lat), lng: NORTH_ENTRANCE.lng + GPS.anchorScale * (reading.lng - a.lng) }
+        ? { lat: NORTH_ENTRANCE.lat + k * (reading.lat - a.lat), lng: NORTH_ENTRANCE.lng + k * (reading.lng - a.lng) }
         : { lat: reading.lat, lng: reading.lng };
       const far = distanceMeters(eff.lat, eff.lng, FESTIVAL_CENTER.lat, FESTIVAL_CENTER.lng) > GPS.farOffsiteM;
       const p = far ? null : gpsToPx(eff.lat, eff.lng);
@@ -100,8 +111,10 @@ export function useFestivalLocation({ model, start, walkMode, onFix }: UseFestiv
       const jump = !gpsDriving.current;
       gpsDriving.current = true;
       stopWalking();
-      x.value = jump ? p.x : withTiming(p.x, GLIDE);
-      y.value = jump ? p.y : withTiming(p.y, GLIDE);
+      // glide over one sampling interval so the dot moves continuously between readings
+      const glide = { duration: (a ? GPS_ANCHOR : GPS_ONSITE).timeIntervalMs * 0.9, easing: Easing.linear };
+      x.value = jump ? p.x : withTiming(p.x, glide);
+      y.value = jump ? p.y : withTiming(p.y, glide);
       pos.current = p;
       const proof: VerificationProofDto = a
         ? DEMO_PROOF
@@ -114,15 +127,17 @@ export function useFestivalLocation({ model, start, walkMode, onFix }: UseFestiv
   /** Anti-jitter: drop imprecise readings, then exponential moving average. */
   const onReading = useCallback(
     ({ coords }: Location.LocationObject) => {
+      // anchor mode filters loosely (indoor demo); real festival GPS stays strict
+      const { maxAccuracyM, smoothing } = anchor.current ? GPS_ANCHOR : GPS_ONSITE;
       const accuracy = coords.accuracy ?? undefined;
-      if (accuracy !== undefined && accuracy > GPS.maxAccuracyM) return;
+      if (accuracy !== undefined && accuracy > maxAccuracyM) return;
       const prev = smoothed.current;
       const restart = !prev || distanceMeters(prev.lat, prev.lng, coords.latitude, coords.longitude) > GPS.resmoothBeyondM;
-      const next = restart
+      const next: Reading = restart
         ? { lat: coords.latitude, lng: coords.longitude, accuracy }
         : {
-            lat: prev.lat + GPS.smoothing * (coords.latitude - prev.lat),
-            lng: prev.lng + GPS.smoothing * (coords.longitude - prev.lng),
+            lat: prev.lat + smoothing * (coords.latitude - prev.lat),
+            lng: prev.lng + smoothing * (coords.longitude - prev.lng),
             accuracy,
           };
       smoothed.current = next;
@@ -131,7 +146,9 @@ export function useFestivalLocation({ model, start, walkMode, onFix }: UseFestiv
     [applyGps],
   );
 
+  // (re)subscribe with the active profile's sampling: anchoring switches between strict and indoor settings
   useEffect(() => {
+    const { timeIntervalMs, distanceIntervalM } = anchored ? GPS_ANCHOR : GPS_ONSITE;
     let cancelled = false;
     let sub: Location.LocationSubscription | null = null;
     (async () => {
@@ -143,7 +160,7 @@ export function useFestivalLocation({ model, start, walkMode, onFix }: UseFestiv
           return;
         }
         const s = await Location.watchPositionAsync(
-          { accuracy: Location.Accuracy.BestForNavigation, timeInterval: GPS.timeIntervalMs, distanceInterval: GPS.distanceIntervalM },
+          { accuracy: Location.Accuracy.BestForNavigation, timeInterval: timeIntervalMs, distanceInterval: distanceIntervalM },
           onReading,
           () => {
             if (!cancelled) setGpsStatus('unavailable');
@@ -160,32 +177,50 @@ export function useFestivalLocation({ model, start, walkMode, onFix }: UseFestiv
       cancelled = true;
       sub?.remove();
     };
-  }, [onReading]);
+  }, [anchored, onReading]);
 
   // leaving Walk Mode hands the dot straight back to the last GPS reading
   useEffect(() => {
     if (!walkMode && smoothed.current) applyGps(smoothed.current);
   }, [walkMode, applyGps]);
 
+  /** Latest smoothed reading, or a fresh one-off fix when none passed the filter yet. */
+  const currentReading = useCallback(async (): Promise<Reading | null> => {
+    if (smoothed.current) return smoothed.current;
+    try {
+      const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+      smoothed.current = { lat: loc.coords.latitude, lng: loc.coords.longitude, accuracy: loc.coords.accuracy ?? undefined };
+      return smoothed.current;
+    } catch {
+      return null;
+    }
+  }, []);
+
   const setAnchored = useCallback(
     async (on: boolean): Promise<boolean> => {
-      if (on && !smoothed.current) {
-        try {
-          const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-          smoothed.current = { lat: loc.coords.latitude, lng: loc.coords.longitude, accuracy: loc.coords.accuracy ?? undefined };
-        } catch {
-          return false;
-        }
-      }
-      const here = smoothed.current;
+      const here = on ? await currentReading() : smoothed.current;
+      if (on && !here) return false;
       anchor.current = on && here ? { lat: here.lat, lng: here.lng } : null;
-      setAnchoredState(anchor.current !== null);
+      setAnchoredState(on);
       gpsDriving.current = false; // the next placement is a jump (to the North Entrance, or back to real GPS)
       if (here) applyGps(here);
-      return anchor.current !== null || !on;
+      return true;
     },
-    [applyGps],
+    [applyGps, currentReading],
   );
+
+  const setAnchorScale = useCallback((next: number) => {
+    const prevScale = scaleRef.current;
+    scaleRef.current = next;
+    setAnchorScaleState(next);
+    // re-base the anchor so the current reading maps to the same spot: the dot doesn't jump
+    const a = anchor.current;
+    const cur = smoothed.current;
+    if (a && cur) {
+      const r = prevScale / next;
+      anchor.current = { lat: cur.lat - r * (cur.lat - a.lat), lng: cur.lng - r * (cur.lng - a.lng) };
+    }
+  }, []);
 
   const walkTo = useCallback(
     (tx: number, ty: number) => {
@@ -209,5 +244,5 @@ export function useFestivalLocation({ model, start, walkMode, onFix }: UseFestiv
 
   const getPosition = useCallback(() => pos.current, []);
 
-  return { x, y, source, gpsStatus, gpsPosition, anchored, setAnchored, getPosition, walkTo, teleport };
+  return { x, y, source, gpsStatus, gpsPosition, anchored, setAnchored, anchorScale, setAnchorScale, getPosition, walkTo, teleport };
 }

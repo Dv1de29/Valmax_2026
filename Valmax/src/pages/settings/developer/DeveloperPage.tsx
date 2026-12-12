@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
-import { HardDrive, MapIcon, Palette, Server } from 'lucide-react-native';
-import { useState } from 'react';
+import { AppWindow, HardDrive, MapIcon, Palette, Server } from 'lucide-react-native';
+import { useEffect, useState } from 'react';
 import { Platform, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,7 +12,9 @@ import { ROUTES } from '@/navigation/routes';
 import { ApiError } from '@/services/api/api-error';
 import { API_URL } from '@/services/api/config';
 import { getHealth } from '@/services/api/health.api';
-import { persistor } from '@/store';
+import { persistor, useAppDispatch, useAppSelector } from '@/store';
+import { selectIsSignedIn } from '@/store/auth/auth.slice';
+import { startDemoSession } from '@/store/auth/auth.thunks';
 import { ScreenHeader } from '@/ui-components';
 
 import { SettingRow } from '../components/setting-row';
@@ -27,6 +29,21 @@ export function DeveloperPage() {
   const insets = useSafeAreaInsets();
   const [healthStatus, setHealthStatus] = useState('Tap to check');
   const [storageStatus, setStorageStatus] = useState<string>();
+  const dispatch = useAppDispatch();
+  const isSignedIn = useAppSelector(selectIsSignedIn);
+  const [openingTabs, setOpeningTabs] = useState(false);
+
+  // The tabs only exist once the signed-in guard has switched, so navigate after the session lands.
+  useEffect(() => {
+    if (!openingTabs || !isSignedIn) return;
+    setOpeningTabs(false);
+    router.dismissTo(ROUTES.home);
+  }, [openingTabs, isSignedIn, router]);
+
+  const openMainApp = () => {
+    if (!isSignedIn) dispatch(startDemoSession());
+    setOpeningTabs(true);
+  };
 
   const checkBackend = async () => {
     setHealthStatus('Checking…');
@@ -51,6 +68,12 @@ export function DeveloperPage() {
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.five }]}>
         <SettingsSection title="Features">
+          <SettingRow
+            icon={(color, size) => <AppWindow color={color} size={size} />}
+            label="Open main app (demo tabs)"
+            value={isSignedIn ? undefined : 'No backend'}
+            onPress={openMainApp}
+          />
           <SettingRow
             icon={(color, size) => <MapIcon color={color} size={size} />}
             label="Festival map"
