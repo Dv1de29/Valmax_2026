@@ -1,9 +1,12 @@
 import type { RadiusType } from './types';
 
-/** Viewport zoom bounds and behaviour. 1x = the whole map fits between the HUD and the bottom edge. */
+/**
+ * Viewport zoom. 1x = fitted: full-bleed cover on portrait phones, the whole map below the HUD on wide screens.
+ * The max is relative to the cover size, so it is the same detail on every screen.
+ */
 export const ZOOM = {
   min: 1,
-  max: 6,
+  maxOverCover: 3.5,
   step: 1.6,
   /** Mouse-wheel zoom per wheel pixel (web). Trackpad pinches (ctrl + wheel) use `pinchSensitivity`. */
   wheelSensitivity: 0.0015,
@@ -13,14 +16,27 @@ export const ZOOM = {
 } as const;
 
 /**
- * Unlock radii as a fraction of the map's SHORT side (1500 px on the 2400×1500 render):
- * DISTRICT 0.20 = 300 px, LOCAL 0.09 = 135 px, GATE 0.18 = 270 px.
+ * Fog reveal radii as a fraction of the map's SHORT side (1500 px on the 2400×1500 render):
+ * DISTRICT 0.20 = 300 px (a landmark's district), GATE 0.18 = 270 px, LOCAL 0.035 = 52 px (a stall plus its front,
+ * the most a minor spot gets: see SPOT_FIT and data/spotFootprints.ts).
  */
 export const UNLOCK_RADIUS: Record<RadiusType, number> = {
   GATE: 0.18,
   DISTRICT: 0.2,
-  LOCAL: 0.09,
+  LOCAL: 0.035,
 };
+
+/** Minor spots shrink next to their neighbours, so revealing or unlocking one doesn't uncover the stalls beside it. */
+export const SPOT_FIT = {
+  /** Reveal radius ≤ this share of the distance to the nearest other venue… */
+  neighborShare: 0.55,
+  /** …but never below this (px): the building itself is always fully revealed. */
+  minRevealPx: 26,
+  /** Auto-unlock proximity ≤ this share of the nearest-venue distance (m)… */
+  proximityShare: 0.45,
+  /** …but never below this (m). */
+  minProximityM: 6,
+} as const;
 
 /** Share of the radius that counts as fully discovered (the gradient edge beyond it is soft fog). */
 export const DISCOVERY_CORE = 0.8;
@@ -37,41 +53,76 @@ export const UNLOCK_XP: Record<RadiusType, number> = {
   LOCAL: 75,
 };
 
-/** Bump-style exploration, as fractions of the map's short side (1500 px). */
+/** Bump-style exploration. */
 export const EXPLORE = {
-  /** Fog cleared around every point of the walked trail: 0.07 = 105 px. */
+  /** Fog cleared around every trail point, as a fraction of the map's short side: 0.07 = 105 px ≈ 40 m. */
   trailRadius: 0.07,
-  /** A new trail point is dropped once the player is this far (× trailRadius) from every earlier one. */
-  trailSpacing: 0.5,
-  /** Walking this close to a Hidden Package collects it: 0.05 = 75 px. */
-  dropProximity: 0.05,
+  /** A new trail point once the player is this far from every earlier one: 1.5 % of the map width = 36 px ≈ 13 m. */
+  trailStepPercent: 1.5,
+  /** Walking this close (real-world metres) to a Hidden Package collects it. */
+  dropProximityM: 25,
   /** Simulated walking speed (Walk Mode, arrow keys), short sides per second: 0.16 = 240 px/s. */
   walkSpeed: 0.16,
   /** A failed automatic unlock / collect is retried after this long. */
   retryMs: 8000,
 } as const;
 
-/** Walking this close to a pin unlocks its zone automatically (no QR): 0.06 = 90 px ≈ 30 m. */
-export const UNLOCK_PROXIMITY: Record<RadiusType, number> = {
-  GATE: 0.06,
-  DISTRICT: 0.06,
-  LOCAL: 0.035,
+/** Walking this close (real-world metres, measured on the ground) to a pin unlocks its zone automatically. */
+export const UNLOCK_PROXIMITY_M: Record<RadiusType, number> = {
+  GATE: 30,
+  DISTRICT: 30,
+  // the most a minor spot gets: clamped by its neighbour spacing (SPOT_FIT)
+  LOCAL: 12,
+};
+
+/** How a GPS stream is sampled, filtered and shown (expo-location watchPositionAsync + anti-jitter). */
+export interface GpsProfile {
+  /** navigation = BestForNavigation (GNSS-first, can stall indoors on Android); high = High (fused, responsive). */
+  accuracy: 'navigation' | 'high';
+  timeIntervalMs: number;
+  distanceIntervalM: number;
+  /** Readings less precise than this are dropped. */
+  maxAccuracyM: number;
+  /** EMA weight of the newest reading (0–1): 1 = use each fix as is, lower = smoother but laggier. */
+  smoothing: number;
+  /** The player dot glides to each accepted fix in this long (UI thread), starting the moment it arrives. */
+  glideMs: number;
+}
+
+/** Real festival GPS: strict, high-accuracy readings only. */
+export const GPS_ONSITE: GpsProfile = {
+  accuracy: 'navigation',
+  timeIntervalMs: 2000,
+  distanceIntervalM: 3,
+  maxAccuracyM: 25,
+  smoothing: 0.4,
+  glideMs: 400,
 };
 
 /**
- * GPS → map calibration. The Blender scene behind nibiru_pins.json has +x pointing east and +y north, and every pin
- * carries its scene position (`world`), so a GPS fix is turned into scene units and then into image pixels.
- * The values below are an estimate: calibrate them on site (stand on a known pin, nudge the origin until the
- * player dot lands on it). Fixes that fall outside the 2400×1500 render count as off-site.
+ * "Anchor GPS here" (indoor demo): fused High accuracy every 0.5 s with no distance filter, only obvious spikes
+ * (> 150 m) dropped, and no smoothing, so every indoor step shows up at once.
  */
-export const GEO_REFERENCE = {
-  /** Latitude / longitude of the scene origin (world 0, 0: the middle of the festival grounds). */
-  originLatitude: 43.9605,
-  originLongitude: 28.6395,
-  /** Real-world metres per scene unit. */
-  metersPerUnit: 6.5,
-  /** Compass bearing of the scene's +y axis (0 = true north, clockwise). */
-  northBearingDeg: 0,
+export const GPS_ANCHOR: GpsProfile = {
+  accuracy: 'high',
+  timeIntervalMs: 500,
+  distanceIntervalM: 0,
+  maxAccuracyM: 150,
+  smoothing: 1,
+  glideMs: 350,
+};
+
+/** Live GPS tracking. Calibration lives in utils/gpsCalibration.ts. */
+export const GPS = {
+  /** A reading this far from the smoothed position restarts the smoothing (first fix, long pause). */
+  resmoothBeyondM: 150,
+  /** Further than this from the grounds' centre is off-site without evaluating the mapper. */
+  farOffsiteM: 2000,
+  /** Entrances sit on the fence line: fixes this close outside it still count as on site (they just add no trail). */
+  onsiteMarginM: 30,
+  /** "Anchor GPS here" presets: one real metre counts this many metres on the festival map. */
+  anchorScales: [10, 25, 50],
+  defaultAnchorScale: 25,
 } as const;
 
 /** Pin unlocked at the start of a fresh session (main entrance); the player starts here. */

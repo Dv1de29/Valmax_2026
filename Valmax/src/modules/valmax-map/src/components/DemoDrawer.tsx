@@ -1,6 +1,8 @@
 import React, { memo, useEffect } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import type { GpsDiagnostics } from '../hooks/useFestivalLocation';
+import { useTick } from '../hooks/useTick';
 import { FONT, VX, formatXp } from '../theme';
 import type { GpsStatus } from '../types';
 import { NeonButton } from './NeonButton';
@@ -13,6 +15,18 @@ export interface DemoDrawerProps {
   walkMode: boolean;
   onToggleWalkMode: (v: boolean) => void;
   gpsStatus: GpsStatus;
+  anchored: boolean;
+  /** Anchoring needs a working GPS (any location, e.g. the hackathon room). */
+  canAnchor: boolean;
+  onToggleAnchor: (v: boolean) => void;
+  /** Active multiplier (one real metre = this many map metres) and the presets to choose from. */
+  anchorScale: number;
+  anchorScales: readonly number[];
+  onAnchorScale: (scale: number) => void;
+  /** Re-anchor at the current real position without toggling off / on. */
+  onReanchor: () => void;
+  /** Live GPS health for the diagnostics line (read on demand). */
+  getGpsDiagnostics: () => GpsDiagnostics;
   /** Auto-walk is only possible while the player is simulated (not driven by GPS). */
   canAutoWalk: boolean;
   onSpawnBottleneck: () => void;
@@ -82,6 +96,49 @@ export const DemoDrawer = memo(function DemoDrawer(props: DemoDrawerProps) {
           />
         </View>
         <Text style={styles.hint}>GPS: {GPS_LABEL[props.gpsStatus]}</Text>
+        <View style={styles.switchRow}>
+          <View style={styles.flex}>
+            <Text style={styles.switchLabel}>ANCHOR GPS HERE ({props.anchorScale}X)</Text>
+            <Text style={styles.hint}>
+              Your real position becomes the North Entrance and every real metre counts {props.anchorScale} m on the map, so a short
+              walk in the room crosses Nibiru with live GPS.
+            </Text>
+          </View>
+          <Switch
+            value={props.anchored}
+            onValueChange={props.onToggleAnchor}
+            disabled={!props.canAnchor && !props.anchored}
+            trackColor={{ false: 'rgba(255,255,255,0.18)', true: 'rgba(61, 255, 180, 0.55)' }}
+            thumbColor={props.anchored ? VX.success : '#cfcbe6'}
+          />
+        </View>
+        <View style={styles.chipRow}>
+          {props.anchorScales.map((k) => {
+            const active = k === props.anchorScale;
+            return (
+              <Pressable
+                key={k}
+                onPress={() => props.onAnchorScale(k)}
+                style={[styles.chip, active && styles.chipActive]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                accessibilityLabel={`Anchor multiplier ${k} times`}
+              >
+                <Text style={[styles.chipText, active && styles.chipTextActive]}>{k}X</Text>
+              </Pressable>
+            );
+          })}
+          <Pressable
+            onPress={props.onReanchor}
+            disabled={!props.anchored}
+            style={[styles.chip, styles.reanchor, !props.anchored && styles.chipDisabled]}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !props.anchored }}
+          >
+            <Text style={[styles.chipText, { color: VX.success }]}>RE-ANCHOR HERE</Text>
+          </Pressable>
+        </View>
+        <GpsDiagnosticsLine get={props.getGpsDiagnostics} active={props.visible} />
         <NeonButton label="AUTO-WALK TO NEXT ZONE" variant="secondary" onPress={props.onWalkToNextZone} disabled={!props.canAutoWalk} />
         <NeonButton label="UNLOCK 100% MAP" variant="success" onPress={props.onUnlockAll} disabled={props.stats.discoveredPercent >= 100} />
         <NeonButton label="RESET FOG" variant="danger" onPress={props.onResetFog} loading={busy === 'reset'} disabled={!!busy && busy !== 'reset'} />
@@ -97,8 +154,28 @@ const GPS_LABEL: Record<GpsStatus, string> = {
   denied: 'PERMISSION DENIED · DEMO WALKING',
   unavailable: 'NOT AVAILABLE HERE · DEMO WALKING',
   offsite: 'OFF-SITE · DEMO WALKING',
-  onsite: 'ON SITE · LIVE LOCATION',
+  onsite: 'ON THE MAP · LIVE LOCATION',
 };
+
+/**
+ * One line telling app delay from hardware delay: "ago" = since the last accepted fix, "os" = how old that fix
+ * already was when it reached the app, "dropped" = readings rejected by the accuracy filter.
+ */
+function GpsDiagnosticsLine({ get, active }: { get: () => GpsDiagnostics; active: boolean }) {
+  useTick(500, active);
+  const d = get();
+  const mode = d.profile === 'anchor' ? 'ANCHOR' : 'STRICT';
+  const text =
+    d.lastFixAt === null
+      ? `GPS ${mode}: no fix yet · dropped ${d.dropped}`
+      : `GPS ${mode}: ${((Date.now() - d.lastFixAt) / 1000).toFixed(1)}s ago · ±${d.accuracyM === null ? '?' : Math.round(d.accuracyM)}m` +
+        `${d.osDelayMs === null ? '' : ` · os ${(d.osDelayMs / 1000).toFixed(1)}s`} · dropped ${d.dropped}`;
+  return (
+    <Text style={styles.diag} numberOfLines={1}>
+      {text}
+    </Text>
+  );
+}
 
 function Stat({ label, value, color }: { label: string; value: string; color: string }) {
   return (
@@ -138,6 +215,14 @@ const styles = StyleSheet.create({
   tall: { height: 60 },
   hint: { color: VX.textDim, fontSize: 11, lineHeight: 15, fontFamily: FONT.body },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  diag: { color: VX.cyan, fontSize: 10, fontFamily: FONT.mono },
+  chip: { height: 30, paddingHorizontal: 11, borderRadius: 15, borderWidth: 1, borderColor: VX.lineStrong, justifyContent: 'center' },
+  chipActive: { backgroundColor: VX.success, borderColor: VX.success },
+  chipDisabled: { opacity: 0.4 },
+  chipText: { color: VX.textDim, fontSize: 10.5, fontWeight: '900', letterSpacing: 1, fontFamily: FONT.body },
+  chipTextActive: { color: VX.obsidian },
+  reanchor: { borderColor: 'rgba(61, 255, 180, 0.6)' },
   flex: { flex: 1 },
   switchLabel: { color: VX.text, fontSize: 11, fontWeight: '900', letterSpacing: 1, fontFamily: FONT.body },
   footer: { color: VX.textMute, fontSize: 9, fontWeight: '800', letterSpacing: 1.2, marginTop: 8, fontFamily: FONT.body },

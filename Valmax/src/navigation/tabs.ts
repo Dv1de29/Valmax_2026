@@ -15,7 +15,7 @@ export interface TabConfig {
 
 /**
  * The bottom tabs, in order. Single source of truth for both tab bars
- * (`AppTabs.tsx` native, `AppTabs.web.tsx` web).
+ * (`AppTabs.tsx`, the floating bar on iOS, Android and web).
  *
  * To add a tab: create `src/app/(tabs)/<name>.tsx`, then add an entry here.
  */

@@ -1,8 +1,7 @@
 import { Children, Fragment, isValidElement, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { ThemedText } from '@/components/ThemedText';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing, Type } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
 
 import { SETTING_ROW_PADDING } from '../setting-row';
@@ -21,13 +20,14 @@ export function SettingsSection({ title, children }: SettingsSectionProps) {
 
   return (
     <View style={styles.section}>
-      <ThemedText style={styles.title}>{title}</ThemedText>
-      <View style={[styles.card, { backgroundColor: colors.surface.selected }]}>
+      <Text style={[Type.label, styles.title, { color: colors.text.tertiary }]} accessibilityRole="header">
+        {title}
+      </Text>
+      <View style={[styles.card, { backgroundColor: colors.surface.top, borderColor: colors.border.default }]}>
         {rows.map((row, index) => (
           <Fragment key={row.key ?? index}>
             {index > 0 && (
-              // The page background shows through as a thin line between rows.
-              <View style={[styles.divider, { backgroundColor: colors.surface.background }]} />
+              <View style={[styles.divider, { backgroundColor: colors.border.default }]} />
             )}
             {row}
           </Fragment>
@@ -39,19 +39,18 @@ export function SettingsSection({ title, children }: SettingsSectionProps) {
 
 const styles = StyleSheet.create({
   section: {
-    gap: Spacing.three,
+    gap: Spacing.two,
   },
   title: {
-    fontSize: 22,
-    lineHeight: 28,
-    fontWeight: 700,
+    paddingHorizontal: Spacing.one,
   },
   card: {
-    borderRadius: 28,
+    borderRadius: Radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
   },
   divider: {
-    height: StyleSheet.hairlineWidth * 2,
+    height: StyleSheet.hairlineWidth,
     marginHorizontal: SETTING_ROW_PADDING,
   },
 });

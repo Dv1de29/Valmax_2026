@@ -22,9 +22,9 @@ export function ActionRow({ icon: Icon, label, subtitle, onPress }: ActionRowPro
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surface.top }]}>
-      <View style={[styles.icon, { backgroundColor: colors.surface.top }]}>
-        <Icon color={colors.text.primary} size={22} />
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surface.selected }]}>
+      <View style={[styles.icon, { backgroundColor: colors.accent.surface }]}>
+        <Icon color={colors.accent.text} size={22} />
       </View>
       <View style={styles.text}>
         <ThemedText type="smallBold" style={styles.label}>

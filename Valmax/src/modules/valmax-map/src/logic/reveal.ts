@@ -22,7 +22,7 @@ export function revealCirclesFor(model: MapModel, unlockedPinIds: Iterable<strin
 export function discoveredPinIdsFor(model: MapModel, unlocked: Set<string>, revealed: RevealCircle[]): Set<string> {
   const out = new Set<string>();
   for (const p of model.pins) {
-    if (unlocked.has(p.id) || isPointRevealed(p.xPx, p.yPx, revealed)) out.add(p.id);
+    if (unlocked.has(p.id) || isPointRevealed(p.groundX, p.groundY, revealed)) out.add(p.id);
   }
   return out;
 }
@@ -35,6 +35,9 @@ export function isPercentPointRevealed(model: MapModel, xPercent: number, yPerce
 export function pickNextZone(model: MapModel, from: Point, unlocked: Set<string>, discovered: Set<string>): MapPin | null {
   const locked = model.pins.filter((p) => p.tier === 'primary' && !unlocked.has(p.id));
   const nearest = (cands: MapPin[]) =>
-    cands.reduce<MapPin | null>((best, p) => (!best || Math.hypot(p.xPx - from.x, p.yPx - from.y) < Math.hypot(best.xPx - from.x, best.yPx - from.y) ? p : best), null);
+    cands.reduce<MapPin | null>(
+      (best, p) => (!best || Math.hypot(p.groundX - from.x, p.groundY - from.y) < Math.hypot(best.groundX - from.x, best.groundY - from.y) ? p : best),
+      null,
+    );
   return nearest(locked.filter((p) => !discovered.has(p.id))) ?? nearest(locked);
 }

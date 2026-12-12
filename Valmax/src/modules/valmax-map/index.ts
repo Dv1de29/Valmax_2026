@@ -1,9 +1,19 @@
 export { ValmaxFestivalMap, type ValmaxFestivalMapProps } from './src/ValmaxFestivalMap';
 export { useValmaxMap, type ValmaxMapController, type UseValmaxMapOptions } from './src/hooks/useValmaxMap';
-export { usePlayerLocation, type PlayerLocation, type UsePlayerLocationOptions } from './src/hooks/usePlayerLocation';
-export { useExploration, type Exploration } from './src/hooks/useExploration';
+export { useFestivalLocation, type FestivalLocation, type UseFestivalLocationOptions } from './src/hooks/useFestivalLocation';
+export { useSimulatedWalk, type SimulatedWalk, type UseSimulatedWalkOptions } from './src/hooks/useSimulatedWalk';
+export { useExploration, loadSavedExploration, type Exploration } from './src/hooks/useExploration';
 
-export { MapViewport, type MapViewportHandle, type MapViewportProps, type MapPressEvent, type CanvasSize } from './src/components/MapViewport';
+export {
+  MapViewport,
+  type MapViewportHandle,
+  type MapViewportProps,
+  type MapPressEvent,
+  type MapPoint,
+  type MapFit,
+  type CanvasSize,
+} from './src/components/MapViewport';
+export { screenX, screenY, type MapCamera, type CanvasFrame } from './src/components/mapCamera';
 export { FogOfWarLayer, type FogOfWarLayerProps } from './src/components/FogOfWarLayer';
 export { PinOverlay, isPinVisible, type PinOverlayProps } from './src/components/PinOverlay';
 export { SecretDropsLayer, type SecretDropsLayerProps } from './src/components/SecretDropsLayer';
@@ -28,7 +38,18 @@ export {
 
 export { NIBIRU_PINS_FILE, DEFAULT_MAP_MODEL, buildMapModel, type MapModel } from './src/data/pins';
 export { FESTIVAL_GROUNDS, type Polygon } from './src/data/grounds';
-export { createGeoMapper, type GeoMapper } from './src/logic/geo';
+export {
+  GROUND_CONTROL_POINTS,
+  CALIBRATION,
+  NORTH_ENTRANCE,
+  gpsToMap,
+  mapToGps,
+  distanceMeters,
+  isInsideFestivalBounds,
+  type GroundControlPoint,
+  type LatLng,
+  type MapPercent,
+} from './src/utils/gpsCalibration';
 export { MAP_IMAGES } from './src/assets';
 export { VX as VALMAX_COLORS, CATEGORY_COLORS } from './src/theme';
 export * from './src/types';

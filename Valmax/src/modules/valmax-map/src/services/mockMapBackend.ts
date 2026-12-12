@@ -14,25 +14,36 @@ import type {
   VerificationProofDto,
 } from '../types';
 import { ValmaxApiError, type ValmaxMapApi } from './apiTypes';
+import { STORAGE_KEYS, loadJson, saveJson } from './progressStorage';
+
+function isMapState(v: unknown): v is MapStateDto {
+  if (typeof v !== 'object' || v === null) return false;
+  const o = v as Partial<Record<keyof MapStateDto, unknown>>;
+  return typeof o.totalXp === 'number' && Array.isArray(o.unlockedPinIds) && Array.isArray(o.tasks) && Array.isArray(o.drops);
+}
 
 /**
- * In-memory stand-in for the Spring Boot backend, seeded from nibiru_pins.json. It enforces the same rules the
- * real API is expected to enforce (see README → "Backend contract"), so the UI behaves identically once wired.
+ * Stand-in for the Spring Boot backend, seeded from nibiru_pins.json. It enforces the same rules the real API is
+ * expected to enforce (see README → "Backend contract"), so the UI behaves identically once wired. Like a real
+ * server it keeps its state between sessions: saved locally (AsyncStorage / localStorage) after every change.
  */
 export class MockMapBackend implements ValmaxMapApi {
   readonly mode = 'mock' as const;
   private state: MapStateDto;
   private seq = 0;
+  private restoring: Promise<void> | null = null;
 
   constructor(private readonly model: MapModel = DEFAULT_MAP_MODEL, private readonly latencyMs = 140) {
     this.state = this.seed();
   }
 
   async getMapState(): Promise<MapStateDto> {
+    await this.restore();
     return this.respond(this.snapshot());
   }
 
   async unlockPin(pinId: string, _proof: VerificationProofDto): Promise<UnlockResponseDto> {
+    await this.restore();
     const pin = this.model.pinById[pinId];
     if (!pin) throw new ValmaxApiError(`Unknown pin ${pinId}`, 404);
     let xpAwarded = 0;
@@ -40,27 +51,33 @@ export class MockMapBackend implements ValmaxMapApi {
       this.state.unlockedPinIds = [...this.state.unlockedPinIds, pinId];
       xpAwarded = pin.unlockXp;
       this.state.totalXp += xpAwarded;
+      this.persist();
     }
     return this.respond({ pinId, unlockedPinIds: [...this.state.unlockedPinIds], xpAwarded, totalXp: this.state.totalXp });
   }
 
   async claimTask(taskId: string): Promise<TaskActionResponseDto> {
+    await this.restore();
     const task = this.findTask(taskId);
     if (!this.isPinDiscovered(task.pinId)) throw new ValmaxApiError('Unlock this zone before claiming its tasks', 409);
     if (task.status !== 'AVAILABLE') throw new ValmaxApiError(`Task is already ${task.status}`, 409);
     const next = this.replaceTask({ ...task, status: 'CLAIMED' });
+    this.persist();
     return this.respond({ task: next, xpAwarded: 0, totalXp: this.state.totalXp });
   }
 
   async completeTask(taskId: string): Promise<TaskActionResponseDto> {
+    await this.restore();
     const task = this.findTask(taskId);
     if (task.status !== 'CLAIMED') throw new ValmaxApiError('Claim the task before completing it', 409);
     const next = this.replaceTask({ ...task, status: 'COMPLETED' });
     this.state.totalXp += next.xp;
+    this.persist();
     return this.respond({ task: next, xpAwarded: next.xp, totalXp: this.state.totalXp });
   }
 
   async spawnDrop(request: SpawnDropRequestDto): Promise<SecretDropDto> {
+    await this.restore();
     const spot = this.pickSpawnSpot(request.sourcePinId ?? BOTTLENECK_SOURCE_PIN_ID);
     const reward = request.reason === 'SEED' ? DROP_REWARDS.seed : DROP_REWARDS.bottleneck;
     const drop = this.makeDrop(spot, {
@@ -71,25 +88,42 @@ export class MockMapBackend implements ValmaxMapApi {
       ttlMinutes: 20,
     });
     this.state.drops = [...this.state.drops, drop];
+    this.persist();
     return this.respond(drop);
   }
 
   async claimDrop(dropId: string, _proof: VerificationProofDto): Promise<ClaimDropResponseDto> {
+    await this.restore();
     const drop = this.state.drops.find((d) => d.id === dropId);
     if (!drop) throw new ValmaxApiError(`Unknown drop ${dropId}`, 404);
     if (drop.status !== 'ACTIVE') throw new ValmaxApiError(`Drop is ${drop.status}`, 409);
     const next: SecretDropDto = { ...drop, status: 'COLLECTED' };
     this.state.drops = this.state.drops.map((d) => (d.id === dropId ? next : d));
     this.state.totalXp += next.rewardXp;
+    this.persist();
     return this.respond({ drop: next, xpAwarded: next.rewardXp, totalXp: this.state.totalXp });
   }
 
   async resetMapState(): Promise<MapStateDto> {
+    await this.restore();
     this.state = this.seed();
+    this.persist();
     return this.respond(this.snapshot());
   }
 
   // ------------------------------------------------------------ internals
+  /** Load the saved state once, lazily (first request), so nothing touches storage during a server render. */
+  private restore(): Promise<void> {
+    this.restoring ??= loadJson(STORAGE_KEYS.mockState, isMapState).then((saved) => {
+      if (saved) this.state = saved;
+    });
+    return this.restoring;
+  }
+
+  private persist(): void {
+    void saveJson(STORAGE_KEYS.mockState, this.state);
+  }
+
   private seed(): MapStateDto {
     const entrance = this.model.pinById[ENTRANCE_PIN_ID] ? [ENTRANCE_PIN_ID] : this.model.pins.slice(0, 1).map((p) => p.id);
     const drops = this.model.dropSpots

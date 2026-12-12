@@ -21,6 +21,8 @@ import Animated, {
 
 import { useColors } from '@/hooks/use-colors';
 
+import { GradientFill } from '../gradient-fill';
+
 import {
   ELEVATED_BUTTON_FACE_HEIGHT,
   type ElevatedButtonVariant,
@@ -30,7 +32,6 @@ import {
   ICON_ONLY_SIZE,
   LABEL_TEXT,
   LOADER_SIZE,
-  PRESS_3D,
   styles,
 } from './styles';
 import { PRESS_TIMING_IN, PRESS_TIMING_OUT, useElevatedButtonPress } from './useElevatedButtonPress';
@@ -97,7 +98,7 @@ export function ElevatedButton({
   ...pressableProps
 }: ElevatedButtonProps) {
   const colors = useColors();
-  const { face, lip, content, outline } = getVariantColors(colors, variant);
+  const { face, faceEnd, lip, content, outline } = getVariantColors(colors, variant);
 
   const isIconOnly = Boolean(icon) && children == null;
   const isInactive = disabled || isLoading;
@@ -108,19 +109,17 @@ export function ElevatedButton({
 
   const { containerPressStyle, pressStyle } = useElevatedButtonPress(isPressed, {
     disabled: isInactive,
-    restBorderWidth: outline,
-    restHeight: isIconOnly ? iconOnlySize + PRESS_3D.bottomBorderRest : getRestHeight(faceHeight),
+    restHeight: isIconOnly ? iconOnlySize : getRestHeight(faceHeight),
     isFixedSize: isIconOnly,
   });
 
   const handlePressIn = (event: GestureResponderEvent) => {
     isPressed.set(withTiming(1, PRESS_TIMING_IN));
-    if (onPress) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid);
+    if (onPress) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     onPressIn?.(event);
   };
   const handlePressOut = (event: GestureResponderEvent) => {
     isPressed.set(withTiming(0, PRESS_TIMING_OUT));
-    if (onPress) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft);
     onPressOut?.(event);
   };
 
@@ -164,10 +163,9 @@ export function ElevatedButton({
           style={[
             styles.container,
             isIconOnly && [styles.iconOnly, getIconOnlySizeStyle(iconOnlySize)],
-            // The container is painted in the lip color and the face is an inset
-            // layer on top: painting the face on the container itself bleeds ~1px
-            // past the lip on rounded corners.
-            { backgroundColor: lip, borderColor: lip, borderWidth: outline },
+            // The face is a layer inside the container (solid or gradient); the container
+            // only draws the outline of the `flat` variant.
+            { borderColor: lip, borderWidth: outline },
             containerStyle,
             containerPressStyle,
             disabled && styles.disabled,
@@ -176,9 +174,11 @@ export function ElevatedButton({
             pointerEvents="none"
             style={[
               StyleSheet.absoluteFill,
+              styles.face,
               { backgroundColor: face, borderRadius: Math.max(0, outerRadius - outline) },
-            ]}
-          />
+            ]}>
+            {faceEnd ? <GradientFill from={face} to={faceEnd} direction="horizontal" /> : null}
+          </View>
 
           {isIconOnly ? (
             <View>

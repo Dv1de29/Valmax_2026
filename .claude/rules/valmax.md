@@ -48,8 +48,9 @@ src/
 app/
   _layout.tsx          Providers + root <Stack> (headerShown: false)
   (tabs)/_layout.tsx   <AppTabs />: screens in (tabs)/ show the tab bar
-  (tabs)/index.tsx     /          -> HomePage: top bar (avatar, search, wheel with a spin badge, prizes), progress hero,
-                                    festival line-up (Save set), map teaser, compact squad card (tap → Profile)
+  (tabs)/index.tsx     /          -> HomePage: header (avatar, greeting, coins → Shop, Scan), level-ring hero,
+                                    Explore Nibiru map card, festival line-up (Save set), squad card (→ Profile),
+                                    rewards row (Daily spin → wheel, My prizes)
   (tabs)/map.tsx       /map       -> MapPage (festival map)
   (tabs)/friends.tsx   /friends   -> FriendsPage
   (tabs)/shop.tsx      /shop      -> ShopPage: coins, category chips, sponsor offer, 2-column grid, buy sheet, voucher QR
@@ -65,17 +66,17 @@ app/
   (modals)/prizes/[id].tsx       /prizes/:id                 -> VoucherPage: QR of the voucher code, stand, expiry; polls until it's used
 ```
 
-- The `settings/developer/*` screens sit outside the signed-in guard (only `__DEV__` guards them), so in dev builds they open signed out too: Login shows a "Developer menu" link. Use this to test features without logging in or running Spring.
+- The `settings/developer/*` screens sit outside the signed-in guard (only `__DEV__` guards them), so in dev builds they open signed out too: Login shows a "Developer menu" link. Use this to test features without logging in or running Spring. Its "Open main app (demo tabs)" row signs in a demo session (`startDemoSession`: no tokens, no profile, like offline) and opens the tab shell; with a Spring backend running, its first 401 signs you out, so log in normally there.
 - `GestureHandlerRootView` wraps the whole app in `app/_layout.tsx`. Reanimated needs no Babel config: `babel-preset-expo` adds the worklets plugin by itself.
 
 - Route files are thin, about 5 lines: `export default function XRoute() { return <XPage /> }`. They only turn URL params (always strings) into typed props, e.g. `<TaskPage taskId={Number(taskId)} />`. The UI lives in `pages/`.
 - **New screen:** create `pages/<name>/<Name>Page.tsx` and a route file. Put it in `app/(tabs)/` if it should show the tab bar, or directly in `app/` to push over the tabs with a back button. Register a root-level screen as `<Stack.Screen name="..." />` in `app/_layout.tsx`.
-- **New tab:** add the route in `app/(tabs)/` and one entry in `src/navigation/tabs.ts` (name, href, title, Lucide icon). Both tab bars (`AppTabs.tsx` for iOS/Android, `AppTabs.web.tsx` for web) read that list; never hardcode tabs in them.
+- **New tab:** add the route in `app/(tabs)/` and one entry in `src/navigation/tabs.ts` (name, href, title, Lucide icon). The tab bar (`AppTabs.tsx` with `components/tab-bar/FloatingTabBar`, the same on iOS, Android and web) reads that list; never hardcode tabs in it.
 - The phone tab bar uses JS tabs (`expo-router/js-tabs`), not `native-tabs`: on iOS 26+ the system draws native tab bars as Liquid Glass and ignores custom colors, while ours is `surface.background`. Screens sit above the bar, so they need no extra bottom padding for it.
 - **Modals:** add an `app/(modals)/` group with a Stack layout, registered in the root stack with `options={{ presentation: 'modal' }}`.
 - **Auth (later):** wrap groups in `<Stack.Protected guard={...}>` in the root layout, e.g. `(auth)` when logged out and `(tabs)` when logged in.
 - Confirmations ("are you sure?") use `ConfirmDialog` from `@/ui-components` (a themed modal with Cancel + confirm, `destructive` for red), not `Alert.alert`, which has no buttons on web.
-- Headers: navigation headers are off. Every page starts with `<ScreenHeader title="..." />` from `@/ui-components` (`showBack` on pushed screens, `right` for `IconButton` actions). It handles the notch and status-bar inset.
+- Headers: navigation headers are off. Every page starts with `<ScreenHeader title="..." />` from `@/ui-components` (`eyebrow` for the small uppercase line above the title, `subtitle`, `showBack` on pushed screens, `right` for `IconButton` actions). It handles the notch and status-bar inset. Exceptions: Home (its own `HomeHeader`) and Map (full-bleed, no header).
 - Navigate with `useRouter()` from `expo-router` and the URLs in `src/navigation/routes.ts`: `router.push(ROUTES.settings)`, `router.back()`. Don't write URL strings inline. Typed routes are on, but they mistype index screens (`/settings/index` instead of `/settings`), so `ROUTES` is the one place that types URLs. Add an entry for every new screen.
 - Sub-pages of a screen live inside its page folder and may use its components: `pages/settings/developer/DeveloperPage.tsx` uses `pages/settings/components/`. Once a component is needed by unrelated pages, move it to `ui-components/`.
 - Dev-only UI: gate it with `__DEV__` in the page **and** wrap its route in `<Stack.Protected guard={__DEV__}>` so a production build can't reach it even by deep link.
@@ -101,6 +102,15 @@ app/
 - `AppearancePicker` (`@/components/AppearancePicker`) is the light/dark/system switch, used on the Settings screen.
 - To try new colors, use Settings → Developer menu → Colors: tap a token, type a hex or pick a preset, and the page re-renders with it. The changes are listed as `group.token: '#HEX'` lines to copy into `theme/colors.ts`. This works through `ColorsOverrideProvider` (`src/theme/`), which makes `useColors()` return an overridden palette inside it. Only that page uses it.
 - `ThemedText` (`themeColor`: a `text` token, e.g. `"secondary"`) and `ThemedView` (`type`: a `surface` token, e.g. `"top"`) read the same tokens. `src/constants/theme.ts` holds only fonts, spacing and layout constants, no colors.
+
+## Design system
+
+- Look: a premium music/event app, not a gaming UI. Light mode is the reference (#F7F6FC background, white cards, #EAE8F1 hairlines); dark mode is neutral graphite (#101116 / #191B23 / #22252F), not purple. Purple (`accent`) and pink (`streak`) are accents only: selected tab, primary CTA, XP progress, special rewards, small status dots. Coins keep their warm tone (`caution`).
+- Surfaces are solid. The one brand gradient (`colors.brand.gradientStart → gradientEnd`) is allowed only on primary buttons, XP progress (bar, level ring), the voucher ticket and the logo mark; plus the dark fade on the map card's image. No page glows, no gradient cards, no neon borders; shadows only from `Elevation` (kept faint).
+- Layout constants in `constants/theme.ts`: `ScreenPadding` (20, the side margin of every screen), `Radius` (sm 12, md 18, lg 24 for cards, xl 32 for sheets, pill), `Type` (display, title, heading, subheading, body, caption, label = small uppercase eyebrow, button), `Elevation`, `IconSize`.
+- Artwork (map card, line-up art) stays dark in both modes: use `colors.festival` (`night`, `glass`, `veil`, `cyan`, `neon`, `onArt`, `onArtMuted`) on it, never `text.*`/`surface.*`, which flip with the mode. `colors.brand.glass` is only the floating tab bar.
+- Building blocks in `@/ui-components` (reuse them before styling by hand): `Card` (default / sunken), `SectionHeader` (eyebrow, title, action), `PressableScale` (spring press + optional haptic; `outerStyle={{ flex: 1 }}` to fill a row), `GradientFill` (for the allowed cases above), `StatusBadge`, `CoinBalance`, `XpBar`, `LevelBadge`, `EmptyState`, plus `ElevatedButton`, `TextField`, `SearchBar`, `BottomSheet`, `ConfirmDialog`, `IconButton`. `ScreenHeader` puts `right` actions on the title row (next to Back on pushed screens), so they never float alone.
+- Motion: Reanimated, short springs, staggered `FadeInDown` on Home; every animation respects `useReducedMotion()`. On web, entering animations are skipped (they freeze half-way there). An absolute `Svg` needs `width="100%" height="100%"` or web draws it 300×150.
 
 ## Calling the backend
 
@@ -143,10 +153,10 @@ app/
 ## Festival map
 
 - `src/modules/valmax-map/` is the vendored `valmax-map-rn` module (Nibiru 2026: pan/zoom, fog of war, quests, Hidden Packages, organizer demo drawer). Its `README.md` documents the props and the Spring Boot JSON contract for `/api/map/*`, `/api/tasks/*` and `/api/drops/*`.
-- `pages/map/MapPage` renders `<ScreenHeader title="Map" />` plus `<ValmaxFestivalMap />`, and passes the bottom inset: 0 under the tab bar (it never overlaps the screen), the home-indicator inset when `pushed`. Pass `safeAreaInsets`, don't rely on the module's hardcoded defaults.
+- `pages/map/MapPage` renders `<ValmaxFestivalMap />` full-bleed (no `ScreenHeader`: the HUD sits at the status-bar inset, lower when pushed, next to a floating back button), and passes `safeAreaInsets` (top = that HUD offset, the system bottom inset) plus `bottomOverlay`: the floating tab bar's height + gaps (`useTabBarScroll().bottomSpace` minus the safe area), 0 when `pushed`. The map runs under the bar and the HUD, and can always be dragged clear of both; the venue sheet opens in a transparent `Modal` above the bar. Don't rely on the module's hardcoded inset defaults.
 - It runs on the module's in-memory demo backend (`USE_MOCK_API = true` in `src/services/valmaxMapApi.ts`), so it needs no login or Spring. Its HTTP client uses `fetch` and its own base URL. Once the backend has these endpoints, give `<ValmaxFestivalMap api={...} />` an adapter built on `services/api/client.ts` (a `map.api.ts` implementing `ValmaxMapApi`), instead of flipping `USE_MOCK_API`.
-- Discovery is location-based, no QR: `usePlayerLocation` follows the GPS (`expo-location`, native only, calibrated by `GEO_REFERENCE` in the module's `config.ts`) or a simulated walk (WALK in the HUD: tap/hold the map, arrows/WASD on web; "Walk here (demo)" in a sheet). Every position goes to `ctl.actions.explore`, which clears a fog trail and auto-unlocks pins / collects packages in reach. % DISCOVERED counts only the festival fence (`data/grounds.ts`) and snaps to 100 at 96 %. The DEMO drawer has Unlock 100% Map and Reset Fog.
-- At 1x the whole map fits between the HUD bar and the bottom inset (`fit="contain"`); everything is drawn in one canvas box that alone pans/zooms (no double-tap; wheel zoom on web).
+- Discovery is location-based, no QR: `useFestivalLocation` follows the GPS (`expo-location`, filtered at 25 m accuracy + EMA-smoothed), mapped by `utils/gpsCalibration.ts` (5 surveyed GCPs → thin-plate spline, exact fence polygon from the Blender build in `data/grounds.ts`), or a simulated walk (WALK in the HUD: tap/hold the map, arrows/WASD on web; "Walk here (demo)" in a sheet). Off-site shows an OFF-SITE pill; the DEMO drawer's "Anchor GPS here" (10x / 25x / 50x, default 25x, "Re-anchor here") maps real steps from the North Entrance for indoor demos, with a relaxed `GPS_ANCHOR` profile (85 m, 1 s / 1 m) while real GPS keeps `GPS_ONSITE` (25 m, 2 s / 3 m). Every position goes to `ctl.actions.explore`, which clears a fog trail inside the fence and auto-unlocks pins within real-world metres (30 m landmarks) / collects packages. % DISCOVERED counts only the fence and snaps to 100 at 96 %. Trail and demo-backend state are saved with AsyncStorage (localStorage on web); Reset Fog clears them.
+- `fit="auto"`: full-bleed cover on portrait phones (the HUD floats over the map, no black bars, opens centred on the player), the whole map below the HUD on wide screens; max zoom 3.5× the cover size. Everything is drawn in one canvas box that alone pans/zooms (no double-tap; wheel zoom on web). Pan/pinch are explicit UI-thread worklets that only write shared values; markers counter-scale and React learns the zoom only when a zoom settles (`onZoomEnd`), so a pinch never re-renders anything.
 - The module keeps its own neon palette and file layout. App style rules (tokens, `@/` imports) don't apply inside it. Local patches: `StyleSheet.absoluteFillObject` → `absoluteFill` (removed in RN 0.88); the location-based discovery, compact HUD and viewport rework above (documented in its README).
 
 ## Squads

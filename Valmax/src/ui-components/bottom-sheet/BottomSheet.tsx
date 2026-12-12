@@ -5,7 +5,7 @@ import Animated, { SlideInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/ThemedText';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { MaxContentWidth, Radius, Spacing, Type } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
 
 import { IconButton } from '../icon-button';
@@ -52,10 +52,10 @@ export function BottomSheet({
         style={[styles.scrim, { backgroundColor: colors.overlay.scrim }]}>
         <Pressable accessibilityLabel="Close" onPress={close} style={StyleSheet.absoluteFill} />
         <Animated.View
-          entering={SlideInDown.duration(250)}
+          entering={SlideInDown.springify().damping(22).stiffness(220)}
           style={[
             styles.sheet,
-            { backgroundColor: colors.surface.background, paddingBottom: insets.bottom + Spacing.four },
+            { backgroundColor: colors.surface.top, borderColor: colors.border.default, paddingBottom: insets.bottom + Spacing.four },
           ]}>
           <View style={[styles.handle, { backgroundColor: colors.border.strong }]} />
           <View style={styles.header}>
@@ -69,7 +69,7 @@ export function BottomSheet({
                 onPress={close}
               />
             ) : null}
-            <ThemedText style={styles.title} numberOfLines={1}>
+            <ThemedText style={[Type.heading, styles.title]} numberOfLines={1}>
               {title}
             </ThemedText>
           </View>
@@ -92,8 +92,10 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     paddingHorizontal: Spacing.four,
     paddingTop: Spacing.two,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
+    borderTopLeftRadius: Radius.xl,
+    borderTopRightRadius: Radius.xl,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: 0,
   },
   handle: {
     alignSelf: 'center',
@@ -109,8 +111,5 @@ const styles = StyleSheet.create({
   },
   title: {
     flex: 1,
-    fontSize: 20,
-    lineHeight: 26,
-    fontWeight: 700,
   },
 });

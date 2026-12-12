@@ -66,6 +66,15 @@ export const logOut = (): AppThunk<Promise<void>> => async (dispatch) => {
   dispatch(signedOut());
 };
 
+/**
+ * Dev only (Developer menu → Open main app): signed in with no tokens and no profile, like an offline session,
+ * so the tab shell opens without the Spring backend. If a backend IS running, its first 401 signs you out
+ * again (no refresh token): log in normally instead. Settings → Log out leaves it.
+ */
+export const startDemoSession = (): AppThunk => (dispatch) => {
+  dispatch(signedIn(null));
+};
+
 /** The API client couldn't refresh the session (tokens already wiped). */
 export const sessionExpired = (): AppThunk => (dispatch) => {
   dispatch(signedOut());
