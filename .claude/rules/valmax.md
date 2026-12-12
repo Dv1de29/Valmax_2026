@@ -53,6 +53,8 @@ app/
   settings/index.tsx      /settings            -> SettingsPage, pushed over the tabs (no tab bar)
   settings/developer/index.tsx   /settings/developer         -> DeveloperPage, __DEV__ only (Stack.Protected)
   settings/developer/colors.tsx  /settings/developer/colors  -> ColorsPage (token preview), __DEV__ only
+  (modals)/spin-wheel.tsx        /spin-wheel                 -> SpinWheelPage, slide-up modal (round wheel button, top right of Home)
+  (modals)/prizes.tsx            /prizes                     -> PrizesPage: won prizes + voucher codes (gift button next to it)
 ```
 
 - Route files are thin, about 5 lines: `export default function XRoute() { return <XPage /> }`. They only turn URL params (always strings) into typed props, e.g. `<TaskPage taskId={Number(taskId)} />`. The UI lives in `pages/`.

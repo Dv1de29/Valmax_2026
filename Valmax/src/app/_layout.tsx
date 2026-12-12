@@ -52,9 +52,9 @@ function ThemedApp() {
           friends/search       -> signed in: people search, pushed over the tabs
           settings/            -> signed in: pushed over the tabs with a back button
           settings/developer/  -> signed in + dev builds only; unreachable (even by deep link) in production
+          (modals)/            -> signed in: slide-up screens (spin-wheel, prizes)
           When the auth status flips, the guards swap groups and Expo Router navigates by itself.
-          Nothing renders while the saved session is being checked (the splash covers it).
-          Add a (modals)/ group with presentation: 'modal' for slide-up screens. */}
+          Nothing renders while the saved session is being checked (the splash covers it). */}
       {authStatus !== 'unknown' && (
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Protected guard={!isSignedIn}>
@@ -64,6 +64,7 @@ function ThemedApp() {
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="friends/search" />
             <Stack.Screen name="settings/index" />
+            <Stack.Screen name="(modals)" options={{ presentation: 'modal' }} />
             <Stack.Protected guard={__DEV__}>
               <Stack.Screen name="settings/developer/index" />
               <Stack.Screen name="settings/developer/colors" />
