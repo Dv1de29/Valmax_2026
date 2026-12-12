@@ -1,16 +1,17 @@
 import { View, type ViewProps } from 'react-native';
 
-import { ThemeColor } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { useColors } from '@/hooks/use-colors';
+import type { SemanticColors } from '@/theme/colors';
+
+export type SurfaceColor = keyof SemanticColors['surface'];
 
 export type ThemedViewProps = ViewProps & {
-  lightColor?: string;
-  darkColor?: string;
-  type?: ThemeColor;
+  /** Which surface token paints the background. Default `background`. */
+  type?: SurfaceColor;
 };
 
-export function ThemedView({ style, lightColor, darkColor, type, ...otherProps }: ThemedViewProps) {
-  const theme = useTheme();
+export function ThemedView({ style, type = 'background', ...otherProps }: ThemedViewProps) {
+  const colors = useColors();
 
-  return <View style={[{ backgroundColor: theme[type ?? 'background'] }, style]} {...otherProps} />;
+  return <View style={[{ backgroundColor: colors.surface[type] }, style]} {...otherProps} />;
 }

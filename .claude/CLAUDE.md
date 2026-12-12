@@ -23,7 +23,7 @@ Project-specific rules live in `.claude/rules/valmax.md` and `.claude/rules/back
 - All backend endpoints live under `/api` (e.g. `GET /api/health`).
 - JSON in, JSON out. Field names in `camelCase` on both sides.
 - Errors return a JSON body `{ "error": "<code>", "message": "<human text>" }` with a proper HTTP status.
-- When you add or change an endpoint, update the matching TypeScript type and API call in `Valmax/src/api/` in the same task, so the two sides never drift.
+- When you add or change an endpoint, update the matching type in `Valmax/src/services/api/api.types.ts` and the call in its `<resource>.api.ts` in the same task, so the two sides never drift.
 - The app reads the backend URL from `EXPO_PUBLIC_API_URL` (e.g. `http://192.168.x.x:8080` for a physical device, `http://10.0.2.2:8080` for the Android emulator).
 
 ## Git

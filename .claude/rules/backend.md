@@ -37,7 +37,7 @@ com.example.backend
 - DTOs are Java `record`s. Never return entities from controllers; map to response records.
 - Validate input with Jakarta Validation (`@Valid` on the request body, plus `@NotBlank`, `@Size` and so on on record components).
 - Base routes: `@RequestMapping("/api/<resource>")` with plural nouns (`/api/users/{id}`). Return proper statuses: `201` for created, `204` for no content, `404` when not found.
-- Errors: throw domain exceptions (e.g. `NotFoundException`) from services. One `@RestControllerAdvice` in `common/` turns them into `{ "error", "message" }` JSON. Don't use `try/catch` in controllers.
+- Errors: throw from services: `NotFoundException` (404), `ConflictException` (409), `BadRequestException` (400), or a new `ApiException` subclass in `common/error/` for other cases. `GlobalExceptionHandler` turns these, plus validation and Spring MVC errors, into `ErrorResponse { error, message, fields? }` JSON. Exception messages are sent to the client, so keep them user-safe. Unexpected exceptions become a generic 500 and are logged. Don't use `try/catch` in controllers.
 - Configuration goes in `src/main/resources/application.properties`. Use `@ConfigurationProperties` records for groups of settings. No secrets in the repo; use environment variables.
 - Small methods, descriptive names, no commented-out code. Use `Optional` for "may not exist" return values, never as a field or parameter.
-- When an endpoint changes, update the TypeScript types and API call in `Valmax/src/api/` too (see the root CLAUDE.md).
+- When an endpoint changes, update the TypeScript types and API call in `Valmax/src/services/api/` too (see the root CLAUDE.md).
