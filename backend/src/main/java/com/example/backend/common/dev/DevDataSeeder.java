@@ -12,6 +12,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.example.backend.map.MapLocationRepository;
 import com.example.backend.organization.Organization;
 import com.example.backend.organization.OrganizationRepository;
 import com.example.backend.squad.Squad;
@@ -25,6 +26,7 @@ import com.example.backend.task.PopBattleTask;
 import com.example.backend.task.PopBattleTaskRepository;
 import com.example.backend.task.QrCodeTask;
 import com.example.backend.task.QrCodeTaskRepository;
+import com.example.backend.task.Task;
 import com.example.backend.task.dto.QrTaskCodeResponse;
 import com.example.backend.user.User;
 import com.example.backend.user.UserRepository;
@@ -84,7 +86,7 @@ public class DevDataSeeder implements ApplicationRunner {
      */
     static final List<DemoTask> DEMO_QR_TASKS = List.of(
             new DemoTask("Find the hidden Valmax sign", 150,
-                    "Scan the QR code on the hidden Valmax sign near the main stage."));
+                    "Scan the QR code on the hidden Valmax sign near the main stage.", "B"));
 
     private final UserRepository users;
     private final OrganizationRepository organizations;
@@ -94,6 +96,7 @@ public class DevDataSeeder implements ApplicationRunner {
     private final QrCodeTaskRepository qrTasks;
     private final ActivityTaskRepository activities;
     private final PopBattleTaskRepository popBattles;
+    private final MapLocationRepository mapLocations;
     private final TaskTypeCheckFix taskTypeCheck;
     private final PasswordEncoder passwordEncoder;
 
@@ -106,6 +109,7 @@ public class DevDataSeeder implements ApplicationRunner {
             QrCodeTaskRepository qrTasks,
             ActivityTaskRepository activities,
             PopBattleTaskRepository popBattles,
+            MapLocationRepository mapLocations,
             TaskTypeCheckFix taskTypeCheck,
             PasswordEncoder passwordEncoder) {
         this.users = users;
@@ -116,6 +120,7 @@ public class DevDataSeeder implements ApplicationRunner {
         this.qrTasks = qrTasks;
         this.activities = activities;
         this.popBattles = popBattles;
+        this.mapLocations = mapLocations;
         this.taskTypeCheck = taskTypeCheck;
         this.passwordEncoder = passwordEncoder;
     }
@@ -147,21 +152,33 @@ public class DevDataSeeder implements ApplicationRunner {
                 log.info("Dev seed: created QR task '{}'", demo.title());
                 return qrTasks.save(created);
             });
+            placeOnMap(task, demo.pinId());
             log.info("Dev seed: QR task '{}' link: {}{}", demo.title(), QrTaskCodeResponse.LINK_PREFIX, task.getQrToken());
         }
     }
 
-    record DemoTask(String title, int points, String description) {
+    /** {@code pinId}: the map pin it happens at (see {@code MapLocationSync}). */
+    record DemoTask(String title, int points, String description, String pinId) {
+    }
+
+    /**
+     * Puts a demo task on its map pin, also for tasks an older dev database already has. Leaves a place
+     * someone chose alone, and skips a pin the map no longer has.
+     */
+    private void placeOnMap(Task task, String pinId) {
+        if (task.getLocation() == null) {
+            mapLocations.findByPinId(pinId).ifPresent(task::setLocation);
+        }
     }
 
     /** Activities of the organization above; its members (andrei.ionescu, ioana.pop) confirm them. */
     static final List<DemoTask> DEMO_ACTIVITIES = List.of(
             new DemoTask("Dance battle at the Beach Stage", 200,
-                    "Join a dance battle at the Beach Stage; a staff member there scans your QR."),
+                    "Join a dance battle at the Beach Stage; a staff member there scans your QR.", "R"),
             new DemoTask("Silent disco workshop", 120,
-                    "Finish the 20-minute silent disco workshop and show your QR to the host."));
+                    "Finish the 20-minute silent disco workshop and show your QR to the host.", "T"));
 
-    /** Pop-battle variants of the organization above: name, target taps, seconds, points. */
+    /** Pop-battle variants of the organization above: name, target taps, seconds, points. No map place: played anywhere. */
     record DemoPopBattle(String title, int targetTaps, int durationSeconds, int points, String description) {
     }
 
@@ -193,12 +210,13 @@ public class DevDataSeeder implements ApplicationRunner {
             return;
         }
         for (DemoTask demo : DEMO_ACTIVITIES) {
-            if (activities.findByTitle(demo.title()).isEmpty()) {
+            ActivityTask activity = activities.findByTitle(demo.title()).orElseGet(() -> {
                 ActivityTask created = new ActivityTask(demo.title(), demo.points(), organization);
                 created.setDescription(demo.description());
-                activities.save(created);
                 log.info("Dev seed: created activity '{}'", demo.title());
-            }
+                return activities.save(created);
+            });
+            placeOnMap(activity, demo.pinId());
         }
     }
 

@@ -85,6 +85,7 @@ export function TaskCodesPage() {
             </ThemedText>
             <ThemedText type="smallBold" themeColor={code.active ? 'secondary' : 'tertiary'}>
               {code.points} points · {code.organizationName}
+              {code.location ? ` · ${code.location.name}` : ''}
               {code.active ? '' : ' · inactive'}
             </ThemedText>
             {/* What the QR holds, to check it or open it by hand. */}

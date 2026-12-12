@@ -53,7 +53,7 @@ com.example.backend
   - `shop/Purchase` (`purchases`, shop items bought, one row per user and item)
   - `auth/RefreshToken` (`refresh_tokens`)
   - `friendship/Friendship` (`friendships`, one row per user pair)
-  - `map/MapLocation` (`map_locations`, `x`/`y` are 0..1 fractions of the map image)
+  - `map/MapLocation` (`map_locations`: unique `pin_id`, name, category, `x`/`y` as 0..1 fractions of the map image). One row per pin of the app's map; see "Map locations" below.
   - `task/Task` (`tasks`, abstract parent; required `organization_id`, passed to every subclass constructor and never null; note Hibernate puts a `check (type in (...))` with the kinds known at creation on `tasks.type`, so a new `TaskType` needs that check dropped on existing databases: the dev seeder does it with `common/dev/TaskTypeCheckFix`) with one subclass per `TaskType`: `TreasureHuntTask`, `SnapshotChallengesTask`, `SkillTrialsTask`, `CrewTasksTask`, `UgcContentTask`, `QrCodeTask`, `ActivityTask`, `PopBattleTask` (tables `<kind>_tasks`; see "QR tasks", "Activities" and "Pop battles" below), plus `task/TaskSession` (`task_sessions`), `task/TaskSessionMember` (`task_session_members`). Solo and group attempts are both sessions.
 
 Entity rules:
@@ -223,4 +223,13 @@ Entity rules:
 - **Daily limit:** 3 battles per festival day (`MAX_BATTLES_PER_DAY`), as host or opponent, **counted when the battle starts** (`startsAt` within today). Hosting alone costs nothing.
 - **Errors:** `daily_limit_reached`, `host_daily_limit_reached`, `already_in_battle`, `join_expired`, `cannot_join_own_battle`, `battle_not_found`, `battle_not_waiting`, `battle_not_running`, `task_unavailable`, `task_not_found`.
 - **Time:** `FestivalClock` takes the `Clock` bean (`common/time/TimeConfig`). Tests swap in `MutableClock` (test sources) as a `@Primary Clock` to move time (see `PopBattleTests`).
+
+## Map locations
+
+- `map_locations` mirrors the pins of the app's map. `map/MapLocationSync` (an `ApplicationRunner`, runs first, in every environment) reads `src/main/resources/map/nibiru_pins.json` on each start and matches rows by `pinId`. It adds new pins, updates names, categories and positions, and deactivates pins that left the file (never deletes them, so tasks keep their place).
+- **That JSON is a copy** of `Valmax/src/modules/valmax-map/assets/nibiru_pins.json`. When the map changes, copy the file over.
+- `pinId` is the pin's `id` in that file (`A`, `B`, `E_kart`, `acces_N`, `P_U1`, …), the key the app's map uses. `MapLocationCategory` maps the file's Romanian categories (`LOCATII NIBIRU` → `VENUE`, `EXPERIENTE` → `EXPERIENCE`, `PARTENERI` → `PARTNER`, `FACILITATI` → `FACILITY`, `HARTA` → `LANDMARK`, …), with `OTHER` for unknown ones.
+- `GET /api/map/locations` (`MapLocationController`) returns the active places by name: `{ pinId, name, category, x, y }`.
+- **Placing a task:** `Task.location` (`tasks.location_id`, nullable). Requests take a `pinId` and resolve it with `MapLocationService.resolveForTask` (null or blank = no place; 400 `unknown_location` otherwise). Task responses carry `location: { pinId, name }` or `null` (`map/dto/TaskLocationResponse.of`, built inside a transaction because the relation is lazy). It is on `ActivityTaskResponse` and `QrTaskCodeResponse` so far. Pop battles have **no place**: they're played between two players anywhere, so their variants never get a location.
+- No endpoint takes a `pinId` yet (task creation for QR/activities has no API); the dev seed places its demo tasks: hidden sign QR → `B`, dance battle → `R`, silent disco → `T`. It also fills the place on older dev databases when it's empty.
 

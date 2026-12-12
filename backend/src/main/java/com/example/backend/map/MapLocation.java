@@ -7,18 +7,26 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 
 /**
- * A place on the festival's own map image.
+ * A place on the festival map: one pin of the app's map file ({@code nibiru_pins.json}), kept in sync by
+ * {@link MapLocationSync}. Tasks point here ({@code tasks.location_id}).
  *
- * <p>{@code x} and {@code y} are fractions of the image size: 0..1 from the left and top edges.
- * The app multiplies them by the rendered map size, so they stay valid at any resolution.
+ * <p>{@code pinId} is the pin's id in that file ({@code A}, {@code B}, {@code E_kart}, {@code acces_N}, …), the
+ * key the app's map uses, so a task's place shows on the right pin. {@code x} and {@code y} are fractions of
+ * the image size: 0..1 from the left and top edges.
  */
 @Entity
-@Table(name = "map_locations")
+@Table(name = "map_locations", uniqueConstraints = @UniqueConstraint(name = "uk_map_locations_pin_id", columnNames = "pin_id"))
 public class MapLocation extends BaseEntity {
+
+    public static final int MAX_PIN_ID_LENGTH = 40;
+
+    @Column(name = "pin_id", nullable = false, length = MAX_PIN_ID_LENGTH)
+    private String pinId;
 
     @Column(nullable = false, length = 100)
     private String name;
@@ -40,7 +48,7 @@ public class MapLocation extends BaseEntity {
     @Column(nullable = false)
     private double y;
 
-    /** Hide from the map without deleting (and without breaking tasks that point here). */
+    /** Hidden from the map without deleting (and without breaking tasks that point here). */
     @Column(nullable = false)
     private boolean active = true;
 
@@ -48,11 +56,16 @@ public class MapLocation extends BaseEntity {
         // for JPA
     }
 
-    public MapLocation(String name, MapLocationCategory category, double x, double y) {
+    public MapLocation(String pinId, String name, MapLocationCategory category, double x, double y) {
+        this.pinId = pinId;
         this.name = name;
         this.category = category;
         this.x = x;
         this.y = y;
+    }
+
+    public String getPinId() {
+        return pinId;
     }
 
     public String getName() {

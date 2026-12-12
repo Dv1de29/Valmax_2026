@@ -15,6 +15,8 @@ export * from './row-button';
 export * from './screen-header';
 export * from './search-bar';
 export * from './section-header';
+export * from './setting-row';
+export * from './settings-section';
 export * from './status-badge';
 export * from './text-field';
 export * from './user-list-section';

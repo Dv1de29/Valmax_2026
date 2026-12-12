@@ -357,6 +357,38 @@ export interface TaskCompletionApiResponse {
   level: number;
 }
 
+/** What a place on the map is (backend `MapLocationCategory`). */
+export type MapLocationCategoryApi =
+  | 'VENUE'
+  | 'EXPERIENCE'
+  | 'SPORT'
+  | 'MUSIC'
+  | 'FOOD'
+  | 'BAR'
+  | 'FASHION'
+  | 'PARTNER'
+  | 'FACILITY'
+  | 'LANDMARK'
+  | 'OTHER';
+
+/** A place on the festival map (backend `MapLocationResponse`): one pin of the map module's `nibiru_pins.json`. */
+export interface MapLocationApiResponse {
+  /** The pin's `id` in the map file (`A`, `E_kart`, `acces_N`, …). Tasks are placed by it. */
+  pinId: string;
+  name: string;
+  category: MapLocationCategoryApi;
+  /** 0..1 from the map image's left edge. */
+  x: number;
+  /** 0..1 from the map image's top edge. */
+  y: number;
+}
+
+/** Where a task happens (backend `TaskLocationResponse`): the map pin's id and its name. */
+export interface TaskLocationApiResponse {
+  pinId: string;
+  name: string;
+}
+
 /** A QR task with what its QR code holds (backend `QrTaskCodeResponse`; dev-only list). */
 export interface QrTaskCodeApiResponse {
   taskId: string;
@@ -368,6 +400,8 @@ export interface QrTaskCodeApiResponse {
   qrToken: string;
   /** Put this in the QR code: `valmax://tasks/qr/<qrToken>`. */
   link: string;
+  /** Where the QR hangs on the map; `null` when not tied to a place. */
+  location: TaskLocationApiResponse | null;
 }
 
 /** An activity I can start (backend `ActivityTaskResponse`). Staff of its organization confirm it. */
@@ -377,6 +411,8 @@ export interface ActivityTaskApiResponse {
   description: string | null;
   points: number;
   organizationName: string;
+  /** Where it happens on the map; `null` when not tied to a place. */
+  location: TaskLocationApiResponse | null;
 }
 
 /** My started activity with the QR to show staff (backend `ActivityClaimResponse`). */

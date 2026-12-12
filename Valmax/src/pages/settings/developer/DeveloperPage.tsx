@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
-import { AppWindow, HardDrive, MapIcon, Palette, PartyPopper, QrCode, Server, Zap } from 'lucide-react-native';
+import { AppWindow, HardDrive, MapIcon, Palette, PartyPopper, QrCode, Server } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Platform, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,10 +15,7 @@ import { getHealth } from '@/services/api/health.api';
 import { persistor, useAppDispatch, useAppSelector } from '@/store';
 import { selectCurrentUser, selectIsSignedIn } from '@/store/auth/auth.slice';
 import { startDemoSession } from '@/store/auth/auth.thunks';
-import { ScreenHeader } from '@/ui-components';
-
-import { SettingRow } from '../components/setting-row';
-import { SettingsSection } from '../components/settings-section';
+import { ScreenHeader, SettingRow, SettingsSection } from '@/ui-components';
 
 /**
  * Dev-only tools. Reachable only when `__DEV__` (route guarded in `app/_layout.tsx`),
@@ -95,13 +92,6 @@ export function DeveloperPage() {
               icon={(color, size) => <PartyPopper color={color} size={size} />}
               label="Activities"
               onPress={() => router.push(ROUTES.developerActivities)}
-            />
-          )}
-          {user && (
-            <SettingRow
-              icon={(color, size) => <Zap color={color} size={size} />}
-              label="Pop battles"
-              onPress={() => router.push(ROUTES.developerPopBattles)}
             />
           )}
         </SettingsSection>

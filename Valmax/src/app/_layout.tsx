@@ -89,6 +89,7 @@ function ThemedApp() {
             <Stack.Screen name="tasks/activity/[taskId]" />
             <Stack.Screen name="tasks/activity/claim/[code]" />
             <Stack.Screen name="tasks/activity/session/[sessionId]" />
+            <Stack.Screen name="battles/pop/index" />
             <Stack.Screen name="battles/pop/host/[taskId]" />
             <Stack.Screen name="battles/pop/join/[code]" />
             <Stack.Screen name="battles/pop/[battleId]" options={{ gestureEnabled: false }} />
@@ -100,7 +101,6 @@ function ThemedApp() {
             <Stack.Screen name="settings/developer/map" />
             <Stack.Screen name="settings/developer/task-codes" />
             <Stack.Screen name="settings/developer/activities" />
-            <Stack.Screen name="settings/developer/pop-battles" />
           </Stack.Protected>
         </Stack>
       )}
