@@ -81,6 +81,39 @@ export interface SendFriendRequestPayload {
   userId: string;
 }
 
+/** One person in a squad (backend `SquadMemberResponse`). */
+export interface SquadMemberApiResponse {
+  user: UserSummaryApiResponse;
+  leader: boolean;
+  joinedAt: string;
+}
+
+/** The signed-in user's squad (backend `SquadResponse`). Only members ever see it. */
+export interface SquadApiResponse {
+  id: string;
+  name: string;
+  /** Share it to invite people, e.g. `7Q2K9F` (shown as `VALMAX-7Q2K9F` is fine too). */
+  joinCode: string;
+  leader: UserSummaryApiResponse;
+  /** Oldest first, leader included. */
+  members: SquadMemberApiResponse[];
+  /** The limit, leader included (6). */
+  maxMembers: number;
+  createdAt: string;
+}
+
+/** `POST /api/squads` */
+export interface CreateSquadPayload {
+  /** 1-40 characters. */
+  name: string;
+}
+
+/** `POST /api/squads/join` */
+export interface JoinSquadPayload {
+  /** Case and a `VALMAX-` prefix are ignored. */
+  code: string;
+}
+
 /** `POST /api/auth/login | register | refresh` (backend `AuthResponse`). */
 export interface AuthApiResponse {
   accessToken: string;

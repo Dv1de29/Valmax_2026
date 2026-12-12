@@ -51,15 +51,6 @@ public class UserController {
         return userService.search(CurrentUser.id(jwt), query, limit);
     }
 
-    /** {@code GET /api/users/suggestions?limit=10}: random people I could add (1-50, default 10). */
-    @GetMapping("/suggestions")
-    public List<UserSearchResultResponse> suggestions(
-            @AuthenticationPrincipal Jwt jwt,
-            @RequestParam(defaultValue = "10") @Min(value = 1, message = "Limit must be at least 1.")
-                    @Max(value = 50, message = "Limit can be at most 50.") int limit) {
-        return userService.suggestions(CurrentUser.id(jwt), limit);
-    }
-
     /** Replaces the profile photo. Multipart form with one part named {@code file}. */
     @PutMapping(path = "/me/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public UserResponse updateAvatar(@AuthenticationPrincipal Jwt jwt, @RequestPart("file") MultipartFile file) {

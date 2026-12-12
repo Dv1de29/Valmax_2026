@@ -1,4 +1,9 @@
-import type { FriendshipApiResponse, PageApiResponse, SendFriendRequestPayload } from './api.types';
+import type {
+  FriendshipApiResponse,
+  PageApiResponse,
+  SendFriendRequestPayload,
+  UserSearchResultApiResponse,
+} from './api.types';
 import { deleteRequest, getRequest, postRequest } from './client';
 
 /** Default page size of the friends lists. */
@@ -9,6 +14,10 @@ type Page = PageApiResponse<FriendshipApiResponse>;
 /** `GET /api/friends?page&size` — my friends, by name. `page` starts at 0. */
 export const getFriends = (page = 0, size = FRIENDS_PAGE_SIZE): Promise<Page> =>
   getRequest<Page>('/friends', { params: { page, size } });
+
+/** `GET /api/friends/suggested?limit=10` — random people I could add (not friends, nothing pending). */
+export const getSuggestedFriends = (limit = FRIENDS_PAGE_SIZE): Promise<UserSearchResultApiResponse[]> =>
+  getRequest<UserSearchResultApiResponse[]>('/friends/suggested', { params: { limit } });
 
 /** `DELETE /api/friends/{userId}` — unfriend. */
 export const removeFriend = (userId: string): Promise<void> => deleteRequest(`/friends/${userId}`);

@@ -7,20 +7,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemedView } from '@/components/ThemedView';
 import { Spacing } from '@/constants/theme';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
-import type { PageApiResponse, UserSearchResultApiResponse } from '@/services/api/api.types';
-import { getSuggestions, searchUsers } from '@/services/api/users.api';
+import type { UserSearchResultApiResponse } from '@/services/api/api.types';
+import { getSuggestedFriends } from '@/services/api/friends.api';
+import { searchUsers } from '@/services/api/users.api';
 import { IconButton, SearchBar } from '@/ui-components';
 
 import { RelationshipButton } from '../components/relationship-button';
-import { UserListSection } from '../components/user-list-section';
+import { asSinglePage, UserListSection } from '../components/user-list-section';
 
 const RESULT_LIMIT = 20;
 const SUGGESTION_COUNT = 10;
-
-/** Wraps a plain list as a single page, for `UserListSection`. */
-function asSinglePage<T>(items: T[]): PageApiResponse<T> {
-  return { items, page: 0, size: items.length, totalItems: items.length, hasMore: false };
-}
 
 const relationshipAction = (result: UserSearchResultApiResponse) => (
   // Keyed by relationship so a refreshed list resets the button's own state.
@@ -74,7 +70,7 @@ export function FriendSearchPage() {
             key="suggestions"
             strings={{ title: 'Suggestions for you', empty: 'No suggestions right now.' }}
             showCount={false}
-            fetchPage={async () => asSinglePage(await getSuggestions(SUGGESTION_COUNT))}
+            fetchPage={async () => asSinglePage(await getSuggestedFriends(SUGGESTION_COUNT))}
             renderAction={relationshipAction}
           />
         )}

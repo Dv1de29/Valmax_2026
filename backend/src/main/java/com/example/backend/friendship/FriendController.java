@@ -1,5 +1,6 @@
 package com.example.backend.friendship;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
@@ -19,6 +20,7 @@ import com.example.backend.common.security.CurrentUser;
 import com.example.backend.common.web.PageResponse;
 import com.example.backend.friendship.dto.FriendshipResponse;
 import com.example.backend.friendship.dto.SendFriendRequest;
+import com.example.backend.user.dto.UserSearchResultResponse;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -30,6 +32,7 @@ import jakarta.validation.constraints.Min;
  *
  * <pre>
  * GET    /api/friends                         my friends (by name)
+ * GET    /api/friends/suggested?limit=10      random people I could add
  * DELETE /api/friends/{userId}                unfriend
  * GET    /api/friends/requests/incoming       requests waiting for my answer (newest first)
  * GET    /api/friends/requests/outgoing       requests I sent (newest first)
@@ -55,6 +58,14 @@ public class FriendController {
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size) {
         return friendshipService.listFriends(CurrentUser.id(jwt), page, size);
+    }
+
+    /** Random people I could add (no friendship or pending request either way). {@code limit} 1-50. */
+    @GetMapping("/suggested")
+    public List<UserSearchResultResponse> suggested(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(50) int limit) {
+        return friendshipService.suggested(CurrentUser.id(jwt), limit);
     }
 
     @DeleteMapping("/{userId}")

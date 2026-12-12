@@ -1,7 +1,14 @@
 package com.example.backend.friendship;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -15,6 +22,8 @@ import com.example.backend.common.web.PageResponse;
 import com.example.backend.friendship.dto.FriendshipResponse;
 import com.example.backend.user.User;
 import com.example.backend.user.UserRepository;
+import com.example.backend.user.dto.UserSearchResultResponse;
+import com.example.backend.user.dto.UserSummaryResponse;
 
 /**
  * Friend requests and friendships. One {@link Friendship} row per pair of users holds the
@@ -51,6 +60,26 @@ public class FriendshipService {
     public PageResponse<FriendshipResponse> listOutgoingRequests(UUID me, int page, int size) {
         return PageResponse.of(
                 friendships.findOutgoingRequests(me, PageRequest.of(page, size)), f -> FriendshipResponse.of(f, me));
+    }
+
+    /**
+     * Up to {@code limit} random people {@code me} could add: not me, not already friends, no
+     * pending request either way, not blocked (declined ones may appear again). Random for now;
+     * later this can rank by mutual friends or festival activity.
+     */
+    @Transactional(readOnly = true)
+    public List<UserSearchResultResponse> suggested(UUID me, int limit) {
+        List<UUID> candidates = new ArrayList<>(users.findSuggestionCandidateIds(me));
+        Collections.shuffle(candidates);
+        List<UUID> picked = candidates.subList(0, Math.min(limit, candidates.size()));
+
+        Map<UUID, User> byId = users.findAllById(picked).stream()
+                .collect(Collectors.toMap(User::getId, Function.identity()));
+        return picked.stream()
+                .map(byId::get)
+                .filter(Objects::nonNull)
+                .map(user -> new UserSearchResultResponse(UserSummaryResponse.from(user), FriendRelationship.NONE))
+                .toList();
     }
 
     /**

@@ -100,5 +100,13 @@ Entity rules:
 - `GET /api/users/search?query=&limit=20` (1-50): username or display name contains the query, case-insensitive. `%` and `_` match literally, and username prefix matches come first. It excludes the caller and returns `{ user: UserSummaryResponse, relationship }`.
 - Other users are always exposed as `UserSummaryResponse` (id, username, displayName, avatarUrl), never with their email. `UserResponse` (with email) is only for the signed-in user themselves.
 - Unique-constraint or optimistic-lock failures (simultaneous changes) map to 409 `conflict` in `GlobalExceptionHandler`.
-- `GET /api/users/suggestions?limit=10` (1-50): random users you have no accepted, pending or blocked friendship with (declined ones can appear again). This is the place to add ranking later (mutual friends, etc.).
+- `GET /api/friends/suggested?limit=10` (1-50, `FriendshipService.suggested`): random users you have no accepted, pending or blocked friendship with (declined ones can appear again). This is the place to add ranking later (mutual friends, etc.).
 - List endpoints that can grow are paged with `PageResponse.of(page, mapper)`. Write a separate `countQuery` when the query uses `join fetch`.
+
+## Squads
+
+- `squad/Squad` (`squads`: name, unique `join_code`, `leader_id`) and `squad/SquadMember` (`squad_members`). The leader is also a member row. **One squad per user** is enforced by the unique `squad_members.user_id`; **max 6 members** (`Squad.MAX_MEMBERS`, leader included) is checked in `SquadService.join` while the squad row is locked (`SquadRepository.findByIdForUpdate`, `SELECT … FOR UPDATE`), so simultaneous joins can't exceed it. `SquadTests` covers the race.
+- Change members only through `Squad.addMember` / `removeMember` / `setLeader`.
+- Endpoints (`/api/squads`, "me" = the caller's squad): `POST` create (caller leads), `GET /me`, `POST /join { code }` (case and a `VALMAX-` prefix are ignored), `POST /me/leave`, `DELETE /me/members/{userId}` (leader only), `DELETE /me` (leader only). A leaving leader hands over to the longest-standing member; the last member leaving deletes the squad.
+- Error codes: `not_in_squad` (404), `squad_not_found` (404), `already_in_squad` (409), `squad_full` (409), `not_leader` (403), `cannot_remove_self` (400).
+- Join codes are 6 characters from an alphabet without 0/O or 1/I, random and unique.

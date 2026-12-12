@@ -2,12 +2,9 @@ package com.example.backend.user;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -77,25 +74,6 @@ public class UserService {
                 .map(user -> new UserSearchResultResponse(
                         UserSummaryResponse.from(user),
                         FriendRelationship.of(friendshipByUser.get(user.getId()), me)))
-                .toList();
-    }
-
-    /**
-     * Up to {@code limit} random people {@code me} could add (not friends, no pending request).
-     * Random for now; later this can rank by mutual friends or festival activity.
-     */
-    @Transactional(readOnly = true)
-    public List<UserSearchResultResponse> suggestions(UUID me, int limit) {
-        List<UUID> candidates = new ArrayList<>(users.findSuggestionCandidateIds(me));
-        Collections.shuffle(candidates);
-        List<UUID> picked = candidates.subList(0, Math.min(limit, candidates.size()));
-
-        Map<UUID, User> byId = users.findAllById(picked).stream()
-                .collect(Collectors.toMap(User::getId, Function.identity()));
-        return picked.stream()
-                .map(byId::get)
-                .filter(Objects::nonNull)
-                .map(user -> new UserSearchResultResponse(UserSummaryResponse.from(user), FriendRelationship.NONE))
                 .toList();
     }
 
