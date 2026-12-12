@@ -1,0 +1,104 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background-color: color-mix(in srgb, var(--surface-underground) 82%, transparent);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid color-mix(in srgb, var(--accent-solid) 26%, var(--border-default));
+}
+
+.inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+
+.brandRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.eqBars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 18px;
+  padding: 2px 4px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent-surface) 80%, var(--surface-underground));
+  border: 1px solid color-mix(in srgb, var(--accent-solid) 45%, transparent);
+}
+
+.eqBar {
+  width: 3px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, var(--freeze-text), var(--accent-solid));
+}
+
+.eqBar:nth-child(1) {
+  height: 8px;
+}
+
+.eqBar:nth-child(2) {
+  height: 14px;
+  background: linear-gradient(180deg, var(--avatar-lavender), var(--accent-solid));
+}
+
+.eqBar:nth-child(3) {
+  height: 10px;
+  background: linear-gradient(180deg, var(--avatar-rose), var(--pro-solid));
+}
+
+.brandTitle {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+}
+
+.editionPill {
+  display: none;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--accent-text);
+  background: color-mix(in srgb, var(--accent-solid) 18%, var(--surface-top));
+  border: 1px solid color-mix(in srgb, var(--accent-solid) 40%, transparent);
+}
+
+@media (min-width: 576px) {
+  .editionPill {
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+.statusBadge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--positive-surface) 75%, var(--surface-underground));
+  border: 1px solid color-mix(in srgb, var(--positive-solid) 45%, transparent);
+}
+
+.statusDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--positive-solid);
+  box-shadow: 0 0 10px var(--positive-solid);
+}
+
+.statusText {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--positive-text);
+}
