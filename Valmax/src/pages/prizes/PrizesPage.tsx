@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { X } from 'lucide-react-native';
+import { Gift, X } from 'lucide-react-native';
 import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/ThemedText';
@@ -7,7 +7,7 @@ import { ThemedView } from '@/components/ThemedView';
 import { Spacing } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
 import { ROUTES } from '@/navigation/routes';
-import { ElevatedButton, IconButton, ScreenHeader } from '@/ui-components';
+import { ElevatedButton, EmptyState, IconButton, ScreenHeader } from '@/ui-components';
 
 import { PrizeRow } from './components/PrizeRow';
 import { usePrizes } from './use-prizes';
@@ -41,12 +41,16 @@ export function PrizesPage() {
     if (prizes.length === 0) {
       return (
         <View style={styles.center}>
-          <ThemedText themeColor="secondary" style={styles.centerText}>
-            No prizes yet. Spin the wheel to win your first one.
-          </ThemedText>
-          <ElevatedButton variant="accent" onPress={() => router.replace(ROUTES.spinWheel)}>
-            Spin the wheel
-          </ElevatedButton>
+          <EmptyState
+            icon={Gift}
+            title="No prizes yet"
+            message="Spin the wheel or grab something in the Shop to fill this up."
+            action={
+              <ElevatedButton variant="primary" onPress={() => router.replace(ROUTES.spinWheel)}>
+                Spin the wheel
+              </ElevatedButton>
+            }
+          />
         </View>
       );
     }
@@ -70,10 +74,13 @@ export function PrizesPage() {
   return (
     <ThemedView style={styles.container}>
       <ScreenHeader
+        eyebrow="Your rewards"
         title="My prizes"
         right={
           <IconButton
-            icon={(color) => <X color={color} size={24} />}
+            variant="filled"
+            size={40}
+            icon={(color) => <X color={color} size={20} />}
             accessibilityLabel="Close"
             onPress={() => router.back()}
           />

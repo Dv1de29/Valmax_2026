@@ -5,7 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { useTabBarScroll } from '@/components/tab-bar/TabBarCollapse';
 import { ThemedView } from '@/components/ThemedView';
-import { Spacing } from '@/constants/theme';
+import { ScreenPadding, Spacing } from '@/constants/theme';
 import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
 import { ROUTES } from '@/navigation/routes';
 import type { FriendshipApiResponse, UserSearchResultApiResponse } from '@/services/api/api.types';
@@ -89,8 +89,8 @@ export function FriendsPage() {
 
   return (
     <ThemedView style={styles.container}>
-      <ScreenHeader title="Friends" />
-      <ScrollView {...scrollProps} contentContainerStyle={[styles.content, { paddingBottom: Spacing.five + bottomSpace }]}>
+      <ScreenHeader eyebrow="Your people" title="Friends" />
+      <ScrollView {...scrollProps} showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, { paddingBottom: Spacing.five + bottomSpace }]}>
         <View style={styles.searchRow}>
           <SearchBar placeholder="Search friends" onPressBar={openSearch} />
         </View>
@@ -140,8 +140,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    paddingHorizontal: Spacing.three,
-    gap: Spacing.four,
+    paddingHorizontal: ScreenPadding,
+    gap: Spacing.five - 4,
   },
   searchRow: {
     flexDirection: 'row',

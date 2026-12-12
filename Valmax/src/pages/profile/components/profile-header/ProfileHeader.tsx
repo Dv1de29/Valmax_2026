@@ -1,69 +1,108 @@
-import { Image } from 'expo-image';
-import { Camera, User } from 'lucide-react-native';
+import { Camera } from 'lucide-react-native';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
+import { Type } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
-import { resolveFileUrl } from '@/services/api/config';
+import type { PlayerProgressApiResponse } from '@/services/api/api.types';
+import { Avatar, CoinBalance, XpBar } from '@/ui-components';
 
 import { AVATAR_SIZE, styles } from './styles';
 
 export interface ProfileHeaderProps {
   username: string;
-  email: string;
-  /** The user's `avatarUrl` from the API. Without one, a person icon is shown. */
-  imageUrl?: string | null;
-  /** Tapping the photo; omit to make it non-interactive. */
+  displayName: string;
+  imageUrl: string | null;
+  /** Level / XP / coins; `null` while loading or offline (the stats card is then hidden). */
+  progress: PlayerProgressApiResponse | null;
+  /** Pick / change / remove the photo. Omit to make the header read-only. */
   onPressPhoto?: () => void;
-  /** Shows a spinner over the photo. */
   isUploading?: boolean;
 }
 
-/** Round profile photo with the username and email centered under it. */
-export function ProfileHeader({ username, email, imageUrl, onPressPhoto, isUploading }: ProfileHeaderProps) {
+/**
+ * Profile identity on the page itself (no hero card): photo or initials, name, @username and the
+ * photo action, then one compact solid card with level, XP progress and coins.
+ */
+export function ProfileHeader({ username, displayName, imageUrl, progress, onPressPhoto, isUploading }: ProfileHeaderProps) {
   const colors = useColors();
-  const uri = resolveFileUrl(imageUrl);
+  const span = progress ? progress.nextLevelXp - progress.levelStartXp : 0;
+  const fraction = progress && span > 0 ? (progress.xp - progress.levelStartXp) / span : 0;
 
   return (
     <View style={styles.container}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={uri ? 'Change profile photo' : 'Add profile photo'}
-        accessibilityState={{ busy: isUploading }}
-        disabled={!onPressPhoto || isUploading}
-        onPress={onPressPhoto}
-        style={({ pressed }) => pressed && styles.pressed}>
-        {/* The background also shows while the photo loads. */}
-        <View style={[styles.avatar, { backgroundColor: colors.surface.underground }]}>
-          {uri ? (
-            <Image
-              source={uri}
-              style={styles.avatar}
-              contentFit="cover"
-              transition={200}
-              accessibilityLabel={`${username}'s profile photo`}
-            />
-          ) : (
-            <User color={colors.text.tertiary} size={AVATAR_SIZE / 2} />
-          )}
+      <View style={styles.identity}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={imageUrl ? 'Change profile photo' : 'Add profile photo'}
+          accessibilityState={{ busy: isUploading }}
+          disabled={!onPressPhoto || isUploading}
+          onPress={onPressPhoto}
+          style={({ pressed }) => pressed && styles.pressed}>
+          <Avatar name={displayName} imageUrl={imageUrl} size={AVATAR_SIZE} />
           {isUploading && (
-            <View style={styles.uploading}>
-              <ActivityIndicator color="#FFFFFF" />
+            <View style={[styles.uploading, { backgroundColor: colors.overlay.scrim }]}>
+              <ActivityIndicator color={colors.text.inverted} />
             </View>
           )}
-        </View>
-        {onPressPhoto && (
-          <View
-            style={[
-              styles.badge,
-              { backgroundColor: colors.cta.primary, borderColor: colors.surface.background },
-            ]}>
-            <Camera color="#FFFFFF" size={16} />
-          </View>
-        )}
-      </Pressable>
+          {onPressPhoto && (
+            <View style={[styles.badge, { backgroundColor: colors.surface.top, borderColor: colors.surface.background }]}>
+              <Camera color={colors.text.primary} size={14} />
+            </View>
+          )}
+        </Pressable>
 
-      <Text style={[styles.username, { color: colors.text.primary }]}>@{username}</Text>
-      <Text style={[styles.email, { color: colors.text.secondary }]}>{email}</Text>
+        <View style={styles.names}>
+          <Text style={[Type.heading, { color: colors.text.primary }]} numberOfLines={1}>
+            {displayName}
+          </Text>
+          <Text style={[Type.body, { color: colors.text.secondary }]} numberOfLines={1}>
+            @{username}
+          </Text>
+          {onPressPhoto ? (
+            <Pressable
+              accessibilityRole="button"
+              disabled={isUploading}
+              onPress={onPressPhoto}
+              hitSlop={8}
+              style={({ pressed }) => [styles.edit, { backgroundColor: colors.surface.selected }, pressed && styles.pressed]}>
+              <Text style={[Type.caption, styles.editText, { color: colors.text.primary }]}>
+                {imageUrl ? 'Edit photo' : 'Add photo'}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+
+      {progress ? (
+        <View style={[styles.stats, { backgroundColor: colors.surface.top, borderColor: colors.border.default }]}>
+          <View style={styles.statRow}>
+            <Stat label="Level" value={String(progress.level)} />
+            <View style={[styles.divider, { backgroundColor: colors.border.default }]} />
+            <Stat label="Total XP" value={progress.xp.toLocaleString()} />
+            <View style={[styles.divider, { backgroundColor: colors.border.default }]} />
+            <View style={styles.stat}>
+              <CoinBalance amount={progress.coins} size="md" />
+              <Text style={[Type.label, { color: colors.text.tertiary }]}>Coins</Text>
+            </View>
+          </View>
+          <View style={styles.progress}>
+            <XpBar progress={fraction} trackColor={colors.surface.selected} />
+            <Text style={[Type.caption, { color: colors.text.secondary }]}>
+              {Math.max(0, progress.nextLevelXp - progress.xp).toLocaleString()} XP to level {progress.level + 1}
+            </Text>
+          </View>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  const colors = useColors();
+  return (
+    <View style={styles.stat}>
+      <Text style={[styles.statValue, { color: colors.text.primary }]}>{value}</Text>
+      <Text style={[Type.label, { color: colors.text.tertiary }]}>{label}</Text>
     </View>
   );
 }

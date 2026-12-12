@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { ChevronRight, Users } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
 import { ROUTES } from '@/navigation/routes';
 import type { SquadApiResponse } from '@/services/api/api.types';
@@ -33,7 +33,7 @@ export function SquadTodayCard({ squad, myUserId }: SquadTodayCardProps) {
         accessibilityRole="button"
         accessibilityLabel="No squad yet. Create or join one on Profile"
         onPress={openProfile}
-        style={({ pressed }) => [styles.card, { backgroundColor: colors.surface.top }, pressed && styles.pressed]}>
+        style={({ pressed }) => [styles.card, { backgroundColor: colors.surface.top, borderColor: colors.border.default }, pressed && styles.pressed]}>
         <View style={[styles.emptyIcon, { backgroundColor: colors.surface.selected }]}>
           <Users color={colors.text.secondary} size={20} />
         </View>
@@ -59,7 +59,7 @@ export function SquadTodayCard({ squad, myUserId }: SquadTodayCardProps) {
       accessibilityRole="button"
       accessibilityLabel={`${squad.name}: ${summary}, ${multiplier} XP. Open Profile`}
       onPress={openProfile}
-      style={({ pressed }) => [styles.card, { backgroundColor: colors.surface.top }, pressed && styles.pressed]}>
+      style={({ pressed }) => [styles.card, { backgroundColor: colors.surface.top, borderColor: colors.border.default }, pressed && styles.pressed]}>
       <View style={styles.avatars}>
         {members.slice(0, MAX_AVATARS).map((member, i) => (
           <Avatar
@@ -95,7 +95,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.three,
     padding: Spacing.three,
-    borderRadius: 24,
+    borderRadius: Radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   pressed: {
     opacity: 0.8,

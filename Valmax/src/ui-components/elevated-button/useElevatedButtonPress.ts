@@ -1,64 +1,37 @@
-import {
-  Easing,
-  interpolate,
-  type SharedValue,
-  useAnimatedStyle,
-} from 'react-native-reanimated';
-
-import { PRESS_3D } from './styles';
+import { Easing, interpolate, type SharedValue, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated';
 
 /** Snappy press in, slightly slower release. */
-export const PRESS_TIMING_IN = { duration: 60, easing: Easing.out(Easing.quad) } as const;
-export const PRESS_TIMING_OUT = { duration: 120, easing: Easing.out(Easing.quad) } as const;
+export const PRESS_TIMING_IN = { duration: 80, easing: Easing.out(Easing.quad) } as const;
+export const PRESS_TIMING_OUT = { duration: 160, easing: Easing.out(Easing.quad) } as const;
+
+/** How far the pill shrinks under the finger. */
+const PRESSED_SCALE = 0.965;
 
 interface PressConfig {
   disabled: boolean;
-  /** The variant's side/top outline width; the lip collapses down to it. */
-  restBorderWidth: number;
-  /** Resting box height, lip included. */
+  /** Resting box height. */
   restHeight: number;
   /** Icon-only buttons have a fixed height instead of a minimum one. */
   isFixedSize: boolean;
 }
 
 /**
- * The "3D press": the bottom lip collapses while the button moves down by the
- * same amount, so its bottom edge stays put and only the top edge drops.
- * `marginBottom` gives back the space the box loses, so nothing around it moves.
- * No shadows, so it looks the same on iOS and Android.
+ * The press feel of Valmax buttons: the pill gently shrinks and dims under the finger and springs
+ * back on release. Respects the system's reduced-motion setting (no scale, dim only).
  *
  * @param isPressed - 0 at rest, 1 fully pressed.
  */
-export function useElevatedButtonPress(
-  isPressed: SharedValue<number>,
-  { disabled, restBorderWidth, restHeight, isFixedSize }: PressConfig,
-) {
-  const travel = PRESS_3D.bottomBorderRest - restBorderWidth;
+export function useElevatedButtonPress(isPressed: SharedValue<number>, { disabled, restHeight, isFixedSize }: PressConfig) {
+  const reduceMotion = useReducedMotion();
 
-  const containerPressStyle = useAnimatedStyle(() => {
-    if (disabled) {
-      const height = restHeight;
-      return isFixedSize
-        ? { borderBottomWidth: PRESS_3D.disabledBottomBorder, height, minHeight: height }
-        : { borderBottomWidth: PRESS_3D.disabledBottomBorder, minHeight: height };
-    }
-
-    const borderBottomWidth = interpolate(
-      isPressed.value,
-      [0, 1],
-      [PRESS_3D.bottomBorderRest, restBorderWidth],
-    );
-    // The box shrinks by exactly what the lip loses, so the face keeps its size.
-    const height = interpolate(isPressed.value, [0, 1], [restHeight, restHeight - travel]);
-
-    return isFixedSize
-      ? { borderBottomWidth, height, minHeight: height }
-      : { borderBottomWidth, minHeight: height };
-  });
+  const containerPressStyle = useAnimatedStyle(() =>
+    isFixedSize ? { height: restHeight, minHeight: restHeight } : { minHeight: restHeight },
+  );
 
   const pressStyle = useAnimatedStyle(() => {
-    const offset = disabled ? 0 : interpolate(isPressed.value, [0, 1], [0, travel]);
-    return { transform: [{ translateY: offset }], marginBottom: offset };
+    if (disabled) return { transform: [{ scale: 1 }], opacity: 1 };
+    const scale = reduceMotion ? 1 : interpolate(isPressed.value, [0, 1], [1, PRESSED_SCALE]);
+    return { transform: [{ scale }], opacity: interpolate(isPressed.value, [0, 1], [1, 0.9]) };
   });
 
   return { containerPressStyle, pressStyle };

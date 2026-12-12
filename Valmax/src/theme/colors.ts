@@ -4,7 +4,9 @@
  * Components read colors by role (`colors.surface.background`, `colors.text.primary`)
  * instead of raw hex values, so the palette can change without touching components.
  *
- * The values below are a starting palette: change them here to restyle the whole app.
+ * Valmax design language: a premium dark festival universe. Deep night backgrounds, layered
+ * violet-tinted surfaces, and neon used as an accent (purple, magenta, cyan, warm sunset), never as
+ * the whole design. Light mode keeps the same hues on soft lilac-white surfaces.
  */
 
 export type ColorMode = 'light' | 'dark';
@@ -199,246 +201,276 @@ export interface SemanticColors {
     cyan: string;
     /** Warm sunset orange. */
     sunset: string;
+    /** Dark frosted pills and chips floating on the artwork. */
+    glass: string;
+    /** Faint white for tracks and dividers on the artwork. */
+    veil: string;
     /** Text and icons on top of the artwork. */
     onArt: string;
     /** Secondary text on the artwork. */
     onArtMuted: string;
   };
+
+  /**
+   * The one brand gradient (purple → pink). Only for primary actions, XP progress and special
+   * rewards; every other surface is solid.
+   */
+  brand: {
+    gradientStart: string;
+    gradientEnd: string;
+    /** Translucent floating surface: the tab bar. */
+    glass: string;
+  };
 }
 
 const lightColors: SemanticColors = {
   text: {
-    primary: '#111111',
-    secondary: '#444444',
-    tertiary: '#666666',
-    disabled: '#AAAAAA',
+    primary: '#191724',
+    secondary: '#696779',
+    tertiary: '#8C8A9B',
+    disabled: '#B9B7C6',
     inverted: '#FFFFFF',
-    interactive: '#2563EB',
+    interactive: '#7234CF',
   },
   surface: {
-    top: '#FAFAFA',
-    background: '#F2F2F2',
-    underground: '#D9D9D9',
-    selected: '#FFFFFF',
-    skeleton: '#D9D9D9',
+    top: '#FFFFFF',
+    background: '#F7F6FC',
+    underground: '#F0EFF7',
+    selected: '#ECEAF4',
+    skeleton: '#ECEAF4',
   },
   cta: {
-    primary: '#222222',
-    secondary: '#666666',
+    primary: '#8B45E8',
+    secondary: '#F0EFF7',
   },
   shadow: {
-    flat: '#111111',
-    dark: '#000000',
-    light: '#D9D9D9',
+    flat: '#191724',
+    dark: '#191724',
+    light: '#E2E0EB',
   },
   border: {
-    default: '#E5E5E5',
-    subtle: '#F2F2F2',
-    strong: '#AAAAAA',
-    stronger: '#666666',
-    accent: '#2563EB',
+    default: '#EAE8F1',
+    subtle: '#F2F1F7',
+    strong: '#DCD9E6',
+    stronger: '#A9A6B8',
+    accent: '#8B45E8',
   },
   accent: {
-    surface: '#EFF6FF',
-    solid: '#2563EB',
-    text: '#1E40AF',
+    surface: '#F3ECFD',
+    solid: '#8B45E8',
+    text: '#7234CF',
     onSolid: '#FFFFFF',
   },
   positive: {
-    surface: '#ECFDF5',
-    solid: '#059669',
-    text: '#065F46',
+    surface: '#E3F6EE',
+    solid: '#1FA676',
+    text: '#137351',
     onSolid: '#FFFFFF',
   },
   pro: {
-    surface: '#F0F9FF',
-    solid: '#0284C7',
-    text: '#0284C7',
+    surface: '#E3F4F8',
+    solid: '#1C98B3',
+    text: '#126C80',
     on_solid: '#FFFFFF',
   },
   negative: {
-    surface: '#FEF2F2',
-    solid: '#DC2626',
-    text: '#991B1B',
+    surface: '#FCE8EE',
+    solid: '#DC3D63',
+    text: '#B0274A',
     onSolid: '#FFFFFF',
   },
   caution: {
-    surface: '#FFFBEB',
-    solid: '#FBBF24',
-    text: '#92400E',
+    surface: '#FDF0E4',
+    solid: '#E58A3F',
+    text: '#A0571A',
     onSolid: '#FFFFFF',
   },
   success: {
-    primary: '#10B981',
-    text: '#34D399',
+    primary: '#1FA676',
+    text: '#137351',
   },
   destructive: {
-    primary: '#B91C1C',
-    text: '#DC2626',
+    primary: '#DC3D63',
+    text: '#B0274A',
   },
   streak: {
-    primary: '#CD7F32',
-    text: '#A0612A',
-    surface: '#F5E6D3',
-    solid: '#D9954E',
+    primary: '#EF65B2',
+    text: '#B83A80',
+    surface: '#FDEBF5',
+    solid: '#EF65B2',
     onSolid: '#FFFFFF',
   },
   freeze: {
-    primary: '#4FB3C8',
-    text: '#2E8A9E',
-    surface: '#DDF2F6',
-    solid: '#4FB3C8',
+    primary: '#1C98B3',
+    text: '#126C80',
+    surface: '#E3F4F8',
+    solid: '#1C98B3',
     onSolid: '#FFFFFF',
   },
   overlay: {
-    scrim: 'rgba(0, 0, 0, 0.5)',
+    scrim: 'rgba(25, 23, 36, 0.40)',
   },
   avatar: {
-    lavender: '#D8C8FF',
-    sky: '#A8D8FF',
-    mint: '#BDEFB5',
-    sun: '#FFD166',
-    peach: '#FFC7A8',
-    rose: '#FFB3D1',
-    onColor: '#111111',
+    lavender: '#E6DAFB',
+    sky: '#D6ECF6',
+    mint: '#D5F1E4',
+    sun: '#FBEACB',
+    peach: '#FBDCCB',
+    rose: '#FADBEA',
+    onColor: '#191724',
   },
   qr: {
     foreground: '#111111',
     background: '#FFFFFF',
   },
   wheel: {
-    sliceA: '#F2DCE3',
-    sliceB: '#F7F5F6',
-    rim: '#A8174A',
-    icon: '#2E3A8C',
-    iconHighlight: '#B3123E',
+    sliceA: '#EFE4FD',
+    sliceB: '#FFFFFF',
+    rim: '#8B45E8',
+    icon: '#7234CF',
+    iconHighlight: '#E0559F',
   },
   festival: {
-    night: '#140A24',
+    night: '#0D0B1C',
     glow: '#A855F7',
-    neon: '#F472B6',
-    cyan: '#5EEAD4',
-    sunset: '#FB923C',
+    neon: '#F4519E',
+    cyan: '#55DDF5',
+    sunset: '#FF9B64',
+    glass: 'rgba(13, 11, 28, 0.62)',
+    veil: 'rgba(255, 255, 255, 0.16)',
     onArt: '#FFFFFF',
-    onArtMuted: '#E9D5FF',
+    onArtMuted: '#D9D1F2',
+  },
+  brand: {
+    gradientStart: '#8B45E8',
+    gradientEnd: '#EF65B2',
+    glass: 'rgba(255, 255, 255, 0.94)',
   },
 };
 
+/** Sophisticated neutral dark: graphite surfaces, purple and pink only as accents. */
 const darkColors: SemanticColors = {
   text: {
-    primary: '#FAFAFA',
-    secondary: '#D4D4D4',
-    tertiary: '#A3A3A3',
-    disabled: '#A3A3A3',
-    inverted: '#111111',
-    interactive: '#2563EB',
+    primary: '#F7F7FA',
+    secondary: '#A7A9B5',
+    tertiary: '#7E8190',
+    disabled: '#555866',
+    inverted: '#101116',
+    interactive: '#C6A4FA',
   },
   surface: {
-    top: '#1A1A1A',
-    background: '#111111',
-    underground: '#000000',
-    selected: '#2A2A2A',
-    skeleton: '#2A2A2A',
+    top: '#191B23',
+    background: '#101116',
+    underground: '#14151B',
+    selected: '#22252F',
+    skeleton: '#22252F',
   },
   cta: {
-    primary: '#2563EB',
-    secondary: '#1E40AF',
+    primary: '#A066F0',
+    secondary: '#22252F',
   },
   shadow: {
-    flat: '#111111',
+    flat: '#000000',
     dark: '#000000',
     light: '#000000',
   },
   border: {
-    default: '#2A2A2A',
-    subtle: '#111111',
-    strong: '#404040',
-    stronger: '#666666',
-    accent: '#2563EB',
+    default: '#252833',
+    subtle: '#1D1F28',
+    strong: '#30333F',
+    stronger: '#454959',
+    accent: '#A066F0',
   },
   accent: {
-    surface: '#172554',
-    solid: '#2563EB',
-    text: '#BFDBFE',
+    surface: '#2A2438',
+    solid: '#A066F0',
+    text: '#C6A4FA',
     onSolid: '#FFFFFF',
   },
   positive: {
-    surface: '#022C22',
-    solid: '#10B981',
-    text: '#A7F3D0',
-    onSolid: '#FFFFFF',
+    surface: '#16292A',
+    solid: '#45C996',
+    text: '#7ADDB6',
+    onSolid: '#06150F',
   },
   pro: {
-    surface: '#075985',
-    solid: '#0284C7',
-    text: '#7DD3FC',
-    on_solid: '#FFFFFF',
+    surface: '#172A33',
+    solid: '#4CC4DD',
+    text: '#86D8EA',
+    on_solid: '#04161B',
   },
   negative: {
-    surface: '#450A0A',
-    solid: '#EF4444',
-    text: '#FECACA',
+    surface: '#33191F',
+    solid: '#F2617F',
+    text: '#FF93A8',
     onSolid: '#FFFFFF',
   },
   caution: {
-    surface: '#451A03',
-    solid: '#F59E0B',
-    text: '#FDE68A',
-    onSolid: '#FFFFFF',
+    surface: '#30251B',
+    solid: '#F09A5C',
+    text: '#F6BB8E',
+    onSolid: '#1A0D04',
   },
   success: {
-    primary: '#10B981',
-    text: '#34D399',
+    primary: '#45C996',
+    text: '#7ADDB6',
   },
   destructive: {
-    primary: '#B91C1C',
-    text: '#DC2626',
+    primary: '#F2617F',
+    text: '#FF93A8',
   },
   streak: {
-    primary: '#CD7F32',
-    text: '#E0A872',
-    surface: '#5C3A1A',
-    solid: '#D9954E',
+    primary: '#EF65B2',
+    text: '#F59ACB',
+    surface: '#33202C',
+    solid: '#EF65B2',
     onSolid: '#FFFFFF',
   },
   freeze: {
-    primary: '#4FB3C8',
-    text: '#8FD3E2',
-    surface: '#1D4F5A',
-    solid: '#4FB3C8',
-    onSolid: '#FFFFFF',
+    primary: '#4CC4DD',
+    text: '#86D8EA',
+    surface: '#172A33',
+    solid: '#4CC4DD',
+    onSolid: '#04161B',
   },
   overlay: {
-    scrim: 'rgba(0, 0, 0, 0.5)',
+    scrim: 'rgba(5, 5, 8, 0.68)',
   },
   avatar: {
-    lavender: '#D8C8FF',
-    sky: '#A8D8FF',
-    mint: '#BDEFB5',
-    sun: '#FFD166',
-    peach: '#FFC7A8',
-    rose: '#FFB3D1',
-    onColor: '#111111',
+    lavender: '#C9B5F5',
+    sky: '#A9D9EC',
+    mint: '#A9E2C9',
+    sun: '#F2D39A',
+    peach: '#F2BFA4',
+    rose: '#F2B3D2',
+    onColor: '#14151B',
   },
   qr: {
     foreground: '#111111',
     background: '#FFFFFF',
   },
   wheel: {
-    sliceA: '#F2DCE3',
-    sliceB: '#F7F5F6',
-    rim: '#A8174A',
-    icon: '#2E3A8C',
-    iconHighlight: '#B3123E',
+    sliceA: '#2A2438',
+    sliceB: '#22252F',
+    rim: '#A066F0',
+    icon: '#C6A4FA',
+    iconHighlight: '#EF65B2',
   },
   festival: {
-    night: '#140A24',
+    night: '#0D0B1C',
     glow: '#A855F7',
-    neon: '#F472B6',
-    cyan: '#5EEAD4',
-    sunset: '#FB923C',
+    neon: '#F4519E',
+    cyan: '#55DDF5',
+    sunset: '#FF9B64',
+    glass: 'rgba(13, 11, 28, 0.62)',
+    veil: 'rgba(255, 255, 255, 0.16)',
     onArt: '#FFFFFF',
-    onArtMuted: '#E9D5FF',
+    onArtMuted: '#D9D1F2',
+  },
+  brand: {
+    gradientStart: '#9B5CF0',
+    gradientEnd: '#E95DAA',
+    glass: 'rgba(25, 27, 35, 0.94)',
   },
 };
 

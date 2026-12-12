@@ -5,10 +5,10 @@ import QRCode from 'react-native-qrcode-svg';
 
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
-import { Fonts, Spacing } from '@/constants/theme';
+import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
 import type { WonPrizeApiResponse } from '@/services/api/api.types';
-import { ElevatedButton, ScreenHeader } from '@/ui-components';
+import { ElevatedButton, GradientFill, ScreenHeader } from '@/ui-components';
 import { formatDateTime } from '@/utils/format-date-time';
 
 import { VoucherStatusBadge } from '../components/VoucherStatusBadge';
@@ -45,25 +45,29 @@ export function VoucherPage({ prizeId }: { prizeId: string }) {
     const isActive = prize.status === 'ACTIVE';
     return (
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={[styles.qrCard, { backgroundColor: colors.wheel.sliceB, borderColor: colors.wheel.rim }]}>
-          <View style={!isActive && styles.qrFaded}>
-            <QRCode
-              value={prize.voucherCode}
-              size={QR_SIZE}
-              color={colors.wheel.icon}
-              backgroundColor={colors.wheel.sliceB}
-            />
-          </View>
-          {!isActive && (
-            <View style={styles.stamp}>
-              <ThemedText type="subtitle" style={[styles.stampText, { color: colors.wheel.rim }]}>
-                {prize.status === 'USED' ? 'USED' : 'EXPIRED'}
-              </ThemedText>
+        {/* A ticket: gradient frame around a white card, so the QR stays dark-on-white and scannable. */}
+        <View style={styles.ticket}>
+          <GradientFill from={colors.brand.gradientStart} to={colors.brand.gradientEnd} />
+          <View style={[styles.qrCard, { backgroundColor: colors.qr.background }]}>
+            <View style={!isActive && styles.qrFaded}>
+              <QRCode
+                value={prize.voucherCode}
+                size={QR_SIZE}
+                color={colors.qr.foreground}
+                backgroundColor={colors.qr.background}
+              />
             </View>
-          )}
-          <ThemedText type="smallBold" style={[styles.code, { color: colors.wheel.icon }]} selectable>
-            {prize.voucherCode}
-          </ThemedText>
+            {!isActive && (
+              <View style={styles.stamp}>
+                <ThemedText type="subtitle" style={[styles.stampText, { color: colors.negative.solid }]}>
+                  {prize.status === 'USED' ? 'USED' : 'EXPIRED'}
+                </ThemedText>
+              </View>
+            )}
+            <ThemedText type="smallBold" style={[styles.code, { color: colors.qr.foreground }]} selectable>
+              {prize.voucherCode}
+            </ThemedText>
+          </View>
         </View>
 
         <View style={styles.details}>
@@ -92,7 +96,7 @@ export function VoucherPage({ prizeId }: { prizeId: string }) {
 
   return (
     <ThemedView style={styles.container}>
-      <ScreenHeader title="Voucher" showBack />
+      <ScreenHeader eyebrow="Show at the stand" title="Voucher" showBack />
       {renderBody()}
     </ThemedView>
   );
@@ -134,12 +138,17 @@ const styles = StyleSheet.create({
     gap: Spacing.four,
     alignItems: 'center',
   },
+  ticket: {
+    alignSelf: 'center',
+    padding: 3,
+    borderRadius: Radius.xl,
+    overflow: 'hidden',
+  },
   qrCard: {
     alignItems: 'center',
-    gap: Spacing.three,
     padding: Spacing.four,
-    borderRadius: Spacing.four,
-    borderWidth: 3,
+    gap: Spacing.three,
+    borderRadius: Radius.xl - 3,
   },
   qrFaded: {
     opacity: 0.15,

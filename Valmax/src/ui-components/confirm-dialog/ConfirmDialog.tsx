@@ -64,7 +64,7 @@ export function ConfirmDialog({
         <Pressable
           accessibilityRole="alert"
           onPress={() => undefined}
-          style={[styles.card, { backgroundColor: colors.surface.selected }]}>
+          style={[styles.card, { backgroundColor: colors.surface.top, borderColor: colors.border.default }]}>
           <View style={styles.text}>
             <ThemedText style={styles.title}>{title}</ThemedText>
             {message ? <ThemedText themeColor="secondary">{message}</ThemedText> : null}
@@ -104,14 +104,16 @@ const styles = StyleSheet.create({
     gap: Spacing.four,
     padding: Spacing.four,
     borderRadius: 28,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   text: {
     gap: Spacing.two,
   },
   title: {
-    fontSize: 20,
-    lineHeight: 26,
+    fontSize: 22,
+    lineHeight: 28,
     fontWeight: 700,
+    letterSpacing: -0.4,
   },
   buttons: {
     flexDirection: 'row',
