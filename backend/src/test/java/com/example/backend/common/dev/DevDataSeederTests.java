@@ -9,10 +9,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.example.backend.organization.OrganizationRepository;
 import com.example.backend.squad.SquadInviteRepository;
 import com.example.backend.squad.SquadMemberRepository;
 import com.example.backend.squad.SquadRepository;
+import com.example.backend.user.User;
 import com.example.backend.user.UserRepository;
+import com.example.backend.user.UserRole;
 
 @SpringBootTest(properties = {
     "app.dev-seed.enabled=true",
@@ -37,6 +40,9 @@ class DevDataSeederTests {
     private SquadInviteRepository squadInvites;
 
     @Autowired
+    private OrganizationRepository organizations;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @Test
@@ -45,14 +51,22 @@ class DevDataSeederTests {
         // Already ran on startup; running again must not duplicate anything.
         seeder.run(new DefaultApplicationArguments());
 
-        assertThat(users.count()).isEqualTo(12);
-        assertThat(DevDataSeeder.PROFILES).hasSize(12);
+        assertThat(users.count()).isEqualTo(13);
+        assertThat(DevDataSeeder.PROFILES).hasSize(13);
         DevDataSeeder.PROFILES.forEach(profile -> {
             var user = users.findByEmail(profile.email()).orElseThrow();
             assertThat(user.getUsername()).isEqualTo(profile.username());
-            assertThat(user.getRole()).isEqualTo(profile.role());
+            // Organization members' role comes from the organization (checked below).
+            if (!DevDataSeeder.ORGANIZATION_MEMBERS.contains(profile.username())) {
+                assertThat(user.getRole()).isEqualTo(profile.role());
+            }
             assertThat(passwordEncoder.matches(DevDataSeeder.DEMO_PASSWORD, user.getPasswordHash())).isTrue();
         });
+        assertThat(users.findByEmail(DevDataSeeder.ADMIN_EMAIL))
+                .isPresent()
+                .get()
+                .extracting(u -> u.getRole())
+                .isEqualTo(UserRole.ADMIN);
 
         assertThat(squads.count()).isEqualTo(1);
         var demo = users.findByEmail(DevDataSeeder.DEMO_EMAIL).orElseThrow();
@@ -65,5 +79,13 @@ class DevDataSeederTests {
         assertThat(squadInvites.findPendingFor(invitee.getId()))
                 .singleElement()
                 .satisfies(invite -> assertThat(invite.getSquad().getId()).isEqualTo(squad.getId()));
+
+        assertThat(organizations.count()).isEqualTo(1);
+        var organization = organizations.findByName(DevDataSeeder.ORGANIZATION_NAME).orElseThrow();
+        DevDataSeeder.ORGANIZATION_MEMBERS.forEach(username ->
+                assertThat(users.findByUsername(username).orElseThrow())
+                        .satisfies(member -> assertThat(member.isMemberOf(organization)).isTrue())
+                        .extracting(User::getRole).isEqualTo(UserRole.ORGANIZATION_MEMBER));
+        assertThat(demo.getOrganization()).isNull();
     }
 }

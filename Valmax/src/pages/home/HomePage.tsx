@@ -1,39 +1,71 @@
-import { useRouter } from 'expo-router';
-import { Gift } from 'lucide-react-native';
-import { StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useTabBarScroll } from '@/components/tab-bar/TabBarCollapse';
+import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
-import { WheelGlyph } from '@/components/WheelGlyph';
 import { Spacing } from '@/constants/theme';
-import { ROUTES } from '@/navigation/routes';
-import { IconButton } from '@/ui-components';
+import { useColors } from '@/hooks/use-colors';
+import { useAppSelector } from '@/store';
+import { selectCurrentUser } from '@/store/auth/auth.slice';
+import { ElevatedButton } from '@/ui-components';
 
-const ROUND_BUTTON_SIZE = 44;
+import { HomeTopBar } from './components/HomeTopBar';
+import { LineupSection } from './components/LineupSection';
+import { MapTeaserCard } from './components/MapTeaserCard';
+import { ProgressHero } from './components/ProgressHero';
+import { SectionHeader } from './components/SectionHeader';
+import { SquadTodayCard } from './components/SquadTodayCard';
+import { useHome } from './use-home';
+import { useMapDiscovery } from './use-map-discovery';
 
+/**
+ * Home, top to bottom: top bar (profile, search, wheel, prizes), progress hero, the line-up,
+ * the map teaser, and a compact squad summary (tap it to manage the squad on Profile).
+ */
 export function HomePage() {
-  const router = useRouter();
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const { scrollProps, bottomSpace } = useTabBarScroll();
+  const user = useAppSelector(selectCurrentUser);
+  const home = useHome();
+  const discovery = useMapDiscovery();
 
   return (
     <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
-        <View style={styles.topBar}>
-          <IconButton
-            variant="filled"
-            size={ROUND_BUTTON_SIZE}
-            icon={() => <WheelGlyph size={ROUND_BUTTON_SIZE - 14} />}
-            accessibilityLabel="Spin the wheel"
-            onPress={() => router.push(ROUTES.spinWheel)}
-          />
-          <IconButton
-            variant="filled"
-            size={ROUND_BUTTON_SIZE}
-            icon={(color) => <Gift color={color} size={22} />}
-            accessibilityLabel="My prizes"
-            onPress={() => router.push(ROUTES.prizes)}
-          />
-        </View>
-      </SafeAreaView>
+      <ScrollView
+        {...scrollProps}
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: insets.top + Spacing.two, paddingBottom: Spacing.five + bottomSpace },
+        ]}>
+        <HomeTopBar name={user?.displayName ?? ''} avatarUrl={user?.avatarUrl ?? null} canSpin={home.canSpin} />
+
+        {home.isLoading && !home.progress ? (
+          <ActivityIndicator color={colors.accent.solid} style={styles.loader} />
+        ) : home.error && !home.progress ? (
+          <View style={styles.errorBox}>
+            <ThemedText themeColor="secondary" style={styles.center}>
+              {home.error}
+            </ThemedText>
+            <ElevatedButton variant="secondary" onPress={home.reload}>
+              Try again
+            </ElevatedButton>
+          </View>
+        ) : (
+          <>
+            {home.progress && <ProgressHero progress={home.progress} />}
+            <LineupSection artists={home.lineup} onToggleSave={home.toggleSave} />
+            <MapTeaserCard discovery={discovery} />
+            {user && (
+              <View style={styles.section}>
+                <SectionHeader title="Your squad today" />
+                <SquadTodayCard squad={home.squad} myUserId={user.id} />
+              </View>
+            )}
+          </>
+        )}
+      </ScrollView>
     </ThemedView>
   );
 }
@@ -42,11 +74,22 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  topBar: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: Spacing.two,
+  content: {
     paddingHorizontal: Spacing.three,
-    paddingTop: Spacing.two,
+    gap: Spacing.four,
+  },
+  loader: {
+    marginVertical: Spacing.six,
+  },
+  errorBox: {
+    alignItems: 'center',
+    gap: Spacing.three,
+    paddingVertical: Spacing.five,
+  },
+  center: {
+    textAlign: 'center',
+  },
+  section: {
+    gap: Spacing.three,
   },
 });

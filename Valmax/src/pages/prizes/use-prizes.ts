@@ -3,7 +3,7 @@ import { useCallback, useRef, useState } from 'react';
 
 import { apiErrorMessage } from '@/services/api/api-error';
 import type { WonPrizeApiResponse } from '@/services/api/api.types';
-import { getMyPrizes } from '@/services/api/wheel.api';
+import { getMyPrizes } from '@/services/api/prizes.api';
 
 const PAGE_SIZE = 20;
 

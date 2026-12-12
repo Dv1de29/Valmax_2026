@@ -1,12 +1,12 @@
-package com.example.backend.wheel.dto;
+package com.example.backend.prize.dto;
 
 import java.time.Instant;
 import java.util.UUID;
 
-import com.example.backend.wheel.PrizeSource;
-import com.example.backend.wheel.VoucherStatus;
-import com.example.backend.wheel.WheelIcon;
-import com.example.backend.wheel.WonPrize;
+import com.example.backend.prize.PrizeSource;
+import com.example.backend.prize.VoucherStatus;
+import com.example.backend.prize.PrizeIcon;
+import com.example.backend.prize.WonPrize;
 
 /**
  * A voucher in My prizes, won on the wheel or bought in the shop: the code (shown as a QR),
@@ -23,7 +23,7 @@ public record WonPrizeResponse(
         PrizeSource source,
         String segmentId,
         String label,
-        WheelIcon icon,
+        PrizeIcon icon,
         String voucherCode,
         String location,
         Instant wonAt,

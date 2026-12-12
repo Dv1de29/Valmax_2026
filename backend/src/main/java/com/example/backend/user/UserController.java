@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.example.backend.common.security.CurrentUser;
+import com.example.backend.user.dto.PlayerProgressResponse;
 import com.example.backend.user.dto.UserResponse;
 import com.example.backend.user.dto.UserSearchResultResponse;
 
@@ -27,15 +28,23 @@ import jakarta.validation.constraints.Size;
 public class UserController {
 
     private final UserService userService;
+    private final PlayerProgressService progressService;
 
-    public UserController(UserService userService) {
+    public UserController(UserService userService, PlayerProgressService progressService) {
         this.userService = userService;
+        this.progressService = progressService;
     }
 
     /** The signed-in user's profile. */
     @GetMapping("/me")
     public UserResponse me(@AuthenticationPrincipal Jwt jwt) {
         return userService.getProfile(CurrentUser.id(jwt));
+    }
+
+    /** {@code GET /api/users/me/progress}: XP, level, wristband, coins, hype and the festival day (Home's hero). */
+    @GetMapping("/me/progress")
+    public PlayerProgressResponse progress(@AuthenticationPrincipal Jwt jwt) {
+        return progressService.getProgress(CurrentUser.id(jwt));
     }
 
     /**

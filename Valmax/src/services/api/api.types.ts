@@ -21,7 +21,14 @@ export interface HealthApiResponse {
   status: 'ok';
 }
 
-export type UserRoleApi = 'USER' | 'ADMIN';
+/** `ORGANIZATION_MEMBER`: the account works for an organization (festival staff, sponsor, …). */
+export type UserRoleApi = 'USER' | 'ORGANIZATION_MEMBER' | 'ADMIN';
+
+/** An organization embedded in other responses (backend `OrganizationSummaryResponse`). */
+export interface OrganizationSummaryApiResponse {
+  id: string;
+  name: string;
+}
 
 /** `GET /api/users/me` (backend `UserResponse`). Dates are ISO-8601 strings. */
 export interface UserApiResponse {
@@ -32,6 +39,8 @@ export interface UserApiResponse {
   /** Path like `/api/files/avatars/x.jpg` (or a full URL); pass it through `resolveFileUrl`. */
   avatarUrl: string | null;
   role: UserRoleApi;
+  /** Who they work for; `null` for regular festival-goers. */
+  organization: OrganizationSummaryApiResponse | null;
   createdAt: string;
 }
 
@@ -191,14 +200,14 @@ export interface RefreshTokenPayload {
   refreshToken: string;
 }
 
-/** Picture on a prize-wheel slice (backend `WheelIcon`). */
-export type WheelIconApi = 'TICKET' | 'GIFT' | 'STAR' | 'CLOVER';
+/** Picture of a prize: on its wheel slice, shop voucher and in My prizes (backend `PrizeIcon`). */
+export type PrizeIconApi = 'TICKET' | 'GIFT' | 'STAR' | 'CLOVER';
 
 /** One slice of the prize wheel (backend `WheelSegmentResponse`). */
 export interface WheelSegmentApiResponse {
   id: string;
   label: string;
-  icon: WheelIconApi;
+  icon: PrizeIconApi;
 }
 
 /** `GET /api/wheel` (backend `WheelResponse`): the slices, clockwise from the top. */
@@ -223,7 +232,7 @@ export interface WonPrizeApiResponse {
   /** The wheel slice or shop item it came from, e.g. `free-water` or `official-tshirt`. */
   segmentId: string;
   label: string;
-  icon: WheelIconApi;
+  icon: PrizeIconApi;
   /** Shown as a QR at the stand to redeem it, e.g. `VMX-K7P2-Q9MD`. */
   voucherCode: string;
   /** Where to redeem it, e.g. `Bar Laguna, Beach Stage`; `null` for older prizes. */
@@ -281,4 +290,46 @@ export interface ShopApiResponse {
 export interface PurchaseApiResponse {
   coins: number;
   item: ShopItemApiResponse;
+}
+
+/** Wristband tier, earned by level (backend `Wristband`). */
+export type WristbandApi = 'ROOKIE' | 'MAINSTAGE' | 'LEGEND';
+
+/** `GET /api/users/me/progress` (backend `PlayerProgressResponse`): the numbers on Home's hero card. */
+export interface PlayerProgressApiResponse {
+  xp: number;
+  level: number;
+  /** XP at which the current level started (for the progress bar). */
+  levelStartXp: number;
+  /** XP at which the next level starts. */
+  nextLevelXp: number;
+  wristband: WristbandApi;
+  coins: number;
+  /** 0 to `maxHype` stars. */
+  hypeLevel: number;
+  maxHype: number;
+  /** Today's festival day (1-based), or `null` before or after the festival. */
+  festivalDay: number | null;
+  festivalDays: number;
+}
+
+/** One set in the line-up (backend `LineupArtistResponse`). Dates are ISO-8601. */
+export interface LineupArtistApiResponse {
+  id: string;
+  name: string;
+  /** e.g. `House / Disco` */
+  genre: string;
+  /** e.g. `Ocean Drive` */
+  stage: string;
+  /** Festival day it belongs to (a set after midnight counts for the evening before). */
+  festivalDay: number;
+  startsAt: string;
+  endsAt: string;
+  /** Whether I saved it ("Save set"). */
+  saved: boolean;
+}
+
+/** `GET /api/lineup` (backend `LineupResponse`): the sets in time order. */
+export interface LineupApiResponse {
+  artists: LineupArtistApiResponse[];
 }

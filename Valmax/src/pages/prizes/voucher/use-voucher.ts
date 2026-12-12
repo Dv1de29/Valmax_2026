@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { apiErrorMessage } from '@/services/api/api-error';
 import type { WonPrizeApiResponse } from '@/services/api/api.types';
-import { getMyPrize } from '@/services/api/wheel.api';
+import { getMyPrize } from '@/services/api/prizes.api';
 
 /** How often an active voucher re-checks its status, so it flips to "Used" right after the stand scans it. */
 const POLL_MS = 4000;

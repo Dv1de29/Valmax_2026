@@ -5,6 +5,7 @@ import java.util.Locale;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,10 +13,12 @@ import org.springframework.transaction.annotation.Transactional;
 import com.example.backend.auth.dto.AuthResponse;
 import com.example.backend.auth.dto.LoginRequest;
 import com.example.backend.auth.dto.RegisterRequest;
+import com.example.backend.common.error.ApiException;
 import com.example.backend.common.error.ConflictException;
 import com.example.backend.common.error.UnauthorizedException;
 import com.example.backend.user.User;
 import com.example.backend.user.UserRepository;
+import com.example.backend.user.UserRole;
 import com.example.backend.user.dto.UserResponse;
 
 /**
@@ -74,6 +77,23 @@ public class AuthService {
         String hash = user != null ? user.getPasswordHash() : dummyPasswordHash;
         boolean passwordMatches = passwordEncoder.matches(request.password(), hash);
         if (user == null || !passwordMatches) {
+            throw new UnauthorizedException("invalid_credentials", INVALID_CREDENTIALS_MESSAGE);
+        }
+        return issueSession(user);
+    }
+
+    /**
+     * Admin-panel login: verifies the email belongs to an {@link UserRole#ADMIN} account
+     * before checking the password, so non-admin emails always receive a clear 403 error.
+     */
+    @Transactional
+    public AuthResponse adminLogin(LoginRequest request) {
+        String email = request.email().trim().toLowerCase(Locale.ROOT);
+        User user = users.findByEmail(email).orElse(null);
+        if (user == null || user.getRole() != UserRole.ADMIN) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "not_admin", "This account is not an admin account.");
+        }
+        if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new UnauthorizedException("invalid_credentials", INVALID_CREDENTIALS_MESSAGE);
         }
         return issueSession(user);

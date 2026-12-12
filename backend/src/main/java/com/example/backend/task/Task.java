@@ -1,9 +1,11 @@
 package com.example.backend.task;
 
 import java.time.Instant;
+import java.util.Objects;
 
 import com.example.backend.common.persistence.BaseEntity;
 import com.example.backend.map.MapLocation;
+import com.example.backend.organization.Organization;
 
 import org.hibernate.Hibernate;
 
@@ -23,19 +25,22 @@ import jakarta.validation.constraints.Min;
 /**
  * Parent of every kind of task: something users can do at the festival, alone or with friends.
  * Users attempt a task through a {@link TaskSession}; completing it awards {@code points} to every member.
+ * Every task belongs to an {@link Organization}, whose members will get their own role on it.
  *
  * <p><b>Inheritance (JOINED):</b> the fields here live in {@code tasks}; each subclass adds its own
- * table (e.g. {@code generic_tasks}) sharing the same {@code id}. The {@code type} column says which
+ * table (e.g. {@code treasure_hunt_tasks}) sharing the same {@code id}. The {@code type} column says which
  * subclass a row is. Queries on {@code Task} (e.g. {@code TaskRepository.findAll}) return the right
  * subclass instances.
  *
  * <p><b>Adding a kind of task:</b> add a {@link TaskType} value, then a subclass with
- * {@code @Entity}, {@code @Table(name = "<kind>_tasks")}, {@code @DiscriminatorValue("<TYPE>")} and its own
- * fields, and return the type from {@link #getType()}. See {@link GenericTask}.
+ * {@code @Entity}, {@code @Table(name = "<kind>_tasks")}, {@code @DiscriminatorValue("<Value>")} and its own
+ * fields, and return the type from {@link #getType()}. See {@link TreasureHuntTask}.
  * Keep completion rules out of entities; they go in a service.
  */
 @Entity
-@Table(name = "tasks", indexes = @Index(name = "idx_tasks_location", columnList = "location_id"))
+@Table(name = "tasks", indexes = {
+        @Index(name = "idx_tasks_location", columnList = "location_id"),
+        @Index(name = "idx_tasks_organization", columnList = "organization_id")})
 @Inheritance(strategy = InheritanceType.JOINED)
 @DiscriminatorColumn(name = "type", discriminatorType = DiscriminatorType.STRING, length = 30)
 public abstract class Task extends BaseEntity {
@@ -49,6 +54,11 @@ public abstract class Task extends BaseEntity {
     @Min(0)
     @Column(nullable = false)
     private int points;
+
+    /** Who runs this task. Required: every task belongs to exactly one organization. */
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "organization_id", nullable = false)
+    private Organization organization;
 
     /** Where it happens on the map; {@code null} for tasks not tied to a place. */
     @ManyToOne(fetch = FetchType.LAZY)
@@ -76,9 +86,10 @@ public abstract class Task extends BaseEntity {
         // for JPA
     }
 
-    protected Task(String title, int points) {
+    protected Task(String title, int points, Organization organization) {
         this.title = title;
         this.points = points;
+        setOrganization(organization);
     }
 
     public String getTitle() {
@@ -103,6 +114,15 @@ public abstract class Task extends BaseEntity {
 
     public void setPoints(int points) {
         this.points = points;
+    }
+
+    public Organization getOrganization() {
+        return organization;
+    }
+
+    /** Moves the task to another organization; it can't be left without one. */
+    public void setOrganization(Organization organization) {
+        this.organization = Objects.requireNonNull(organization, "A task must belong to an organization");
     }
 
     public MapLocation getLocation() {

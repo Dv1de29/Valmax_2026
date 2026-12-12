@@ -1,4 +1,4 @@
-package com.example.backend.wheel;
+package com.example.backend.prize;
 
 /** Where a voucher in My prizes came from. */
 public enum PrizeSource {

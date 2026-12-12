@@ -4,9 +4,13 @@ import { apiErrorMessage } from '@/services/api/api-error';
 import type { SquadApiResponse, SquadInviteApiResponse } from '@/services/api/api.types';
 import {
   acceptSquadInvite,
+  createSquad,
   declineSquadInvite,
+  deleteSquad as deleteMySquad,
   getMySquad,
   getMySquadInvites,
+  joinSquad,
+  leaveSquad,
   removeSquadMember,
 } from '@/services/api/squads.api';
 
@@ -15,7 +19,7 @@ type Status = 'loading' | 'ready' | 'error';
 /**
  * The signed-in user's squad for the Profile page. `squad` is `null` when they're not in one;
  * then `invites` holds the squad invites waiting for their answer.
- * `reload()` refetches (e.g. on screen focus); `kick` is the leader's remove action;
+ * `reload()` refetches (e.g. on screen focus); `kick` is the leader's remove action; `create` / `join` start or join one;
  * `acceptInvite` / `declineInvite` answer an invite.
  */
 export function useMySquad() {
@@ -76,19 +80,58 @@ export function useMySquad() {
     [reload],
   );
 
+  /** I'm in `joined` now: show it. The server dropped my invites when I joined. */
+  const showJoined = useCallback((joined: SquadApiResponse) => {
+    setActionError(null);
+    setSquad(joined);
+    setInvites([]);
+  }, []);
+
+  /** Creates a squad I lead. Rejects with the API error so the sheet can show it under the field. */
+  const create = useCallback(async (name: string) => showJoined(await createSquad(name)), [showJoined]);
+
+  /** Joins by code. Rejects with the API error (`squad_not_found`, `squad_full`, …) for the sheet. */
+  const join = useCallback(async (code: string) => showJoined(await joinSquad(code)), [showJoined]);
+
+  /** Runs a leave/delete request, then reloads into the empty state (with any invites). On failure the squad stays, with an error. */
+  const exitSquad = useCallback(
+    async (request: () => Promise<void>, failureMessage: string) => {
+      setActionError(null);
+      try {
+        await request();
+      } catch (cause) {
+        setActionError(apiErrorMessage(cause, failureMessage));
+        return;
+      }
+      await reload();
+    },
+    [reload],
+  );
+
+  /** Leaves my squad: a leader hands over, and the last member deletes it. */
+  const leave = useCallback(
+    () => exitSquad(leaveSquad, "Couldn't leave your squad. Please try again."),
+    [exitSquad],
+  );
+
+  /** Leader only: deletes my squad for everyone, then reloads like `leave`. */
+  const deleteSquad = useCallback(
+    () => exitSquad(deleteMySquad, "Couldn't delete your squad. Please try again."),
+    [exitSquad],
+  );
+
   /** Joins the invite's squad; the card switches to it. */
   const acceptInvite = useCallback(
     async (inviteId: string) => {
       setActionError(null);
       try {
-        setSquad(await acceptSquadInvite(inviteId));
-        setInvites([]);
+        showJoined(await acceptSquadInvite(inviteId));
       } catch (cause) {
         setActionError(apiErrorMessage(cause, "Couldn't join that squad. Please try again."));
         void reload();
       }
     },
-    [reload],
+    [reload, showJoined],
   );
 
   /** Optimistic decline: the invite disappears at once, and comes back if the server refuses. */
@@ -104,5 +147,5 @@ export function useMySquad() {
     }
   }, []);
 
-  return { squad, invites, status, error, actionError, reload, kick, acceptInvite, declineInvite };
+  return { squad, invites, status, error, actionError, reload, kick, leave, deleteSquad, create, join, acceptInvite, declineInvite };
 }
