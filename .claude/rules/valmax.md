@@ -109,7 +109,7 @@ app/
 - Surfaces are solid. The one brand gradient (`colors.brand.gradientStart → gradientEnd`) is allowed only on primary buttons, XP progress (bar, level ring), the voucher ticket and the logo mark; plus the dark fade on the map card's image. No page glows, no gradient cards, no neon borders; shadows only from `Elevation` (kept faint).
 - Layout constants in `constants/theme.ts`: `ScreenPadding` (20, the side margin of every screen), `Radius` (sm 12, md 18, lg 24 for cards, xl 32 for sheets, pill), `Type` (display, title, heading, subheading, body, caption, label = small uppercase eyebrow, button), `Elevation`, `IconSize`.
 - Artwork (map card, line-up art) stays dark in both modes: use `colors.festival` (`night`, `glass`, `veil`, `cyan`, `neon`, `onArt`, `onArtMuted`) on it, never `text.*`/`surface.*`, which flip with the mode. `colors.brand.glass` is only the floating tab bar.
-- Building blocks in `@/ui-components` (reuse them before styling by hand): `Card` (default / sunken), `SectionHeader` (eyebrow, title, action), `PressableScale` (spring press + optional haptic; `outerStyle={{ flex: 1 }}` to fill a row), `GradientFill` (for the allowed cases above), `StatusBadge`, `CoinBalance`, `XpBar`, `LevelBadge`, `EmptyState`, plus `ElevatedButton`, `TextField`, `SearchBar`, `BottomSheet`, `ConfirmDialog`, `IconButton`, and `SettingsSection` + `SettingRow` (titled card of icon rows with a chevron: Settings, Developer menu, Profile's Games). `ScreenHeader` puts `right` actions on the title row (next to Back on pushed screens), so they never float alone.
+- Building blocks in `@/ui-components` (reuse them before styling by hand): `Card` (default / sunken), `SectionHeader` (eyebrow, title, action), `PressableScale` (spring press + optional haptic; `outerStyle={{ flex: 1 }}` to fill a row), `GradientFill` (for the allowed cases above), `StatusBadge`, `CoinBalance`, `XpBar`, `LevelBadge`, `EmptyState`, plus `ElevatedButton`, `TextField`, `SearchBar`, `BottomSheet`, `ConfirmDialog`, `IconButton`, `SettingsSection` + `SettingRow` (titled card of icon rows with a chevron: Settings, Developer menu, Profile's Leaderboard and Games), and `SegmentedControl` (equal-width tabs in a sunken track: the leaderboard's Daily / Festival, `AppearancePicker`). `ScreenHeader` puts `right` actions on the title row (next to Back on pushed screens), so they never float alone.
 - Motion: Reanimated, short springs, staggered `FadeInDown` on Home; every animation respects `useReducedMotion()`. On web, entering animations are skipped (they freeze half-way there). An absolute `Svg` needs `width="100%" height="100%"` or web draws it 300×150.
 
 ## Calling the backend
@@ -206,4 +206,11 @@ app/
   - **Time:** phases (countdown → playing → deciding → finished) come from the server's `startsAt`/`endsAt` plus the offset from `serverNow`, not the phone's clock.
   - **Updates:** the opponent's bar and the result come from `BATTLE_PROGRESS`/`BATTLE_FINISHED`. Each report's response and a reload on reconnect, on foreground, and 2 s after the end cover missed events.
   - **Result:** "You won!" / "You lost" / "It's a draw!", with both counts and the XP. Done → `dismissTo(home)`.
+
+## Leaderboard
+
+- Profile → Leaderboard (a `SettingsSection` under the squad, above Games) opens `pages/leaderboard/LeaderboardPage` (`/leaderboard`, `ROUTES.leaderboard`, signed-in group).
+- `SegmentedControl` at the top: **Daily** (XP earned today, the default) / **Festival** (all XP). Below it, "Your place" (`#rank · XP`, or a nudge while I have none on that board), then the top 50 (`LeaderboardRow`: rank, with a filled badge for the top 3; avatar; name; XP; my row tinted).
+- **Fetched only when shown** (`use-leaderboard.ts`): on open, on each tab switch and on returning to the screen (`useLoadOnFocus`). No polling and no socket. Each tab keeps its last result on screen while it refreshes; an error only replaces a tab that has nothing to show.
+- `leaderboard.api.ts` `getLeaderboard(period)`. Types: `LeaderboardApiResponse`, `LeaderboardEntryApiResponse`, `LeaderboardPeriodApi`.
 

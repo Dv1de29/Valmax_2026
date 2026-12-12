@@ -1,6 +1,8 @@
 package com.example.backend.common.dev;
 
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.slf4j.Logger;
@@ -12,6 +14,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.example.backend.leaderboard.XpService;
 import com.example.backend.map.MapLocationRepository;
 import com.example.backend.organization.Organization;
 import com.example.backend.organization.OrganizationRepository;
@@ -98,6 +101,7 @@ public class DevDataSeeder implements ApplicationRunner {
     private final PopBattleTaskRepository popBattles;
     private final MapLocationRepository mapLocations;
     private final TaskTypeCheckFix taskTypeCheck;
+    private final XpService xp;
     private final PasswordEncoder passwordEncoder;
 
     public DevDataSeeder(
@@ -111,6 +115,7 @@ public class DevDataSeeder implements ApplicationRunner {
             PopBattleTaskRepository popBattles,
             MapLocationRepository mapLocations,
             TaskTypeCheckFix taskTypeCheck,
+            XpService xp,
             PasswordEncoder passwordEncoder) {
         this.users = users;
         this.organizations = organizations;
@@ -122,6 +127,7 @@ public class DevDataSeeder implements ApplicationRunner {
         this.popBattles = popBattles;
         this.mapLocations = mapLocations;
         this.taskTypeCheck = taskTypeCheck;
+        this.xp = xp;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -133,6 +139,7 @@ public class DevDataSeeder implements ApplicationRunner {
         seedDemoInvite();
         seedOrganization();
         seedDemoProgress();
+        seedLeaderboard();
         taskTypeCheck.dropOutdatedCheck(); // before saving a kind of task an older dev database doesn't allow
         seedDemoQrTasks();
         seedDemoActivities();
@@ -224,11 +231,25 @@ public class DevDataSeeder implements ApplicationRunner {
     static final int DEMO_XP = 2340;
     static final int DEMO_HYPE = 3;
 
+    /**
+     * XP for the sample players, so both leaderboards have people on them. Only for players still at 0 XP, so
+     * it happens once; it counts for the day it's seeded (today's board on a fresh database).
+     */
+    static final Map<String, Integer> LEADERBOARD_XP = Map.of(
+            "alex.rivera", 3120, "maya_chen", 2890, "jordan.lee", 1750, "sam_okafor", 1420, "noor.haddad", 980,
+            "luca.rossi", 760, "kai_nakamura", 540, "zoe.martin", 310);
+
+    private void seedLeaderboard() {
+        LEADERBOARD_XP.forEach((username, amount) -> users.findByUsername(username)
+                .filter(player -> player.getXp() == 0)
+                .ifPresent(player -> xp.award(player, amount, Instant.now())));
+    }
+
     private void seedDemoProgress() {
         users.findByEmail(DEMO_EMAIL)
                 .filter(demo -> demo.getXp() == 0)
                 .ifPresent(demo -> {
-                    demo.addXp(DEMO_XP);
+                    xp.award(demo, DEMO_XP, Instant.now());
                     demo.setHypeLevel(DEMO_HYPE);
                     log.info("Dev seed: gave {} {} XP and hype {}", DEMO_EMAIL, DEMO_XP, DEMO_HYPE);
                 });

@@ -25,6 +25,8 @@ export const ROUTES = {
   developerTaskCodes: '/settings/developer/task-codes' as Href,
   /** Activities I can start (dev entry until tasks get their own screens). */
   developerActivities: '/settings/developer/activities' as Href,
+  /** Daily and festival XP rankings (Profile → Leaderboard). */
+  leaderboard: '/leaderboard' as Href,
   spinWheel: '/spin-wheel' as Href,
   prizes: '/prizes' as Href,
   /** Start an activity and show my QR for staff. */

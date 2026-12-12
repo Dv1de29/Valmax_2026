@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { ChevronRight, Mail, Settings, SlidersHorizontal, UserRound, Zap } from 'lucide-react-native';
+import { ChevronRight, Mail, Settings, SlidersHorizontal, Trophy, UserRound, Zap } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -20,7 +20,7 @@ import { ProfileHeader } from './components/profile-header';
 import { SquadSection } from './components/squad-section';
 import { useAvatarPicker } from './use-avatar-picker';
 
-/** Profile: personal hero (photo, level, XP, coins), the squad, games (pop battles), then account and settings. */
+/** Profile: personal hero (photo, level, XP, coins), the squad, the leaderboard, games (pop battles), then account and settings. */
 export function ProfilePage() {
   const router = useRouter();
   const colors = useColors();
@@ -84,6 +84,16 @@ export function ProfilePage() {
 
           {user && (
             <SquadSection myUserId={user.id} />
+          )}
+
+          {user && (
+            <SettingsSection title="Leaderboard">
+              <SettingRow
+                icon={(color, size) => <Trophy color={color} size={size} />}
+                label="Daily & festival rankings"
+                onPress={() => router.push(ROUTES.leaderboard)}
+              />
+            </SettingsSection>
           )}
 
           {user && (

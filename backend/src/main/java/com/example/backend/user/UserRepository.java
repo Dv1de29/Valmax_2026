@@ -82,4 +82,11 @@ public interface UserRepository extends JpaRepository<User, UUID> {
               and (u.username like :contains escape '\\' or lower(u.displayName) like :contains escape '\\')
             """)
     Page<User> findFriendsNotInSquad(UUID userId, UUID squadId, String contains, Pageable page);
+
+    /** The festival leaderboard: players with XP, most first (ties by name). */
+    @Query("select u from User u where u.xp > 0 order by u.xp desc, u.displayName asc, u.username asc")
+    List<User> findTopByXp(Pageable page);
+
+    /** How many players have more than {@code xp}: my festival rank is this + 1. */
+    long countByXpGreaterThan(int xp);
 }

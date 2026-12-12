@@ -156,7 +156,7 @@ Entity rules:
 ## Player progress, festival days and line-up
 
 - **Festival days:** `common/time/FestivalClock` numbers them from `app.festival.first-day` (Day 1), for `app.festival.days` days (`FestivalProperties`, in `application.properties`). `festivalDay()` is empty before or after the festival.
-- **Progress:** `User.xp` and `User.hypeLevel` (0-5), both with column default 0. Change them only through `User.addXp` and `User.setHypeLevel`; tasks are meant to call these when they award XP.
+- **Progress:** `User.xp` and `User.hypeLevel` (0-5), both with column default 0. **Give XP only through `leaderboard/XpService.award(player, amount, at)`**, never `User.addXp` directly: it also counts the XP for that day's leaderboard (see "Leaderboard"). `TaskRewards` and the dev seed use it. Hype changes through `User.setHypeLevel`.
   - `PlayerLevels` turns XP into a level (500 XP per level) and a wristband (`ROOKIE`, `MAINSTAGE` from level 5, `LEGEND` from level 15).
   - `GET /api/users/me/progress` (`PlayerProgressService`) returns `{ xp, level, levelStartXp, nextLevelXp, wristband, coins, hypeLevel, maxHype, festivalDay, festivalDays }` for Home's hero card.
   - The dev seed gives `demo` 2340 XP and hype 3 while it still has 0 XP.
@@ -236,4 +236,14 @@ Entity rules:
 - `GET /api/map/locations` (`MapLocationController`) returns the active places by name: `{ pinId, name, category, x, y }`.
 - **Placing a task:** `Task.location` (`tasks.location_id`, nullable). Requests take a `pinId` and resolve it with `MapLocationService.resolveForTask` (null or blank = no place; 400 `unknown_location` otherwise). Task responses carry `location: { pinId, name }` or `null` (`map/dto/TaskLocationResponse.of`, built inside a transaction because the relation is lazy). It is on `ActivityTaskResponse` and `QrTaskCodeResponse` so far. Pop battles have **no place**: they're played between two players anywhere, so their variants never get a location.
 - No endpoint takes a `pinId` yet (task creation for QR/activities has no API); the dev seed places its demo tasks: hidden sign QR → `B`, dance battle → `R`, silent disco → `T`. It also fills the place on older dev databases when it's empty.
+
+## Leaderboard
+
+- **Data:** the festival board is `users.xp` itself. The daily board is `leaderboard/DailyXp` (`daily_xp`: one row per player per festival day, unique `(user_id, festival_day)`; `day` is reserved in H2, so the column is `festival_day`). Days run midnight to midnight `Europe/Bucharest` (`FestivalClock.ZONE`).
+- **Kept up to date on every XP change:** `XpService.award` raises `users.xp` and adds to (or creates) that day's `DailyXp` in the same transaction. Nothing recomputes later, and there is no cache: reads are two indexed queries.
+- `LeaderboardService` + `LeaderboardController`: `GET /api/leaderboard?period=DAILY|FESTIVAL&limit=50` (1-100, default `FESTIVAL`) → `{ period, day, entries: [{ rank, user: UserSummaryResponse, xp, isMe }], me: { rank, xp } }`.
+  - Only players with XP on that board are listed, most first (ties by name).
+  - Equal XP share a rank (1, 2, 2, 4). `me.rank` = 1 + players with more XP, `null` while I have none. `day` is `null` for `FESTIVAL`.
+  - A bad `period` returns 400.
+- Dev seed (`DevDataSeeder.LEADERBOARD_XP`): sample players get XP once (only while at 0), counted for the day it's seeded. Tests: `LeaderboardTests`.
 

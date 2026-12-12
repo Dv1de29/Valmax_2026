@@ -63,6 +63,7 @@ function ThemedApp() {
           (tabs)/              -> signed in: screens with the tab bar
           friends/search       -> signed in: people search, pushed over the tabs
           squad/invite         -> signed in: add friends to my squad, pushed over the tabs
+          leaderboard          -> signed in: daily / festival XP rankings (from Profile)
           settings/            -> signed in: pushed over the tabs with a back button
           settings/developer/  -> dev builds only, signed in or out (opened from Settings or Login), so
                                   dev tools work without a backend; unreachable (even by deep link) in production
@@ -87,6 +88,7 @@ function ThemedApp() {
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="friends/search" />
             <Stack.Screen name="squad/invite" />
+            <Stack.Screen name="leaderboard" />
             <Stack.Screen name="settings/index" />
             <Stack.Screen name="(modals)" options={{ presentation: 'modal' }} />
             <Stack.Screen name="tasks/scan" options={{ presentation: 'fullScreenModal' }} />

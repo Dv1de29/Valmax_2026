@@ -543,3 +543,25 @@ export type SocketEventApi =
   /** The leader deleted my squad. */
   | { type: 'SQUAD_DELETED'; squadName: string; by: UserSummaryApiResponse };
 
+
+/** Which leaderboard (backend `LeaderboardPeriod`): XP earned today, or all XP over the festival. */
+export type LeaderboardPeriodApi = 'DAILY' | 'FESTIVAL';
+
+/** One player on a leaderboard. Equal XP share a rank (1, 2, 2, 4). */
+export interface LeaderboardEntryApiResponse {
+  rank: number;
+  user: UserSummaryApiResponse;
+  xp: number;
+  /** My own row. */
+  isMe: boolean;
+}
+
+/** A leaderboard (backend `LeaderboardResponse`): the top players, most XP first, and where I stand. */
+export interface LeaderboardApiResponse {
+  period: LeaderboardPeriodApi;
+  /** The festival day (`YYYY-MM-DD`) of a `DAILY` board; `null` for `FESTIVAL`. */
+  day: string | null;
+  entries: LeaderboardEntryApiResponse[];
+  /** My XP on this board; `rank` is `null` while I have none on it. */
+  me: { rank: number | null; xp: number };
+}
