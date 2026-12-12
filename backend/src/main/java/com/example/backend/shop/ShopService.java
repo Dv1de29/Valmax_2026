@@ -17,15 +17,15 @@ import com.example.backend.shop.dto.ShopItemResponse;
 import com.example.backend.shop.dto.ShopResponse;
 import com.example.backend.user.User;
 import com.example.backend.user.UserRepository;
-import com.example.backend.wheel.PrizeSource;
-import com.example.backend.wheel.WheelIcon;
-import com.example.backend.wheel.WheelService;
-import com.example.backend.wheel.WonPrize;
+import com.example.backend.prize.PrizeSource;
+import com.example.backend.prize.PrizeIcon;
+import com.example.backend.prize.PrizeService;
+import com.example.backend.prize.WonPrize;
 
 /**
  * The coin shop. The catalog lives here for now; move it to a table once organizers need to edit it.
  * Each item can be bought once per user; buying takes its price from {@link User#getCoins()}, adds a
- * voucher to the user's prizes ({@link WheelService#issueVoucher}) and saves a {@link Purchase} with
+ * voucher to the user's prizes ({@link PrizeService#issueVoucher}) and saves a {@link Purchase} with
  * the same code.
  */
 @Service
@@ -48,12 +48,12 @@ public class ShopService {
 
     private final PurchaseRepository purchases;
     private final UserRepository users;
-    private final WheelService wheelService;
+    private final PrizeService prizeService;
 
-    public ShopService(PurchaseRepository purchases, UserRepository users, WheelService wheelService) {
+    public ShopService(PurchaseRepository purchases, UserRepository users, PrizeService prizeService) {
         this.purchases = purchases;
         this.users = users;
-        this.wheelService = wheelService;
+        this.prizeService = prizeService;
     }
 
     @Transactional(readOnly = true)
@@ -85,7 +85,7 @@ public class ShopService {
         }
         user.spendCoins(item.price());
         // The voucher also lands in My prizes, where it can be shown as a QR and redeemed by a stand.
-        WonPrize voucher = wheelService.issueVoucher(
+        WonPrize voucher = prizeService.issueVoucher(
                 PrizeSource.SHOP, user, item.id(), item.name(), item.voucherIcon(), item.location(), VOUCHER_DAYS);
         Purchase purchase = purchases.save(new Purchase(user, item.id(), item.price(), voucher.getVoucherCode()));
         return new PurchaseResponse(user.getCoins(), item.toResponse(Optional.of(purchase)));
@@ -98,8 +98,8 @@ public class ShopService {
     private record Item(String id, String name, ShopCategory category, String location, int price, ShopIcon icon, boolean featured) {
 
         /** How it looks in My prizes: merch as a gift, the rest as a ticket. */
-        WheelIcon voucherIcon() {
-            return category == ShopCategory.MERCH ? WheelIcon.GIFT : WheelIcon.TICKET;
+        PrizeIcon voucherIcon() {
+            return category == ShopCategory.MERCH ? PrizeIcon.GIFT : PrizeIcon.TICKET;
         }
 
         ShopItemResponse toResponse(Optional<Purchase> purchase) {

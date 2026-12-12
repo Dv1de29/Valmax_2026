@@ -1,9 +1,9 @@
 import { Clover, Gift, type LucideIcon, Sparkle, Ticket } from 'lucide-react-native';
 
 import { useColors } from '@/hooks/use-colors';
-import type { WheelIconApi } from '@/services/api/api.types';
+import type { PrizeIconApi } from '@/services/api/api.types';
 
-const ICONS: Record<WheelIconApi, LucideIcon> = {
+const ICONS: Record<PrizeIconApi, LucideIcon> = {
   TICKET: Ticket,
   GIFT: Gift,
   STAR: Sparkle,
@@ -11,7 +11,7 @@ const ICONS: Record<WheelIconApi, LucideIcon> = {
 };
 
 interface WheelPrizeIconProps {
-  icon: WheelIconApi;
+  icon: PrizeIconApi;
   size: number;
 }
 

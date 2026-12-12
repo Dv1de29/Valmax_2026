@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -14,7 +15,11 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.support.TransactionTemplate;
 
+import com.example.backend.organization.Organization;
+import com.example.backend.organization.OrganizationRepository;
+import com.example.backend.user.UserRepository;
 import com.jayway.jsonpath.JsonPath;
 
 /** Register → login → call a protected endpoint → refresh (rotation, reuse detection) → logout. */
@@ -24,6 +29,15 @@ class AuthFlowTests {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private UserRepository users;
+
+    @Autowired
+    private OrganizationRepository organizations;
+
+    @Autowired
+    private TransactionTemplate transactions;
 
     private ResultActions postJson(String url, String json) throws Exception {
         return mockMvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(json));
@@ -74,6 +88,24 @@ class AuthFlowTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.username").value("ana"))
                 .andExpect(jsonPath("$.role").value("USER"));
+    }
+
+    @Test
+    void meIncludesTheOrganization() throws Exception {
+        String accessToken = JsonPath.read(register("orla"), "$.accessToken");
+        mockMvc.perform(get("/api/users/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.organization").value(Matchers.nullValue()));
+
+        Organization crew = organizations.save(new Organization("Main Stage Crew"));
+        transactions.executeWithoutResult(status ->
+                users.findByUsername("orla").orElseThrow().setOrganization(crew));
+
+        mockMvc.perform(get("/api/users/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.role").value("ORGANIZATION_MEMBER"))
+                .andExpect(jsonPath("$.organization.id").value(crew.getId().toString()))
+                .andExpect(jsonPath("$.organization.name").value("Main Stage Crew"));
     }
 
     @Test

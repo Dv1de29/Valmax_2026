@@ -10,11 +10,15 @@ import type { UserSummaryApiResponse } from '@/services/api/api.types';
 import { ConfirmDialog } from '@/ui-components';
 
 import { useMySquad } from '../../use-my-squad';
+import { useSquadExitDialog } from '../../use-squad-exit-dialog';
+import { CreateSquadSheet } from '../create-squad-sheet';
+import { JoinSquadSheet } from '../join-squad-sheet';
 import { MySquad } from '../my-squad';
 
 /**
- * The squad card with everything it does: load it, kick (with a confirm dialog), invite, answer
- * invites. Shown on Profile and on Home, so both stay the same. Reloads when its screen regains focus,
+ * The squad card with everything it does: load it, kick (with a confirm dialog), invite, leave or
+ * delete (confirm dialog), and while not in a squad create one or join with a code (drawers) and
+ * answer invites. Shown on Profile and on Home, so both stay the same. Reloads when its screen regains focus,
  * since membership can change elsewhere (joined, kicked).
  */
 export function SquadSection({ myUserId }: { myUserId: string }) {
@@ -30,6 +34,10 @@ export function SquadSection({ myUserId }: { myUserId: string }) {
     setKickTarget(member);
     setIsKickDialogOpen(true);
   };
+
+  const squadExit = useSquadExitDialog(mySquad, myUserId);
+  const [isCreateSheetOpen, setIsCreateSheetOpen] = useState(false);
+  const [isJoinSheetOpen, setIsJoinSheetOpen] = useState(false);
 
   const hasFocusedBefore = useRef(false);
   useFocusEffect(
@@ -58,6 +66,10 @@ export function SquadSection({ myUserId }: { myUserId: string }) {
         onRetry={() => void reloadSquad()}
         onKick={askToKick}
         onInvite={() => router.push(ROUTES.squadInvite)}
+        onLeave={squadExit.askToLeave}
+        onDelete={squadExit.askToDelete}
+        onCreate={() => setIsCreateSheetOpen(true)}
+        onJoinWithCode={() => setIsJoinSheetOpen(true)}
         onAcceptInvite={mySquad.acceptInvite}
         onDeclineInvite={mySquad.declineInvite}
       />
@@ -76,6 +88,14 @@ export function SquadSection({ myUserId }: { myUserId: string }) {
         onConfirm={confirmKick}
         onCancel={() => setIsKickDialogOpen(false)}
       />
+      <ConfirmDialog {...squadExit.dialogProps} />
+
+      <CreateSquadSheet
+        visible={isCreateSheetOpen}
+        onClose={() => setIsCreateSheetOpen(false)}
+        onCreate={mySquad.create}
+      />
+      <JoinSquadSheet visible={isJoinSheetOpen} onClose={() => setIsJoinSheetOpen(false)} onJoin={mySquad.join} />
     </View>
   );
 }

@@ -4,8 +4,10 @@ import { ThemedText } from '@/components/ThemedText';
 import { Spacing } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
 import type { SquadApiResponse, SquadInviteApiResponse, UserSummaryApiResponse } from '@/services/api/api.types';
-
+import { ElevatedButton } from '@/ui-components';
 import { activeTier, formatMultiplier } from '@/utils/squad-multiplier';
+
+import { SquadExitButtons } from '../squad-exit-buttons';
 import { MultiplierTiers } from '../multiplier-tiers';
 import { SquadInviteButton } from '../squad-invite-button';
 import { SquadInviteRow } from '../squad-invite-row';
@@ -23,14 +25,22 @@ export interface MySquadProps {
   onKick: (user: UserSummaryApiResponse) => void;
   /** "Invite from friends" was pressed (only possible while the squad has room). */
   onInvite: () => void;
+  /** "Leave squad" was pressed (any member, the leader included). */
+  onLeave: () => void;
+  /** "Delete squad" was pressed; the button is shown only to the leader. */
+  onDelete: () => void;
+  /** "Create squad" was pressed (only shown while I'm not in a squad). */
+  onCreate: () => void;
+  /** "Join with code" was pressed (only shown while I'm not in a squad). */
+  onJoinWithCode: () => void;
   onAcceptInvite: (inviteId: string) => Promise<void>;
   onDeclineInvite: (inviteId: string) => Promise<void>;
 }
 
 /**
  * The Profile page's squad card: "YOUR SQUAD · 4/6", the name, the current XP multiplier,
- * the members (`SquadList`), an invite button and the multiplier table. Not in a squad: the
- * pending squad invites, each with Accept / Decline.
+ * the members (`SquadList`), an invite button, the multiplier table, Leave squad and (leader) Delete squad. Not in a squad: a
+ * "No squad yet" title, Create squad / Join with code buttons and the pending squad invites (Accept / Decline).
  */
 export function MySquad({
   squad,
@@ -41,6 +51,10 @@ export function MySquad({
   onRetry,
   onKick,
   onInvite,
+  onLeave,
+  onDelete,
+  onCreate,
+  onJoinWithCode,
   onAcceptInvite,
   onDeclineInvite,
 }: MySquadProps) {
@@ -66,14 +80,29 @@ export function MySquad({
   if (!squad) {
     return (
       <View style={cardStyle}>
-        <ThemedText type="smallBold" themeColor="secondary" style={styles.label}>
-          YOUR SQUAD
-        </ThemedText>
+        <View style={styles.titleBlock}>
+          <ThemedText type="smallBold" themeColor="secondary" style={styles.label}>
+            YOUR SQUAD
+          </ThemedText>
+          <ThemedText style={styles.name}>No squad yet</ThemedText>
+        </View>
         <ThemedText themeColor="secondary">
           {invites.length > 0
-            ? "You're not in a squad yet. Accept an invite to team up and earn an XP multiplier."
-            : "You're not in a squad yet. Team up with friends to earn an XP multiplier."}
+            ? 'Create your own squad or accept an invite to team up and earn an XP multiplier.'
+            : 'Create a squad and invite friends to team up and earn an XP multiplier.'}
         </ThemedText>
+        <View style={styles.buttons}>
+          <View style={styles.button}>
+            <ElevatedButton isFullWidth onPress={onCreate}>
+              Create squad
+            </ElevatedButton>
+          </View>
+          <View style={styles.button}>
+            <ElevatedButton variant="flat" isFullWidth onPress={onJoinWithCode}>
+              Join with code
+            </ElevatedButton>
+          </View>
+        </View>
         {invites.length > 0 ? (
           <View>
             <ThemedText type="smallBold" style={styles.invitesTitle}>
@@ -123,6 +152,8 @@ export function MySquad({
       <SquadInviteButton onPress={onInvite} isSquadFull={memberCount >= squad.maxMembers} />
 
       <MultiplierTiers tiers={squad.multiplierTiers} active={tier} />
+
+      <SquadExitButtons onLeave={onLeave} onDelete={amLeader ? onDelete : undefined} />
     </View>
   );
 }
@@ -160,6 +191,13 @@ const styles = StyleSheet.create({
   },
   centered: {
     textAlign: 'center',
+  },
+  buttons: {
+    flexDirection: 'row',
+    gap: Spacing.three,
+  },
+  button: {
+    flex: 1,
   },
   invitesTitle: {
     marginTop: Spacing.two,

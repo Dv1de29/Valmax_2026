@@ -3,12 +3,17 @@ package com.example.backend.user.dto;
 import java.time.Instant;
 import java.util.UUID;
 
+import com.example.backend.organization.dto.OrganizationSummaryResponse;
 import com.example.backend.user.User;
 import com.example.backend.user.UserRole;
 
 /**
  * The signed-in user's own profile. Never includes the password hash.
  * Mirrored by {@code UserApiResponse} in {@code Valmax/src/services/api/api.types.ts}.
+ *
+ * <p>Build it inside a transaction: {@code organization} is a lazy relation.
+ *
+ * @param organization who they work for; {@code null} for regular festival-goers
  */
 public record UserResponse(
         UUID id,
@@ -17,6 +22,7 @@ public record UserResponse(
         String displayName,
         String avatarUrl,
         UserRole role,
+        OrganizationSummaryResponse organization,
         Instant createdAt) {
 
     public static UserResponse from(User user) {
@@ -27,6 +33,7 @@ public record UserResponse(
                 user.getDisplayName(),
                 user.getAvatarUrl(),
                 user.getRole(),
+                OrganizationSummaryResponse.from(user.getOrganization()),
                 user.getCreatedAt());
     }
 }

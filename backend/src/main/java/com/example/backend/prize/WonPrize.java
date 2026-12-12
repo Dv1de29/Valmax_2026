@@ -1,4 +1,4 @@
-package com.example.backend.wheel;
+package com.example.backend.prize;
 
 import java.time.Instant;
 
@@ -50,7 +50,7 @@ public class WonPrize extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 16)
-    private WheelIcon icon;
+    private PrizeIcon icon;
 
     @Column(nullable = false, length = 20)
     private String voucherCode;
@@ -69,7 +69,7 @@ public class WonPrize extends BaseEntity {
         // for JPA
     }
 
-    public WonPrize(PrizeSource source, User user, String segmentId, String label, WheelIcon icon, String voucherCode,
+    public WonPrize(PrizeSource source, User user, String segmentId, String label, PrizeIcon icon, String voucherCode,
             String location, Instant expiresAt) {
         this.source = source;
         this.user = user;
@@ -112,7 +112,7 @@ public class WonPrize extends BaseEntity {
         return label;
     }
 
-    public WheelIcon getIcon() {
+    public PrizeIcon getIcon() {
         return icon;
     }
 

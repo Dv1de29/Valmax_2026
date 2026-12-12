@@ -1,5 +1,7 @@
 package com.example.backend.task;
 
+import com.example.backend.organization.Organization;
+
 import jakarta.persistence.DiscriminatorValue;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
@@ -13,8 +15,8 @@ public class SnapshotChallengesTask extends Task {
         // for JPA
     }
 
-    public SnapshotChallengesTask(String title, int points) {
-        super(title, points);
+    public SnapshotChallengesTask(String title, int points, Organization organization) {
+        super(title, points, organization);
     }
 
     @Override

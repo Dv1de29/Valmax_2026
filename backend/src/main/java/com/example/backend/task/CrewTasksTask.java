@@ -1,5 +1,7 @@
 package com.example.backend.task;
 
+import com.example.backend.organization.Organization;
+
 import jakarta.persistence.DiscriminatorValue;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
@@ -13,8 +15,8 @@ public class CrewTasksTask extends Task {
         // for JPA
     }
 
-    public CrewTasksTask(String title, int points) {
-        super(title, points);
+    public CrewTasksTask(String title, int points, Organization organization) {
+        super(title, points, organization);
     }
 
     @Override

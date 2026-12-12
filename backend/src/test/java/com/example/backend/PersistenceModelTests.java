@@ -12,6 +12,7 @@ import com.example.backend.friendship.Friendship;
 import com.example.backend.friendship.FriendshipStatus;
 import com.example.backend.map.MapLocation;
 import com.example.backend.map.MapLocationCategory;
+import com.example.backend.organization.Organization;
 import com.example.backend.task.Task;
 import com.example.backend.task.TaskSession;
 import com.example.backend.task.TaskSessionMemberStatus;
@@ -19,6 +20,7 @@ import com.example.backend.task.TaskSessionStatus;
 import com.example.backend.task.TreasureHuntTask;
 import com.example.backend.user.User;
 import com.example.backend.user.UserRepository;
+import com.example.backend.user.UserRole;
 
 import jakarta.validation.ConstraintViolationException;
 
@@ -34,6 +36,68 @@ class PersistenceModelTests {
 
     private User user(String name) {
         return em.persistAndFlush(new User(name + "@Example.com", name, "hash", name));
+    }
+
+    private Organization organization() {
+        return em.persistAndFlush(new Organization("Organizers"));
+    }
+
+    @Test
+    void userCanBelongToAnOrganization() {
+        Organization organizers = organization();
+        User ana = user("ana");
+        User bob = user("bob");
+        ana.setOrganization(organizers);
+        em.flush();
+        em.clear();
+
+        User loaded = users.findByUsername("ana").orElseThrow();
+        assertThat(loaded.getOrganization().getName()).isEqualTo("Organizers");
+        assertThat(loaded.isMemberOf(organizers)).isTrue();
+        assertThat(users.findByUsername("bob").orElseThrow().getOrganization()).isNull();
+        assertThat(bob.isMemberOf(organizers)).isFalse();
+    }
+
+    @Test
+    void roleFollowsTheOrganizationButAdminStaysAdmin() {
+        Organization organizers = organization();
+        User ana = user("ana");
+        assertThat(ana.getRole()).isEqualTo(UserRole.USER);
+
+        ana.setOrganization(organizers);
+        assertThat(ana.getRole()).isEqualTo(UserRole.ORGANIZATION_MEMBER);
+        em.flush();
+        em.clear();
+        assertThat(users.findByUsername("ana").orElseThrow().getRole()).isEqualTo(UserRole.ORGANIZATION_MEMBER);
+
+        User bob = user("bob");
+        bob.setAdmin(true);
+        bob.setOrganization(organizers);
+        assertThat(bob.getRole()).isEqualTo(UserRole.ADMIN);
+        bob.setAdmin(false);
+        assertThat(bob.getRole()).isEqualTo(UserRole.ORGANIZATION_MEMBER);
+        bob.setOrganization(null);
+        assertThat(bob.getRole()).isEqualTo(UserRole.USER);
+    }
+
+    @Test
+    void organizationNamesAreUnique() {
+        organization();
+
+        assertThatThrownBy(() -> em.persistAndFlush(new Organization("Organizers")))
+                .rootCause().message().containsIgnoringCase("organizations");
+    }
+
+    @Test
+    void everyTaskNeedsAnOrganization() {
+        assertThatThrownBy(() -> new TreasureHuntTask("Find the hidden sign", 10, null))
+                .isInstanceOf(NullPointerException.class);
+
+        Task task = em.persistAndFlush(new TreasureHuntTask("Find the hidden sign", 10, organization()));
+        assertThatThrownBy(() -> task.setOrganization(null)).isInstanceOf(NullPointerException.class);
+        em.clear();
+
+        assertThat(em.find(Task.class, task.getId()).getOrganization().getName()).isEqualTo("Organizers");
     }
 
     @Test
@@ -90,7 +154,7 @@ class PersistenceModelTests {
         User ana = user("ana");
         User bob = user("bob");
         MapLocation stage = em.persistAndFlush(new MapLocation("Main stage", MapLocationCategory.STAGE, 0.5, 0.5));
-        Task task = new TreasureHuntTask("Dance at the main stage", 50);
+        Task task = new TreasureHuntTask("Dance at the main stage", 50, organization());
         task.setLocation(stage);
         task.setParticipants(2, 4);
         em.persistAndFlush(task);
@@ -111,7 +175,7 @@ class PersistenceModelTests {
     @Test
     void sameUserCannotBeInASessionTwice() {
         User ana = user("ana");
-        Task task = em.persistAndFlush(new TreasureHuntTask("Find the hidden sign", 10));
+        Task task = em.persistAndFlush(new TreasureHuntTask("Find the hidden sign", 10, organization()));
 
         TaskSession session = new TaskSession(task, ana);
         session.addMember(ana, TaskSessionMemberStatus.INVITED);

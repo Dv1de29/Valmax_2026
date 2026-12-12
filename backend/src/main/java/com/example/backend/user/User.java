@@ -6,11 +6,16 @@ import java.util.Locale;
 import org.hibernate.annotations.ColumnDefault;
 
 import com.example.backend.common.persistence.BaseEntity;
+import com.example.backend.organization.Organization;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 /**
@@ -20,7 +25,7 @@ import jakarta.persistence.Table;
  * Never expose this entity from a controller; map it to a response record (no password hash).
  */
 @Entity
-@Table(name = "users")
+@Table(name = "users", indexes = @Index(name = "idx_users_organization", columnList = "organization_id"))
 public class User extends BaseEntity {
 
     @Column(nullable = false, unique = true, length = 254)
@@ -40,12 +45,21 @@ public class User extends BaseEntity {
     @Column(length = 500)
     private String avatarUrl;
 
+    /** Kept in step with {@link #organization}; change it only through {@link #setOrganization} / {@link #setAdmin}. */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private UserRole role = UserRole.USER;
 
     /** Last prize-wheel spin; {@code null} if never. The once-a-day rule lives in {@code WheelService}. */
     private Instant lastSpinAt;
+
+    /**
+     * The organization this account works for; {@code null} for regular festival-goers.
+     * At most one. Their abilities on that organization's tasks come from this link.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "organization_id")
+    private Organization organization;
 
     /** Welcome balance for the festival; keep it equal to the {@code coins} column default below. */
     public static final int STARTING_COINS = 1000;
@@ -142,6 +156,38 @@ public class User extends BaseEntity {
         this.coins -= amount;
     }
 
+    /**
+     * Makes the user an admin or takes it away. {@link UserRole#ORGANIZATION_MEMBER} isn't set
+     * here: it follows {@link #setOrganization}.
+     */
+    public void setAdmin(boolean admin) {
+        this.role = admin ? UserRole.ADMIN : roleFromOrganization();
+    }
+
+    public Organization getOrganization() {
+        return organization;
+    }
+
+    /**
+     * Joins {@code organization}, replacing any previous one; {@code null} leaves it. The role
+     * follows: {@code ORGANIZATION_MEMBER} while in one, {@code USER} otherwise ({@code ADMIN} stays).
+     * The new role reaches the access token at the next refresh (within 15 minutes).
+     */
+    public void setOrganization(Organization organization) {
+        this.organization = organization;
+        if (role != UserRole.ADMIN) {
+            this.role = roleFromOrganization();
+        }
+    }
+
+    private UserRole roleFromOrganization() {
+        return organization != null ? UserRole.ORGANIZATION_MEMBER : UserRole.USER;
+    }
+
+    public boolean isMemberOf(Organization other) {
+        return organization != null && other != null && organization.getId().equals(other.getId());
+    }
+
     public int getXp() {
         return xp;
     }
@@ -163,9 +209,5 @@ public class User extends BaseEntity {
             throw new IllegalArgumentException("Hype is 0 to " + MAX_HYPE + ", got " + hypeLevel);
         }
         this.hypeLevel = hypeLevel;
-    }
-
-    public void setRole(UserRole role) {
-        this.role = role;
     }
 }

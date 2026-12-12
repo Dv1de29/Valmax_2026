@@ -21,7 +21,14 @@ export interface HealthApiResponse {
   status: 'ok';
 }
 
-export type UserRoleApi = 'USER' | 'ADMIN';
+/** `ORGANIZATION_MEMBER`: the account works for an organization (festival staff, sponsor, …). */
+export type UserRoleApi = 'USER' | 'ORGANIZATION_MEMBER' | 'ADMIN';
+
+/** An organization embedded in other responses (backend `OrganizationSummaryResponse`). */
+export interface OrganizationSummaryApiResponse {
+  id: string;
+  name: string;
+}
 
 /** `GET /api/users/me` (backend `UserResponse`). Dates are ISO-8601 strings. */
 export interface UserApiResponse {
@@ -32,6 +39,8 @@ export interface UserApiResponse {
   /** Path like `/api/files/avatars/x.jpg` (or a full URL); pass it through `resolveFileUrl`. */
   avatarUrl: string | null;
   role: UserRoleApi;
+  /** Who they work for; `null` for regular festival-goers. */
+  organization: OrganizationSummaryApiResponse | null;
   createdAt: string;
 }
 
@@ -191,14 +200,14 @@ export interface RefreshTokenPayload {
   refreshToken: string;
 }
 
-/** Picture on a prize-wheel slice (backend `WheelIcon`). */
-export type WheelIconApi = 'TICKET' | 'GIFT' | 'STAR' | 'CLOVER';
+/** Picture of a prize: on its wheel slice, shop voucher and in My prizes (backend `PrizeIcon`). */
+export type PrizeIconApi = 'TICKET' | 'GIFT' | 'STAR' | 'CLOVER';
 
 /** One slice of the prize wheel (backend `WheelSegmentResponse`). */
 export interface WheelSegmentApiResponse {
   id: string;
   label: string;
-  icon: WheelIconApi;
+  icon: PrizeIconApi;
 }
 
 /** `GET /api/wheel` (backend `WheelResponse`): the slices, clockwise from the top. */
@@ -223,7 +232,7 @@ export interface WonPrizeApiResponse {
   /** The wheel slice or shop item it came from, e.g. `free-water` or `official-tshirt`. */
   segmentId: string;
   label: string;
-  icon: WheelIconApi;
+  icon: PrizeIconApi;
   /** Shown as a QR at the stand to redeem it, e.g. `VMX-K7P2-Q9MD`. */
   voucherCode: string;
   /** Where to redeem it, e.g. `Bar Laguna, Beach Stage`; `null` for older prizes. */
