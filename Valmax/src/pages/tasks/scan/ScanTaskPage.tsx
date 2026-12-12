@@ -37,8 +37,19 @@ export function ScanTaskPage() {
       return;
     }
     handled.current = true;
-    // A task's QR completes it for me; a player's activity QR opens the staff confirm screen.
-    router.replace(link.kind === 'qrTask' ? ROUTES.taskQr(link.token) : ROUTES.activityClaim(link.code));
+    // A task's QR completes it for me; a player's activity QR opens the staff confirm screen; a hosted
+    // battle's QR joins it.
+    switch (link.kind) {
+      case 'qrTask':
+        router.replace(ROUTES.taskQr(link.token));
+        break;
+      case 'activityClaim':
+        router.replace(ROUTES.activityClaim(link.code));
+        break;
+      case 'battleJoin':
+        router.replace(ROUTES.popBattleJoin(link.code));
+        break;
+    }
   };
 
   const closeButton = (
@@ -93,7 +104,7 @@ export function ScanTaskPage() {
         <View style={[styles.frame, { borderColor: colors.accent.solid }]} />
         <View style={[styles.hint, { backgroundColor: colors.surface.top }]}>
           <ThemedText type="smallBold" style={[styles.centerText, notATask && { color: colors.negative.text }]}>
-            {notATask ? "That QR code isn't a Valmax task." : 'Point the camera at a task QR code'}
+            {notATask ? "That QR code isn't a Valmax task or battle." : 'Point the camera at a task or battle QR code'}
           </ThemedText>
         </View>
       </View>

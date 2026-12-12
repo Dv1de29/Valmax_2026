@@ -4,6 +4,7 @@ export * from './bottom-sheet';
 export * from './confirm-dialog';
 export * from './elevated-button';
 export * from './icon-button';
+export * from './outcome';
 export * from './row-button';
 export * from './screen-header';
 export * from './search-bar';

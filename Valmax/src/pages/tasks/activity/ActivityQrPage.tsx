@@ -8,10 +8,9 @@ import { ThemedView } from '@/components/ThemedView';
 import { Spacing } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
 import { formatMinutesSeconds, useCountdown } from '@/hooks/use-countdown';
-import { ElevatedButton, ScreenHeader } from '@/ui-components';
+import { ElevatedButton, Outcome, ScreenHeader } from '@/ui-components';
 import { activityClaimLink } from '@/utils/task-links';
 
-import { TaskOutcome } from '../components/TaskOutcome';
 import { useActivityClaim } from './use-activity-claim';
 
 const QR_SIZE = 230;
@@ -38,17 +37,17 @@ export function ActivityQrPage({ taskId }: { taskId: string }) {
     }
     if (state.status === 'error') {
       return state.code === 'already_completed' ? (
-        <TaskOutcome icon={Info} color={colors.accent.solid} title="Already completed" subtitle={state.message}>
+        <Outcome icon={Info} color={colors.accent.solid} title="Already completed" subtitle={state.message}>
           <ElevatedButton isFullWidth onPress={() => router.back()}>
             Done
           </ElevatedButton>
-        </TaskOutcome>
+        </Outcome>
       ) : (
-        <TaskOutcome icon={CircleAlert} color={colors.negative.solid} title="Couldn't start it" subtitle={state.message}>
+        <Outcome icon={CircleAlert} color={colors.negative.solid} title="Couldn't start it" subtitle={state.message}>
           <ElevatedButton isFullWidth onPress={() => void restart()}>
             Try again
           </ElevatedButton>
-        </TaskOutcome>
+        </Outcome>
       );
     }
 

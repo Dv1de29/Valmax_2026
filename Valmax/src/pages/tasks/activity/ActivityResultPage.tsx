@@ -12,9 +12,8 @@ import { ROUTES } from '@/navigation/routes';
 import { apiErrorMessage } from '@/services/api/api-error';
 import type { ActivitySessionApiResponse } from '@/services/api/api.types';
 import { getActivitySession } from '@/services/api/tasks.api';
-import { ElevatedButton } from '@/ui-components';
+import { ElevatedButton, Outcome } from '@/ui-components';
 
-import { TaskOutcome } from '../components/TaskOutcome';
 import { TaskReward } from '../components/TaskReward';
 
 /**
@@ -45,11 +44,11 @@ export function ActivityResultPage({ sessionId }: { sessionId: string }) {
   const renderBody = () => {
     if (error) {
       return (
-        <TaskOutcome icon={CircleAlert} color={colors.negative.solid} title="Couldn't load it" subtitle={error}>
+        <Outcome icon={CircleAlert} color={colors.negative.solid} title="Couldn't load it" subtitle={error}>
           <ElevatedButton isFullWidth onPress={() => void load()}>
             Try again
           </ElevatedButton>
-        </TaskOutcome>
+        </Outcome>
       );
     }
     if (!session) {
@@ -63,11 +62,11 @@ export function ActivityResultPage({ sessionId }: { sessionId: string }) {
       return <TaskReward result={session.result} onDone={done} />;
     }
     return (
-      <TaskOutcome icon={Hourglass} color={colors.accent.solid} title="Waiting for staff" subtitle={session.title}>
+      <Outcome icon={Hourglass} color={colors.accent.solid} title="Waiting for staff" subtitle={session.title}>
         <ElevatedButton variant="flat" isFullWidth onPress={done}>
           Close
         </ElevatedButton>
-      </TaskOutcome>
+      </Outcome>
     );
   };
 

@@ -21,6 +21,8 @@ import com.example.backend.squad.SquadMemberRepository;
 import com.example.backend.squad.SquadRepository;
 import com.example.backend.task.ActivityTask;
 import com.example.backend.task.ActivityTaskRepository;
+import com.example.backend.task.PopBattleTask;
+import com.example.backend.task.PopBattleTaskRepository;
 import com.example.backend.task.QrCodeTask;
 import com.example.backend.task.QrCodeTaskRepository;
 import com.example.backend.task.dto.QrTaskCodeResponse;
@@ -91,6 +93,7 @@ public class DevDataSeeder implements ApplicationRunner {
     private final SquadInviteRepository squadInvites;
     private final QrCodeTaskRepository qrTasks;
     private final ActivityTaskRepository activities;
+    private final PopBattleTaskRepository popBattles;
     private final TaskTypeCheckFix taskTypeCheck;
     private final PasswordEncoder passwordEncoder;
 
@@ -102,6 +105,7 @@ public class DevDataSeeder implements ApplicationRunner {
             OrganizationRepository organizations,
             QrCodeTaskRepository qrTasks,
             ActivityTaskRepository activities,
+            PopBattleTaskRepository popBattles,
             TaskTypeCheckFix taskTypeCheck,
             PasswordEncoder passwordEncoder) {
         this.users = users;
@@ -111,6 +115,7 @@ public class DevDataSeeder implements ApplicationRunner {
         this.squadInvites = squadInvites;
         this.qrTasks = qrTasks;
         this.activities = activities;
+        this.popBattles = popBattles;
         this.taskTypeCheck = taskTypeCheck;
         this.passwordEncoder = passwordEncoder;
     }
@@ -126,6 +131,7 @@ public class DevDataSeeder implements ApplicationRunner {
         taskTypeCheck.dropOutdatedCheck(); // before saving a kind of task an older dev database doesn't allow
         seedDemoQrTasks();
         seedDemoActivities();
+        seedDemoPopBattles();
     }
 
     /** Creates {@link #DEMO_QR_TASKS} for the organizers if missing, and logs their QR links. */
@@ -154,6 +160,31 @@ public class DevDataSeeder implements ApplicationRunner {
                     "Join a dance battle at the Beach Stage; a staff member there scans your QR."),
             new DemoTask("Silent disco workshop", 120,
                     "Finish the 20-minute silent disco workshop and show your QR to the host."));
+
+    /** Pop-battle variants of the organization above: name, target taps, seconds, points. */
+    record DemoPopBattle(String title, int targetTaps, int durationSeconds, int points, String description) {
+    }
+
+    static final List<DemoPopBattle> DEMO_POP_BATTLES = List.of(
+            new DemoPopBattle("Quick pop", 50, 10, 100, "First to 50 pops, or most pops in 10 seconds."),
+            new DemoPopBattle("Pop marathon", 150, 30, 250, "First to 150 pops, or most pops in 30 seconds."));
+
+    /** Creates {@link #DEMO_POP_BATTLES} for the organizers if missing. */
+    private void seedDemoPopBattles() {
+        Organization organization = organizations.findByName(ORGANIZATION_NAME).orElse(null);
+        if (organization == null) {
+            return;
+        }
+        for (DemoPopBattle demo : DEMO_POP_BATTLES) {
+            if (popBattles.findByTitle(demo.title()).isEmpty()) {
+                PopBattleTask created = new PopBattleTask(demo.title(), demo.points(), organization,
+                        demo.targetTaps(), demo.durationSeconds());
+                created.setDescription(demo.description());
+                popBattles.save(created);
+                log.info("Dev seed: created pop battle '{}'", demo.title());
+            }
+        }
+    }
 
     /** Creates {@link #DEMO_ACTIVITIES} for the organizers if missing. */
     private void seedDemoActivities() {

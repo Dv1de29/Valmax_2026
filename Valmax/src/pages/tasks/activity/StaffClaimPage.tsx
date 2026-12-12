@@ -12,9 +12,7 @@ import { ROUTES } from '@/navigation/routes';
 import { apiErrorMessage } from '@/services/api/api-error';
 import type { ActivityClaimPreviewApiResponse, ActivityConfirmationApiResponse } from '@/services/api/api.types';
 import { confirmActivityClaim, getActivityClaim } from '@/services/api/tasks.api';
-import { Avatar, ElevatedButton, ScreenHeader } from '@/ui-components';
-
-import { TaskOutcome } from '../components/TaskOutcome';
+import { Avatar, ElevatedButton, Outcome, ScreenHeader } from '@/ui-components';
 
 type State =
   | { status: 'loading' }
@@ -68,19 +66,19 @@ export function StaffClaimPage({ code }: { code: string }) {
         );
       case 'error':
         return (
-          <TaskOutcome icon={CircleAlert} color={colors.negative.solid} title="Can't confirm this" subtitle={state.message}>
+          <Outcome icon={CircleAlert} color={colors.negative.solid} title="Can't confirm this" subtitle={state.message}>
             <ElevatedButton isFullWidth onPress={scanNext}>
               Scan another
             </ElevatedButton>
             <ElevatedButton variant="flat" isFullWidth onPress={close}>
               Close
             </ElevatedButton>
-          </TaskOutcome>
+          </Outcome>
         );
       case 'confirmed': {
         const { player, result } = state.confirmation;
         return (
-          <TaskOutcome
+          <Outcome
             icon={BadgeCheck}
             color={colors.positive.solid}
             title="Confirmed!"
@@ -91,7 +89,7 @@ export function StaffClaimPage({ code }: { code: string }) {
             <ElevatedButton variant="flat" isFullWidth onPress={close}>
               Done
             </ElevatedButton>
-          </TaskOutcome>
+          </Outcome>
         );
       }
       case 'preview': {

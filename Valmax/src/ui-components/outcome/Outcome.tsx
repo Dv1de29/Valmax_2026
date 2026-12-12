@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/ThemedText';
 import { Spacing } from '@/constants/theme';
 
-export interface TaskOutcomeProps {
+export interface OutcomeProps {
   icon: LucideIcon;
   color: string;
   title: string;
@@ -14,8 +14,16 @@ export interface TaskOutcomeProps {
   children?: ReactNode;
 }
 
-/** A task screen's centred result: big icon, title, optional subtitle, then details and buttons. */
-export function TaskOutcome({ icon: Icon, color, title, subtitle, children }: TaskOutcomeProps) {
+/**
+ * A screen's centred result: big icon, title, optional subtitle, then details and buttons. Used by task
+ * and battle results, "already completed", errors, …
+ *
+ * @example
+ * <Outcome icon={CircleCheck} color={colors.positive.solid} title="Task completed!" subtitle={title}>
+ *   <ElevatedButton onPress={done}>Done</ElevatedButton>
+ * </Outcome>
+ */
+export function Outcome({ icon: Icon, color, title, subtitle, children }: OutcomeProps) {
   return (
     <View style={styles.center}>
       <Icon color={color} size={88} strokeWidth={1.75} />

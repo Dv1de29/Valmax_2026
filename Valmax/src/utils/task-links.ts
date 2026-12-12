@@ -16,11 +16,20 @@ export function activityClaimLink(claimCode: string): string {
   return Linking.createURL(`tasks/activity/claim/${claimCode}`);
 }
 
-export type ScannedTaskLink = { kind: 'qrTask'; token: string } | { kind: 'activityClaim'; code: string };
+/** What a hosted pop battle's QR holds: the opponent scans it to join. */
+export function battleJoinLink(joinCode: string): string {
+  return Linking.createURL(`battles/pop/join/${joinCode}`);
+}
+
+export type ScannedTaskLink =
+  | { kind: 'qrTask'; token: string }
+  | { kind: 'activityClaim'; code: string }
+  | { kind: 'battleJoin'; code: string };
 
 const CODE = '([A-Za-z0-9_-]{16,64})(?:[/?#]|$)';
 const QR_TASK = new RegExp(`tasks/qr/${CODE}`);
 const ACTIVITY_CLAIM = new RegExp(`tasks/activity/claim/${CODE}`);
+const BATTLE_JOIN = new RegExp(`battles/pop/join/${CODE}`);
 
 /**
  * What a scanned QR is, or `null` if it isn't a Valmax task code. Accepts every form of the links:
@@ -30,6 +39,8 @@ export function parseTaskLink(scanned: string): ScannedTaskLink | null {
   const text = scanned.trim();
   const claim = ACTIVITY_CLAIM.exec(text);
   if (claim) return { kind: 'activityClaim', code: claim[1] };
+  const battle = BATTLE_JOIN.exec(text);
+  if (battle) return { kind: 'battleJoin', code: battle[1] };
   const qr = QR_TASK.exec(text);
   return qr ? { kind: 'qrTask', token: qr[1] } : null;
 }

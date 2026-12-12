@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
-import { HardDrive, MapIcon, Palette, PartyPopper, QrCode, Server } from 'lucide-react-native';
+import { HardDrive, MapIcon, Palette, PartyPopper, QrCode, Server, Zap } from 'lucide-react-native';
 import { useState } from 'react';
 import { Platform, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -73,6 +73,13 @@ export function DeveloperPage() {
               icon={(color, size) => <PartyPopper color={color} size={size} />}
               label="Activities"
               onPress={() => router.push(ROUTES.developerActivities)}
+            />
+          )}
+          {user && (
+            <SettingRow
+              icon={(color, size) => <Zap color={color} size={size} />}
+              label="Pop battles"
+              onPress={() => router.push(ROUTES.developerPopBattles)}
             />
           )}
         </SettingsSection>

@@ -10,9 +10,8 @@ import { useColors } from '@/hooks/use-colors';
 import { ROUTES } from '@/navigation/routes';
 import { useAppSelector } from '@/store';
 import { selectIsSignedIn } from '@/store/auth/auth.slice';
-import { ElevatedButton } from '@/ui-components';
+import { ElevatedButton, Outcome } from '@/ui-components';
 
-import { TaskOutcome } from '../components/TaskOutcome';
 import { TaskReward } from '../components/TaskReward';
 import { useCompleteQrTask } from './use-complete-qr-task';
 
@@ -33,11 +32,11 @@ export function TaskSuccessPage({ token }: { token: string }) {
   const renderBody = () => {
     if (!isSignedIn) {
       return (
-        <TaskOutcome icon={Info} color={colors.accent.solid} title="Log in to complete this task">
+        <Outcome icon={Info} color={colors.accent.solid} title="Log in to complete this task">
           <ElevatedButton isFullWidth onPress={() => router.push(ROUTES.login)}>
             Log in
           </ElevatedButton>
-        </TaskOutcome>
+        </Outcome>
       );
     }
     switch (state.status) {
@@ -54,15 +53,15 @@ export function TaskSuccessPage({ token }: { token: string }) {
       case 'error':
         if (state.code === 'already_completed') {
           return (
-            <TaskOutcome icon={Info} color={colors.accent.solid} title="Already completed" subtitle={state.message}>
+            <Outcome icon={Info} color={colors.accent.solid} title="Already completed" subtitle={state.message}>
               <ElevatedButton isFullWidth onPress={close}>
                 Done
               </ElevatedButton>
-            </TaskOutcome>
+            </Outcome>
           );
         }
         return (
-          <TaskOutcome icon={CircleAlert} color={colors.negative.solid} title="Couldn't complete the task" subtitle={state.message}>
+          <Outcome icon={CircleAlert} color={colors.negative.solid} title="Couldn't complete the task" subtitle={state.message}>
             {/* No code: the request didn't reach the server (offline), so trying again can help. */}
             {!state.code && (
               <ElevatedButton isFullWidth onPress={() => void retry()}>
@@ -72,7 +71,7 @@ export function TaskSuccessPage({ token }: { token: string }) {
             <ElevatedButton variant="flat" isFullWidth onPress={close}>
               Close
             </ElevatedButton>
-          </TaskOutcome>
+          </Outcome>
         );
     }
   };

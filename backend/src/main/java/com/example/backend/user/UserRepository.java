@@ -7,7 +7,10 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
+
+import jakarta.persistence.LockModeType;
 
 /** Pass emails and usernames lowercase: that's how {@link User} stores them. */
 public interface UserRepository extends JpaRepository<User, UUID> {
@@ -15,6 +18,14 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     Optional<User> findByEmail(String email);
 
     Optional<User> findByUsername(String username);
+
+    /**
+     * The user with their row locked until the transaction ends, so per-user limits (e.g. 3 pop
+     * battles a day) are checked one request at a time. Lock several users in id order to avoid deadlocks.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from User u where u.id = :id")
+    Optional<User> findByIdForUpdate(UUID id);
 
     boolean existsByEmail(String email);
 

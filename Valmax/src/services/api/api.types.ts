@@ -423,6 +423,77 @@ export interface ActivityConfirmationApiResponse {
   result: TaskCompletionApiResponse;
 }
 
+/** A pop-battle variant an organization runs (backend `PopBattleVariantResponse`). */
+export interface PopBattleVariantApiResponse {
+  taskId: string;
+  title: string;
+  description: string | null;
+  /** First to this many pops wins… */
+  targetTaps: number;
+  /** …or whoever has more when this runs out. */
+  durationSeconds: number;
+  points: number;
+  active: boolean;
+  organizationName: string;
+}
+
+/** Pop battles I've played today of the daily maximum (backend `PopBattleAllowanceResponse`). */
+export interface PopBattleAllowanceApiResponse {
+  used: number;
+  max: number;
+  remaining: number;
+}
+
+/** My hosted battle with the QR to show my opponent (backend `PopBattleHostResponse`). */
+export interface PopBattleHostApiResponse {
+  battleId: string;
+  taskId: string;
+  title: string;
+  targetTaps: number;
+  durationSeconds: number;
+  points: number;
+  /** One-time code; build the QR's link with `battleJoinLink(joinCode)`. */
+  joinCode: string;
+  link: string;
+  /** ISO time the code stops working (2 minutes). */
+  expiresAt: string;
+  /** Battles I can still play today; this one counts once someone joins. */
+  battlesLeftToday: number;
+}
+
+export type PopBattleStatusApi = 'WAITING' | 'RUNNING' | 'FINISHED' | 'CANCELLED';
+
+/** A pop battle as both players see it (backend `PopBattleResponse`); also in the `BATTLE_*` socket events. */
+export interface PopBattleApiResponse {
+  battleId: string;
+  taskId: string;
+  title: string;
+  targetTaps: number;
+  durationSeconds: number;
+  points: number;
+  status: PopBattleStatusApi;
+  host: UserSummaryApiResponse;
+  opponent: UserSummaryApiResponse | null;
+  /** When tapping starts (after the 3-2-1) and ends; `null` while waiting. */
+  startsAt: string | null;
+  endsAt: string | null;
+  /** The server's time when this was sent: count down by the server's clock, not the phone's. */
+  serverNow: string;
+  hostTaps: number;
+  opponentTaps: number;
+  /** `null` until finished, and on a draw. */
+  winnerId: string | null;
+  draw: boolean;
+  hostXp: number | null;
+  opponentXp: number | null;
+}
+
 /** Messages the server pushes over the app's socket (`/ws`). */
-export type SocketEventApi = { type: 'TASK_COMPLETED'; result: TaskCompletionApiResponse };
+export type SocketEventApi =
+  | { type: 'TASK_COMPLETED'; result: TaskCompletionApiResponse }
+  /** The opponent scanned the QR: count down to `battle.startsAt`. */
+  | { type: 'BATTLE_STARTING'; battle: PopBattleApiResponse }
+  /** Someone reported taps. */
+  | { type: 'BATTLE_PROGRESS'; battle: PopBattleApiResponse }
+  | { type: 'BATTLE_FINISHED'; battle: PopBattleApiResponse };
 
