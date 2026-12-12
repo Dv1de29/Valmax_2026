@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 
-import { ElevatedButton, type ElevatedButtonProps } from '@/ui-components';
+import { ElevatedButton, type ElevatedButtonProps } from '../elevated-button';
 
 /**
  * Small pill for list-row actions ("Accept", "Add"): the app's `ElevatedButton`

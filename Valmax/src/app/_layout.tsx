@@ -50,6 +50,7 @@ function ThemedApp() {
           (auth)/              -> signed out only (Login)
           (tabs)/              -> signed in: screens with the tab bar
           friends/search       -> signed in: people search, pushed over the tabs
+          squad/invite         -> signed in: add friends to my squad, pushed over the tabs
           settings/            -> signed in: pushed over the tabs with a back button
           settings/developer/  -> signed in + dev builds only; unreachable (even by deep link) in production
           (modals)/            -> signed in: slide-up screens (spin-wheel, prizes)
@@ -63,6 +64,7 @@ function ThemedApp() {
           <Stack.Protected guard={isSignedIn}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="friends/search" />
+            <Stack.Screen name="squad/invite" />
             <Stack.Screen name="settings/index" />
             <Stack.Screen name="(modals)" options={{ presentation: 'modal' }} />
             <Stack.Protected guard={__DEV__}>

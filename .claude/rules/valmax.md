@@ -59,14 +59,16 @@ app/
 
 - Route files are thin, about 5 lines: `export default function XRoute() { return <XPage /> }`. They only turn URL params (always strings) into typed props, e.g. `<TaskPage taskId={Number(taskId)} />`. The UI lives in `pages/`.
 - **New screen:** create `pages/<name>/<Name>Page.tsx` and a route file. Put it in `app/(tabs)/` if it should show the tab bar, or directly in `app/` to push over the tabs with a back button. Register a root-level screen as `<Stack.Screen name="..." />` in `app/_layout.tsx`.
-- **New tab:** add the route in `app/(tabs)/` and one entry in `src/navigation/tabs.ts`. Both tab bars (`AppTabs.tsx` native, `AppTabs.web.tsx` web) read that list; never hardcode tabs in them.
+- **New tab:** add the route in `app/(tabs)/` and one entry in `src/navigation/tabs.ts` (name, href, title, Lucide icon). Both tab bars (`AppTabs.tsx` for iOS/Android, `AppTabs.web.tsx` for web) read that list; never hardcode tabs in them.
+- The phone tab bar uses JS tabs (`expo-router/js-tabs`), not `native-tabs`: on iOS 26+ the system draws native tab bars as Liquid Glass and ignores custom colors, while ours is `surface.background`. Screens sit above the bar, so they need no extra bottom padding for it.
 - **Modals:** add an `app/(modals)/` group with a Stack layout, registered in the root stack with `options={{ presentation: 'modal' }}`.
 - **Auth (later):** wrap groups in `<Stack.Protected guard={...}>` in the root layout, e.g. `(auth)` when logged out and `(tabs)` when logged in.
+- Confirmations ("are you sure?") use `ConfirmDialog` from `@/ui-components` (a themed modal with Cancel + confirm, `destructive` for red), not `Alert.alert`, which has no buttons on web.
 - Headers: navigation headers are off. Every page starts with `<ScreenHeader title="..." />` from `@/ui-components` (`showBack` on pushed screens, `right` for `IconButton` actions). It handles the notch and status-bar inset.
 - Navigate with `useRouter()` from `expo-router` and the URLs in `src/navigation/routes.ts`: `router.push(ROUTES.settings)`, `router.back()`. Don't write URL strings inline. Typed routes are on, but they mistype index screens (`/settings/index` instead of `/settings`), so `ROUTES` is the one place that types URLs. Add an entry for every new screen.
 - Sub-pages of a screen live inside its page folder and may use its components: `pages/settings/developer/DeveloperPage.tsx` uses `pages/settings/components/`. Once a component is needed by unrelated pages, move it to `ui-components/`.
 - Dev-only UI: gate it with `__DEV__` in the page **and** wrap its route in `<Stack.Protected guard={__DEV__}>` so a production build can't reach it even by deep link.
-- Icons: `lucide-react-native` (`<Settings color={color} size={24} />`). Tab bar icons use SF Symbols (iOS) and Material icons (Android) in `tabs.ts`.
+- Icons: `lucide-react-native` (`<Settings color={color} size={24} />`) everywhere, tab bar included.
 
 ## Code style
 
@@ -120,8 +122,17 @@ app/
 
 ## Friends
 
-- `pages/friends/FriendsPage` (Friends tab) holds two `UserListSection`s, "Friend requests" (hidden when empty) and "Your friends", plus a search bar and an "Add a friend" row that open `pages/friends/search/FriendSearchPage`. The search page shows suggestions while the box is empty and debounced results (`useDebouncedValue`) while typing.
-- `pages/friends/components/UserListSection` is the reusable list. Pass `strings` (`title`, `empty`, `showMore`) and `fetchPage(page)` returning a `PageApiResponse<T>` with `T` having a `user`. It renders a non-scrolling FlatList (the page scrolls, so there's no nested-list warning) of one page (10 by default), shows "{title} · {total}", and "Show more" appends the next page. Row buttons go in `renderAction(item, { removeItem, reload })`. Change `reloadKey` to reload it from outside.
-- Paged endpoints take `?page=0&size=10` and return `{ items, page, size, totalItems, hasMore }`. Non-paged lists (search, suggestions) are wrapped as one page.
-- Row parts: `UserRow` (avatar, name, @username, action slot), `RowButton` (small `ElevatedButton`), `RelationshipButton` (Add / Requested / Accept / Friends from a search result's `relationship`), and `ActionRow` (icon row like "Add a friend").
+- `pages/friends/FriendsPage` (Friends tab) holds three `UserListSection`s: "Friend requests" (hidden when empty), "Your friends", and "Suggested for you" (`GET /api/friends/suggested`, reshuffled each time the tab is focused), plus a search bar and an "Add a friend" row that open `pages/friends/search/FriendSearchPage`. The search page shows suggestions while the box is empty and debounced results (`useDebouncedValue`) while typing.
+- `UserListSection` (`@/ui-components`; with `UserRow`, `RowButton` and `asSinglePage`) is the reusable people list, used by Friends and the squad invite screen. Pass `strings` (`title`, `empty`, `showMore`) and `fetchPage(page)` returning a `PageApiResponse<T>` with `T` having a `user`. It renders a non-scrolling FlatList (the page scrolls, so there's no nested-list warning) of one page (10 by default), shows "{title} · {total}", and "Show more" appends the next page. Row buttons go in `renderAction(item, { removeItem, reload })`. Change `reloadKey` to reload it from outside.
+- Paged endpoints take `?page=0&size=10` and return `{ items, page, size, totalItems, hasMore }`. Non-paged lists (search, suggestions) are wrapped with `asSinglePage` from `user-list-section`.
+- Row parts: `UserRow` and `RowButton` in `@/ui-components`; friends-only parts in `pages/friends/components`: `RelationshipButton` (Add / Requested / Accept / Friends from a search result's `relationship`), and `ActionRow` (icon row like "Add a friend").
 - Initials avatars get a pastel from `colors.avatar` picked by name (same person, same color).
+
+## Squads
+
+- `services/api/squads.api.ts`: `getMySquad()` (returns `null` when not in a squad), `createSquad(name)`, `joinSquad(code)`, `leaveSquad()`, `removeSquadMember(userId)`, `deleteSquad()`. Types `SquadApiResponse` / `SquadMemberApiResponse` are in `api.types.ts`. Max 6 members (`maxMembers`), one squad per user.
+- Profile shows the squad: `ProfilePage` is one ScrollView (title bar, `ProfileHeader`, then a content column with `gap: 16`) whose first content item is `components/my-squad/MySquad`. That card has the "YOUR SQUAD · n/6" header, the name and the current multiplier, then `SquadList` (non-scrolling FlatList of `SquadMemberRow`: avatar, name, @username, Leader badge, or Kick for the leader, which opens a `ConfirmDialog`), `SquadInviteButton` (opens `/squad/invite`; disabled and reads "Squad is full" at the limit), and `MultiplierTiers`. Data comes from `useMySquad()`, which reloads when the tab is focused.
+- XP multiplier: the backend sends the whole table (`squad.multiplierTiers`). The app highlights the applying tier with `activeTier()` from `pages/profile/squad-multiplier.ts` (highest `minMembers` reached, x1.0 below the first) and formats it with `formatMultiplier()`. Never hardcode multiplier numbers in the app.
+- Removing things (kick, and later unfriend, delete, …) is optimistic, as in `useMySquad.kick`: update the UI at once, call the API, put the old state back with an error on failure, then refetch to match the server. Never add timed delays before refetching: the backend commits before it responds, so the next GET already sees the change.
+- Invite screen `pages/profile/squad-invite/SquadInvitePage` (`/squad/invite`): search plus a paged `UserListSection` of `GET /api/squads/me/invitable` (your friends not in your squad) and an "n spots left" line. Rows with `canInvite` get `InviteFriendButton` (Invite → Invited, which sends an invite; they join by accepting). `ALREADY_INVITED` shows "Invited". `IN_SQUAD` shows no button, just a red note "Already in a squad" under the username (`UserRow` `note` with `tone: 'error'`, via `UserListSection` `getNote`).
+- Not in a squad: `MySquad` lists pending invites (`useMySquad().invites`, from `GET /api/squads/invites`) as `SquadInviteRow`s with ✕ (optimistic decline) and Accept, which joins and switches the card to the squad.

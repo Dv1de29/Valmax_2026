@@ -81,6 +81,87 @@ export interface SendFriendRequestPayload {
   userId: string;
 }
 
+/** One person in a squad (backend `SquadMemberResponse`). */
+export interface SquadMemberApiResponse {
+  user: UserSummaryApiResponse;
+  leader: boolean;
+  joinedAt: string;
+}
+
+/** The signed-in user's squad (backend `SquadResponse`). Only members ever see it. */
+export interface SquadApiResponse {
+  id: string;
+  name: string;
+  /** Share it to invite people, e.g. `7Q2K9F` (shown as `VALMAX-7Q2K9F` is fine too). */
+  joinCode: string;
+  leader: UserSummaryApiResponse;
+  /** Oldest first, leader included. */
+  members: SquadMemberApiResponse[];
+  /** The limit, leader included (6). */
+  maxMembers: number;
+  /** XP multiplier per squad size, ascending. The one that applies: highest `minMembers` reached. */
+  multiplierTiers: SquadMultiplierTierApi[];
+  createdAt: string;
+}
+
+/** One row of the squad XP multiplier table (backend `SquadMultipliers.Tier`). */
+export interface SquadMultiplierTierApi {
+  /** Members needed, leader included. */
+  minMembers: number;
+  /** e.g. 1.5 */
+  multiplier: number;
+}
+
+/** `GET /api/squads/me/invitable` item (backend `InvitableFriendResponse`): a friend not in my squad. */
+export interface InvitableFriendApiResponse {
+  user: UserSummaryApiResponse;
+  /** Whether an invite can be sent now. */
+  canInvite: boolean;
+  /** Why not, when `canInvite` is false. */
+  reason: CannotInviteReasonApi | null;
+}
+
+/** Backend `CannotInviteReason`. */
+export type CannotInviteReasonApi =
+  /** They're already in a squad (one squad per user). */
+  | 'IN_SQUAD'
+  /** They already have a pending invite to my squad. */
+  | 'ALREADY_INVITED';
+
+/** `POST /api/squads/me/invites` */
+export interface InviteToSquadPayload {
+  userId: string;
+}
+
+/**
+ * A pending squad invite (backend `SquadInviteResponse`), as the invited person sees it.
+ * Invites only exist while pending: accepting or declining removes them.
+ */
+export interface SquadInviteApiResponse {
+  /** Use it to accept or decline. */
+  id: string;
+  squadId: string;
+  squadName: string;
+  memberCount: number;
+  maxMembers: number;
+  leader: UserSummaryApiResponse;
+  invitee: UserSummaryApiResponse;
+  invitedBy: UserSummaryApiResponse;
+  createdAt: string;
+}
+
+/** `POST /api/squads` */
+export interface CreateSquadPayload {
+  /** 1-40 characters. */
+  name: string;
+}
+
+/** `POST /api/squads/join` */
+export interface JoinSquadPayload {
+  /** Case and a `VALMAX-` prefix are ignored. */
+  code: string;
+}
+
 /** `POST /api/auth/login | register | refresh` (backend `AuthResponse`). */
 export interface AuthApiResponse {
   accessToken: string;

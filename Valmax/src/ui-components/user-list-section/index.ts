@@ -1,3 +1,4 @@
+export { asSinglePage } from './as-single-page';
 export {
   UserListSection,
   type UserListSectionActions,
