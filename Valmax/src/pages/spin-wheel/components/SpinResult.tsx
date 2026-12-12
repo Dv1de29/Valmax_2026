@@ -1,7 +1,7 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { ThemedText } from '@/components/ThemedText';
-import { Spacing } from '@/constants/theme';
+import { Spacing, Type } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
 import type { WheelSpinApiResponse } from '@/services/api/api.types';
 import { formatTimeUntil } from '@/utils/time-until';
@@ -26,12 +26,10 @@ export function SpinResult({ status, result, error, canSpin, nextSpinAt }: SpinR
   if (status === 'won' && result) {
     return (
       <View style={styles.container}>
-        <ThemedText type="smallBold" themeColor="tertiary">
+        <Text style={[Type.label, { color: result.wonPrize ? colors.streak.text : colors.text.tertiary }]}>
           {result.wonPrize ? 'You won' : 'So close!'}
-        </ThemedText>
-        <ThemedText type="subtitle" style={styles.prize}>
-          {result.prize.label}
-        </ThemedText>
+        </Text>
+        <Text style={[Type.title, styles.center, { color: colors.text.primary }]}>{result.prize.label}</Text>
         <ThemedText type="small" themeColor="tertiary" style={styles.center}>
           {result.wonPrize
             ? `Saved to your prizes · ${result.wonPrize.voucherCode}`
@@ -70,11 +68,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.one,
-  },
-  prize: {
-    textAlign: 'center',
-    fontSize: 26,
-    lineHeight: 32,
   },
   center: {
     textAlign: 'center',

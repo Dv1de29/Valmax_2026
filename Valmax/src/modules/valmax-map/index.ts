@@ -2,7 +2,7 @@ export { ValmaxFestivalMap, type ValmaxFestivalMapProps } from './src/ValmaxFest
 export { useValmaxMap, type ValmaxMapController, type UseValmaxMapOptions } from './src/hooks/useValmaxMap';
 export { useFestivalLocation, type FestivalLocation, type UseFestivalLocationOptions } from './src/hooks/useFestivalLocation';
 export { useSimulatedWalk, type SimulatedWalk, type UseSimulatedWalkOptions } from './src/hooks/useSimulatedWalk';
-export { useExploration, type Exploration } from './src/hooks/useExploration';
+export { useExploration, loadSavedExploration, type Exploration } from './src/hooks/useExploration';
 
 export {
   MapViewport,

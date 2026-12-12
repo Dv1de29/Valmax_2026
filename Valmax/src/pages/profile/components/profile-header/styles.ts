@@ -1,57 +1,82 @@
 import { StyleSheet } from 'react-native';
 
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 
-export const AVATAR_SIZE = 96;
-const BADGE_SIZE = 32;
+export const AVATAR_SIZE = 72;
+const BADGE_SIZE = 26;
 
 export const styles = StyleSheet.create({
   container: {
-    alignItems: 'center',
-    paddingVertical: Spacing.four,
+    gap: Spacing.three + 4,
   },
-  avatar: {
-    width: AVATAR_SIZE,
-    height: AVATAR_SIZE,
-    borderRadius: AVATAR_SIZE / 2,
+  identity: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
+    gap: Spacing.three,
   },
   pressed: {
-    opacity: 0.7,
+    opacity: 0.75,
   },
   /** Dims the photo while an upload runs. */
   uploading: {
     ...StyleSheet.absoluteFill,
+    borderRadius: AVATAR_SIZE / 2,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
   },
-  /** Camera button on the photo's bottom-right edge. */
+  /** Small camera chip on the photo's bottom-right edge. */
   badge: {
     position: 'absolute',
-    right: 0,
-    bottom: 0,
+    right: -2,
+    bottom: -2,
     width: BADGE_SIZE,
     height: BADGE_SIZE,
     borderRadius: BADGE_SIZE / 2,
-    borderWidth: 3,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  username: {
-    marginTop: Spacing.three,
-    fontSize: 20,
-    lineHeight: 28,
-    fontWeight: '700',
-    textAlign: 'center',
+  names: {
+    flex: 1,
+    gap: 2,
+    alignItems: 'flex-start',
   },
-  email: {
-    marginTop: Spacing.one,
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: '500',
-    textAlign: 'center',
+  edit: {
+    marginTop: Spacing.one + 2,
+    height: 30,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Radius.pill,
+    justifyContent: 'center',
+  },
+  editText: {
+    fontWeight: '600',
+  },
+  stats: {
+    borderRadius: Radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: Spacing.three,
+    gap: Spacing.three,
+  },
+  statRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  stat: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 4,
+  },
+  statValue: {
+    fontSize: 20,
+    lineHeight: 24,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  divider: {
+    width: StyleSheet.hairlineWidth,
+    height: 32,
+  },
+  progress: {
+    gap: Spacing.one + 2,
   },
 });

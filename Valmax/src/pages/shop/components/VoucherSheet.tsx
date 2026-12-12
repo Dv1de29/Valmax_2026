@@ -44,8 +44,8 @@ export function VoucherSheet({ item, isJustBought, onClose }: VoucherSheetProps)
         </View>
         {item?.voucherCode && (
           <>
-            <View style={[styles.qr, { backgroundColor: colors.wheel.sliceB }]}>
-              <QRCode value={item.voucherCode} size={QR_SIZE} color={colors.avatar.onColor} backgroundColor={colors.wheel.sliceB} />
+            <View style={[styles.qr, { backgroundColor: colors.qr.background }]}>
+              <QRCode value={item.voucherCode} size={QR_SIZE} color={colors.qr.foreground} backgroundColor={colors.qr.background} />
             </View>
             <Text style={[styles.code, { color: colors.text.primary }]} selectable>
               {item.voucherCode}

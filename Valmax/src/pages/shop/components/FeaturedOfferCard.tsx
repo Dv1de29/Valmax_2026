@@ -1,12 +1,12 @@
+import { Check, MapPin } from 'lucide-react-native';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing, Type } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
 import type { ShopItemApiResponse } from '@/services/api/api.types';
-import { ElevatedButton } from '@/ui-components';
+import { CoinBalance, ElevatedButton, StatusBadge } from '@/ui-components';
 
-import { CoinAmount } from './CoinAmount';
-import { PurchasedBadge } from './PurchasedBadge';
+import { ShopItemTile } from './ShopItemTile';
 
 interface FeaturedOfferCardProps {
   item: ShopItemApiResponse;
@@ -14,24 +14,41 @@ interface FeaturedOfferCardProps {
   onShowVoucher: () => void;
 }
 
-/** The sponsor's offer of the day, in a highlighted card above the grid. */
+/** The sponsor's offer of the day: the store's lead card, solid, with the price and one clear action. */
 export function FeaturedOfferCard({ item, onBuy, onShowVoucher }: FeaturedOfferCardProps) {
   const colors = useColors();
 
   return (
-    <View style={[styles.card, { backgroundColor: colors.accent.surface, borderColor: colors.accent.solid }]}>
-      <Text style={[styles.kicker, { color: colors.accent.text }]}>SPONSOR OFFER · TODAY</Text>
-      <Text style={[styles.title, { color: colors.text.primary }]}>{item.name}</Text>
-      <Text style={[styles.location, { color: colors.text.secondary }]}>{item.location}</Text>
+    <View style={[styles.card, { backgroundColor: colors.surface.top, borderColor: colors.border.default }]}>
+      <View style={styles.top}>
+        <View style={styles.titles}>
+          <Text style={[Type.label, { color: colors.streak.text }]}>Sponsor offer · Today</Text>
+          <Text style={[styles.name, { color: colors.text.primary }]}>{item.name}</Text>
+          <View style={styles.location}>
+            <MapPin color={colors.text.tertiary} size={14} />
+            <Text style={[Type.caption, { color: colors.text.secondary }]} numberOfLines={1}>
+              {item.location}
+            </Text>
+          </View>
+        </View>
+        <View style={styles.art}>
+          <ShopItemTile icon={item.icon} height={92} iconSize={44} />
+        </View>
+      </View>
+
       <View style={styles.footer}>
-        {item.purchased ? <PurchasedBadge /> : <CoinAmount amount={item.price} size={20} withUnit />}
         {item.purchased ? (
-          <ElevatedButton variant="secondary" onPress={onShowVoucher}>
+          <StatusBadge label="Purchased" tone="success" icon={Check} />
+        ) : (
+          <CoinBalance amount={item.price} size="lg" withUnit />
+        )}
+        {item.purchased ? (
+          <ElevatedButton variant="secondary" faceHeight={44} onPress={onShowVoucher}>
             Show voucher
           </ElevatedButton>
         ) : (
-          <ElevatedButton variant="accent" onPress={onBuy}>
-            Buy
+          <ElevatedButton variant="primary" faceHeight={44} onPress={onBuy}>
+            Get it
           </ElevatedButton>
         )}
       </View>
@@ -41,29 +58,37 @@ export function FeaturedOfferCard({ item, onBuy, onShowVoucher }: FeaturedOfferC
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: Spacing.four,
-    borderWidth: 1,
-    padding: 18,
-    gap: Spacing.two,
+    borderRadius: Radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: Spacing.three + 4,
+    gap: Spacing.three + 4,
   },
-  kicker: {
-    fontSize: 13,
-    fontWeight: '800',
-    letterSpacing: 1,
+  top: {
+    flexDirection: 'row',
+    gap: Spacing.three,
+    alignItems: 'flex-start',
   },
-  title: {
-    fontSize: 20,
+  titles: {
+    flex: 1,
+    gap: Spacing.one + 2,
+  },
+  name: {
+    fontSize: 22,
+    lineHeight: 27,
     fontWeight: '800',
-    lineHeight: 23,
+    letterSpacing: -0.6,
   },
   location: {
-    fontSize: 13,
-    fontWeight: '600',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  art: {
+    width: 92,
   },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: Spacing.one,
   },
 });

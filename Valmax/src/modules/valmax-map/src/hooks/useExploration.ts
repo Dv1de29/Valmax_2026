@@ -41,6 +41,19 @@ function isSavedTrail(v: unknown): v is SavedTrail {
 const SAVE_DEBOUNCE_MS = 500;
 
 /**
+ * The exploration the Map tab saved (walked trail as fog holes + the Unlock 100 % flag), for screens
+ * outside the map, e.g. Home's map card, so they can show the same percent as the HUD. `null` if none.
+ */
+export async function loadSavedExploration(
+  model: MapModel,
+): Promise<{ trail: RevealCircle[]; revealedAll: boolean } | null> {
+  const saved = await loadJson(STORAGE_KEYS.trail, isSavedTrail);
+  if (!saved) return null;
+  const radius = EXPLORE.trailRadius * model.shortSide;
+  return { trail: saved.points.map(([x, y], i) => trailCircle(i, x, y, radius)), revealedAll: saved.revealedAll };
+}
+
+/**
  * Client-side Bump-style discovery: trail circles + zone reveals, measured over the festival grounds.
  * The trail (and the Unlock 100 % flag) is saved locally, so it survives app reloads.
  */

@@ -1,9 +1,9 @@
 import { CupSoda, Frame, type LucideIcon, Shirt, Ticket, UtensilsCrossed, Zap } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
+import { Radius } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
-import type { ShopCategoryApi, ShopIconApi } from '@/services/api/api.types';
-import type { SemanticColors } from '@/theme/colors';
+import type { ShopIconApi } from '@/services/api/api.types';
 
 const ICONS: Record<ShopIconApi, LucideIcon> = {
   FOOD: UtensilsCrossed,
@@ -14,32 +14,20 @@ const ICONS: Record<ShopIconApi, LucideIcon> = {
   FRAME: Frame,
 };
 
-function tileColor(colors: SemanticColors, category: ShopCategoryApi): string {
-  switch (category) {
-    case 'FOOD':
-      return colors.avatar.sun;
-    case 'DRINKS':
-      return colors.avatar.rose;
-    case 'MERCH':
-      return colors.avatar.sky;
-    case 'PERKS':
-      return colors.avatar.mint;
-  }
-}
-
 interface ShopItemTileProps {
   icon: ShopIconApi;
-  category: ShopCategoryApi;
   height: number;
+  /** Icon size; defaults to 40% of the height. */
+  iconSize?: number;
 }
 
-/** Pastel tile with the item's icon; the color follows the category. */
-export function ShopItemTile({ icon, category, height }: ShopItemTileProps) {
+/** The item's "product shot": a quiet solid tile with the item's icon in the accent colour. */
+export function ShopItemTile({ icon, height, iconSize }: ShopItemTileProps) {
   const colors = useColors();
   const Icon = ICONS[icon];
   return (
-    <View style={[styles.tile, { height, backgroundColor: tileColor(colors, category) }]}>
-      <Icon color={colors.avatar.onColor} size={Math.round(height * 0.45)} strokeWidth={1.8} />
+    <View style={[styles.tile, { height, backgroundColor: colors.surface.underground }]}>
+      <Icon color={colors.accent.text} size={iconSize ?? Math.round(height * 0.36)} strokeWidth={1.6} />
     </View>
   );
 }
@@ -47,7 +35,7 @@ export function ShopItemTile({ icon, category, height }: ShopItemTileProps) {
 const styles = StyleSheet.create({
   tile: {
     alignSelf: 'stretch',
-    borderRadius: 14,
+    borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },

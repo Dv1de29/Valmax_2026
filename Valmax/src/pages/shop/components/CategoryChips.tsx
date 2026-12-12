@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 
-import { Spacing } from '@/constants/theme';
+import { Radius, ScreenPadding, Spacing } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
 import type { ShopCategoryApi } from '@/services/api/api.types';
 
@@ -42,13 +42,13 @@ export function CategoryChips({ value, onChange }: CategoryChipsProps) {
             style={[
               styles.chip,
               isSelected
-                ? { backgroundColor: colors.accent.solid, borderColor: colors.accent.solid }
+                ? { backgroundColor: colors.text.primary, borderColor: colors.text.primary }
                 : { backgroundColor: colors.surface.top, borderColor: colors.border.default },
             ]}>
             <Text
               style={[
                 styles.label,
-                { color: isSelected ? colors.accent.onSolid : colors.text.primary },
+                { color: isSelected ? colors.text.inverted : colors.text.secondary },
                 isSelected && styles.labelSelected,
               ]}>
               {chip.label}
@@ -62,17 +62,17 @@ export function CategoryChips({ value, onChange }: CategoryChipsProps) {
 
 const styles = StyleSheet.create({
   scroller: {
-    marginHorizontal: -Spacing.three,
+    marginHorizontal: -ScreenPadding,
     flexGrow: 0,
   },
   row: {
     gap: Spacing.two,
-    paddingHorizontal: Spacing.three,
+    paddingHorizontal: ScreenPadding,
   },
   chip: {
-    height: 44,
-    paddingHorizontal: Spacing.three,
-    borderRadius: 22,
+    height: 42,
+    paddingHorizontal: Spacing.three + 2,
+    borderRadius: Radius.pill,
     borderWidth: 1,
     justifyContent: 'center',
   },

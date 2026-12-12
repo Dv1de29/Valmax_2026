@@ -1,69 +1,91 @@
 import { useRouter } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ThemedText } from '@/components/ThemedText';
-import { Spacing } from '@/constants/theme';
+import { ScreenPadding, Spacing, Type } from '@/constants/theme';
+import { useColors } from '@/hooks/use-colors';
 
 import { IconButton } from '../icon-button';
 
 export interface ScreenHeaderProps {
   title: string;
-  /** Show a back chevron on the left (for screens pushed on the stack, not tabs). */
+  /** Small uppercase line above the title, e.g. `NIBIRU 2026`. */
+  eyebrow?: string;
+  /** One line under the title. */
+  subtitle?: string;
+  /** Show a back button on the left (for screens pushed on the stack, not tabs). */
   showBack?: boolean;
   /** Actions on the right, usually one or two `IconButton`s. */
   right?: ReactNode;
+  /** Skip the status-bar inset (when the screen is a modal that already starts below it). */
+  noTopInset?: boolean;
 }
 
 /**
- * Top bar of a screen: optional back button, title, right-side actions.
- * Handles the status bar / notch inset, so put it first inside the page.
+ * Top of a screen: optional back button and actions, then a large, confident title with an
+ * optional eyebrow and subtitle. Handles the status bar / notch inset, so put it first.
  *
  * @example
- * <ScreenHeader title="Profile" right={<IconButton ... />} />
+ * <ScreenHeader title="Profile" right={<IconButton … />} />
  * <ScreenHeader title="Settings" showBack />
  */
-export function ScreenHeader({ title, showBack = false, right }: ScreenHeaderProps) {
+export function ScreenHeader({ title, eyebrow, subtitle, showBack = false, right, noTopInset = false }: ScreenHeaderProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const colors = useColors();
+  // Actions sit in the top row next to Back; without Back they share the title's row, never float alone.
+  const actions = right ? <View style={styles.actions}>{right}</View> : null;
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top + Spacing.two }]}>
-      <View style={styles.titleRow}>
-        {showBack && (
+    <View style={[styles.container, { paddingTop: (noTopInset ? 0 : insets.top) + Spacing.two }]}>
+      {showBack ? (
+        <View style={styles.topRow}>
           <IconButton
-            icon={(color) => <ChevronLeft color={color} size={28} />}
+            variant="filled"
+            size={40}
+            icon={(color) => <ChevronLeft color={color} size={22} />}
             accessibilityLabel="Back"
             onPress={() => router.back()}
           />
-        )}
-        <ThemedText type="subtitle" numberOfLines={1} style={styles.title}>
-          {title}
-        </ThemedText>
+          {actions}
+        </View>
+      ) : null}
+      <View style={styles.titleRow}>
+        <View style={styles.titles}>
+          {eyebrow ? <Text style={[Type.label, { color: colors.accent.text }]}>{eyebrow}</Text> : null}
+          <Text style={[Type.title, { color: colors.text.primary }]} numberOfLines={2} accessibilityRole="header">
+            {title}
+          </Text>
+          {subtitle ? <Text style={[Type.body, { color: colors.text.secondary }]}>{subtitle}</Text> : null}
+        </View>
+        {showBack ? null : actions}
       </View>
-      {right && <View style={styles.actions}>{right}</View>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
+    paddingHorizontal: ScreenPadding,
+    paddingBottom: Spacing.three,
+    gap: Spacing.three,
+  },
+  topRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: Spacing.three,
-    paddingBottom: Spacing.two,
+    minHeight: 40,
   },
   titleRow: {
-    flex: 1,
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.one,
+    alignItems: 'flex-end',
+    gap: Spacing.three,
   },
-  title: {
-    flexShrink: 1,
+  titles: {
+    flex: 1,
+    gap: Spacing.one,
   },
   actions: {
     flexDirection: 'row',

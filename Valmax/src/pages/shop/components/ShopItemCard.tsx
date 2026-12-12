@@ -1,15 +1,14 @@
-import { Plus } from 'lucide-react-native';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Check, Plus, QrCode } from 'lucide-react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing, Type } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
 import type { ShopItemApiResponse } from '@/services/api/api.types';
+import { CoinBalance, PressableScale, StatusBadge } from '@/ui-components';
 
-import { CoinAmount } from './CoinAmount';
-import { PurchasedBadge } from './PurchasedBadge';
 import { ShopItemTile } from './ShopItemTile';
 
-const BUY_BUTTON_SIZE = 44;
+const BUY_SIZE = 36;
 
 interface ShopItemCardProps {
   item: ShopItemApiResponse;
@@ -17,78 +16,76 @@ interface ShopItemCardProps {
   onPress: () => void;
 }
 
-/** One grid cell: icon tile, name, where to pick it up, then the price and + button, or "Purchased". */
+/** One reward: lit product tile, name and stand, then the price with a + (or Purchased → voucher). */
 export function ShopItemCard({ item, onPress }: ShopItemCardProps) {
   const colors = useColors();
 
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={item.purchased ? `${item.name}, purchased, show voucher` : `Buy ${item.name}, ${item.price} coins`}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.card,
-        { backgroundColor: colors.surface.top, borderColor: colors.border.default },
-        pressed && styles.pressed,
-      ]}>
-      <ShopItemTile icon={item.icon} category={item.category} height={76} />
+      haptic
+      outerStyle={styles.outer}
+      style={[styles.card, { backgroundColor: colors.surface.top, borderColor: colors.border.default }]}>
+      <ShopItemTile icon={item.icon} height={92} />
       <View style={styles.text}>
-        <Text style={[styles.name, { color: colors.text.primary }]} numberOfLines={2}>
+        <Text style={[Type.subheading, styles.name, { color: colors.text.primary }]} numberOfLines={2}>
           {item.name}
         </Text>
-        <Text style={[styles.location, { color: colors.text.tertiary }]} numberOfLines={1}>
+        <Text style={[Type.caption, { color: colors.text.tertiary }]} numberOfLines={1}>
           {item.location}
         </Text>
       </View>
       <View style={styles.footer}>
         {item.purchased ? (
-          <PurchasedBadge />
+          <>
+            <StatusBadge label="Purchased" tone="success" icon={Check} />
+            <QrCode color={colors.text.secondary} size={18} />
+          </>
         ) : (
           <>
-            <CoinAmount amount={item.price} />
+            <CoinBalance amount={item.price} />
             <View style={[styles.buy, { backgroundColor: colors.accent.solid }]}>
               <Plus color={colors.accent.onSolid} size={18} strokeWidth={2.6} />
             </View>
           </>
         )}
       </View>
-    </Pressable>
+    </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
+  outer: {
     flex: 1,
-    borderRadius: 22,
-    borderWidth: 1,
-    padding: Spacing.two + Spacing.one,
-    gap: 10,
   },
-  pressed: {
-    opacity: 0.7,
+  card: {
+    borderRadius: Radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: Spacing.two + 2,
+    gap: Spacing.two + 2,
   },
   text: {
-    gap: Spacing.half,
+    gap: 2,
+    paddingHorizontal: 2,
   },
   name: {
-    fontSize: 16,
-    fontWeight: '800',
-    lineHeight: 19,
-  },
-  location: {
-    fontSize: 13,
+    fontSize: 15,
+    lineHeight: 20,
   },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    minHeight: BUY_BUTTON_SIZE,
+    minHeight: BUY_SIZE,
     marginTop: 'auto',
+    paddingHorizontal: 2,
   },
   buy: {
-    width: BUY_BUTTON_SIZE,
-    height: BUY_BUTTON_SIZE,
-    borderRadius: BUY_BUTTON_SIZE / 2,
+    width: BUY_SIZE,
+    height: BUY_SIZE,
+    borderRadius: BUY_SIZE / 2,
     alignItems: 'center',
     justifyContent: 'center',
   },

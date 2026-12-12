@@ -1,3 +1,4 @@
+import { ShoppingBag } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -5,10 +6,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTabBarScroll } from '@/components/tab-bar/TabBarCollapse';
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
-import { Spacing } from '@/constants/theme';
+import { ScreenPadding, Spacing } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
 import type { ShopItemApiResponse } from '@/services/api/api.types';
-import { ElevatedButton } from '@/ui-components';
+import { ElevatedButton, EmptyState } from '@/ui-components';
 
 import { BuySheet } from './components/BuySheet';
 import { CategoryChips, type ShopFilter } from './components/CategoryChips';
@@ -74,9 +75,7 @@ export function ShopPage() {
           ))}
         </View>
         {grid.length === 0 && !showFeatured && (
-          <ThemedText themeColor="tertiary" style={styles.centerText}>
-            Nothing in this category yet.
-          </ThemedText>
+          <EmptyState icon={ShoppingBag} title="Nothing here yet" message="New rewards land in this category soon." />
         )}
       </>
     );
@@ -86,9 +85,10 @@ export function ShopPage() {
     <ThemedView style={styles.container}>
       <ScrollView
         {...scrollProps}
+        showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.content,
-          { paddingTop: insets.top + Spacing.four, paddingBottom: Spacing.five + bottomSpace },
+          { paddingTop: insets.top + Spacing.three, paddingBottom: Spacing.five + bottomSpace },
         ]}>
         <ShopHeader coins={shop?.coins ?? null} />
         <CategoryChips value={filter} onChange={setFilter} />
@@ -113,8 +113,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    paddingHorizontal: Spacing.three,
-    gap: Spacing.three,
+    paddingHorizontal: ScreenPadding,
+    gap: Spacing.four - 4,
   },
   loader: {
     marginTop: Spacing.five,

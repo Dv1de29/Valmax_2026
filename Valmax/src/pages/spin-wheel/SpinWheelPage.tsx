@@ -66,7 +66,7 @@ export function SpinWheelPage() {
     }
     if (!canSpin && status !== 'spinning') {
       return (
-        <ElevatedButton variant="accent" isFullWidth disabled>
+        <ElevatedButton variant="secondary" isFullWidth disabled>
           Come back tomorrow
         </ElevatedButton>
       );
@@ -81,10 +81,13 @@ export function SpinWheelPage() {
   return (
     <ThemedView style={styles.container}>
       <ScreenHeader
+        eyebrow="Daily reward"
         title="Spin the wheel"
         right={
           <IconButton
-            icon={(color) => <X color={color} size={24} />}
+            variant="filled"
+            size={40}
+            icon={(color) => <X color={color} size={20} />}
             accessibilityLabel="Close"
             onPress={() => router.back()}
           />
