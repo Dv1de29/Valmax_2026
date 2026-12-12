@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Bell, CircleHelp, Info, LockOpen } from 'lucide-react-native';
+import { Bell, CircleHelp, Info, LockOpen, LogOut } from 'lucide-react-native';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -7,6 +7,8 @@ import { AppearancePicker } from '@/components/AppearancePicker';
 import { ThemedView } from '@/components/ThemedView';
 import { Spacing } from '@/constants/theme';
 import { ROUTES } from '@/navigation/routes';
+import { useAppDispatch } from '@/store';
+import { logOut } from '@/store/auth/auth.thunks';
 import { ScreenHeader } from '@/ui-components';
 
 import { SETTING_ROW_PADDING, SettingRow } from './components/setting-row';
@@ -14,6 +16,7 @@ import { SettingsSection } from './components/settings-section';
 
 export function SettingsPage() {
   const router = useRouter();
+  const dispatch = useAppDispatch();
   const insets = useSafeAreaInsets();
 
   return (
@@ -51,6 +54,15 @@ export function SettingsPage() {
           <SettingRow
             icon={(color, size) => <Info color={color} size={size} />}
             label="About"
+          />
+        </SettingsSection>
+
+        {/* Signing out flips the auth guard in app/_layout.tsx, which shows Login. */}
+        <SettingsSection title="Account">
+          <SettingRow
+            icon={(color, size) => <LogOut color={color} size={size} />}
+            label="Log out"
+            onPress={() => dispatch(logOut())}
           />
         </SettingsSection>
       </ScrollView>

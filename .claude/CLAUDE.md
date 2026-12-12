@@ -20,7 +20,7 @@ Project-specific rules live in `.claude/rules/valmax.md` and `.claude/rules/back
 
 ## App ↔ backend contract
 
-- All backend endpoints live under `/api` (e.g. `GET /api/health`).
+- All backend endpoints live under `/api` (e.g. `GET /api/health`). Except `/api/auth/*` and `/api/health`, they need `Authorization: Bearer <access token>`, which the app client adds automatically.
 - JSON in, JSON out. Field names in `camelCase` on both sides.
 - Errors return a JSON body `{ "error": "<code>", "message": "<human text>" }` with a proper HTTP status.
 - When you add or change an endpoint, update the matching type in `Valmax/src/services/api/api.types.ts` and the call in its `<resource>.api.ts` in the same task, so the two sides never drift.

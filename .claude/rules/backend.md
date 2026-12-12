@@ -64,3 +64,12 @@ Entity rules:
 - **Adding a column:** add the field to the entity, nullable or with a default so existing rows stay valid (later also a Flyway `V<n>__...sql`). Expose it by adding it to the response/request record, and update the matching type in `Valmax/src/services/api/api.types.ts`.
 - **New task completion method:** add a `TaskType` value and a 1-to-1 settings table (`task_<type>_settings`). Never add per-type columns to `tasks`.
 - Entities never leave the service layer. Controllers return DTO records.
+
+## Auth and security
+
+- Spring Security + `spring-boot-starter-security-oauth2-resource-server`, stateless. Access tokens are HS256 JWTs (`sub` = user id, `roles` claim, 15 min) signed with `app.auth.jwt-secret`, which must be set to a random 32+ byte value outside local dev. Refresh tokens are random, stored SHA-256-hashed in `refresh_tokens`, last 7 days, and **rotate** on every `/api/auth/refresh`. Reusing a revoked token revokes all of that user's sessions.
+- Endpoints: `POST /api/auth/register | login | refresh | logout` are public, as are `/api/health` and `/h2-console`. Everything else needs `Authorization: Bearer <access token>`. Add new public paths in `common/security/SecurityConfig`.
+- In controllers, get the caller with `@AuthenticationPrincipal Jwt jwt` and `CurrentUser.id(jwt)`. Never trust a user id sent in the request body or path for "me" operations.
+- 401 and 403 are handled by `GlobalExceptionHandler` (`unauthorized`, `forbidden`). Login failures return `invalid_credentials`, the same for an unknown email and a wrong password.
+- Passwords are BCrypt-hashed (`PasswordEncoder` bean). `DevDataSeeder` creates `demo@valmax.dev` / `password123` on an empty database when `app.dev-seed.enabled=true`; disable it anywhere but local dev.
+- Tests: `AuthFlowTests` covers the whole flow. `@WebMvcTest` slices that don't test security use `@AutoConfigureMockMvc(addFilters = false)`.

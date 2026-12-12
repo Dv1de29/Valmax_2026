@@ -20,3 +20,45 @@ export interface ApiErrorBody {
 export interface HealthApiResponse {
   status: 'ok';
 }
+
+export type UserRoleApi = 'USER' | 'ADMIN';
+
+/** `GET /api/users/me` (backend `UserResponse`). Dates are ISO-8601 strings. */
+export interface UserApiResponse {
+  id: string;
+  email: string;
+  username: string;
+  displayName: string;
+  avatarUrl: string | null;
+  role: UserRoleApi;
+  createdAt: string;
+}
+
+/** `POST /api/auth/login | register | refresh` (backend `AuthResponse`). */
+export interface AuthApiResponse {
+  accessToken: string;
+  accessTokenExpiresAt: string;
+  refreshToken: string;
+  user: UserApiResponse;
+}
+
+/** `POST /api/auth/login` */
+export interface LoginPayload {
+  email: string;
+  password: string;
+}
+
+/** `POST /api/auth/register` */
+export interface RegisterPayload {
+  email: string;
+  /** 3-30 letters, digits, dots or underscores. */
+  username: string;
+  /** 8-72 characters. */
+  password: string;
+  displayName: string;
+}
+
+/** `POST /api/auth/refresh` and `POST /api/auth/logout` */
+export interface RefreshTokenPayload {
+  refreshToken: string;
+}

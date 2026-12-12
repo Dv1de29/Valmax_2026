@@ -11,10 +11,13 @@ import {
   REHYDRATE,
 } from 'redux-persist';
 
+import { authReducer } from './auth/auth.slice';
 import { settingsReducer } from './settings/settings.slice';
 import { reduxPersistStorage } from './storage';
 
 const rootReducer = combineReducers({
+  // Not in the persist whitelist below: rebuilt from secure storage on launch.
+  auth: authReducer,
   settings: settingsReducer,
 });
 

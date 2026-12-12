@@ -8,6 +8,8 @@ import type { Href } from 'expo-router';
  * is the one place that types them as `Href`. Add an entry when you add a screen.
  */
 export const ROUTES = {
+  login: '/login' as Href,
+  register: '/register' as Href,
   home: '/' as Href,
   profile: '/profile' as Href,
   settings: '/settings' as Href,

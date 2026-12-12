@@ -98,3 +98,11 @@ app/
 - Only pure-JS libraries or modules included in Expo Go (no native build). Don't add MMKV or other native storage.
 - AsyncStorage is not encrypted: no tokens or passwords in Redux or `storage`. Use `expo-secure-store` for secrets.
 - For one-off values the UI doesn't read through Redux, use `storage.get/set/remove` from `@/store/storage`.
+
+## Auth
+
+- Tokens live only in `src/services/auth/token-storage` (Keychain/Keystore via `expo-secure-store`; AsyncStorage on web through `token-storage.web.ts`). Never put them in Redux or other storage.
+- The API client (`services/api/client.ts`) attaches `Authorization: Bearer <access token>` to every request except `/auth/*`. On a 401 it refreshes once and retries; parallel 401s share one refresh because the backend rotates refresh tokens. If refreshing fails, it wipes the tokens and calls the session-expired listener, which signs out. Pages never handle tokens.
+- `store/auth`: `status` is `unknown` → `signedIn` / `signedOut`, plus `user` (the `/users/me` profile, `null` when offline). Thunks: `restoreSession` (run on launch by `useAppBootstrap`), `logIn`, `signUp`, `logOut`, `sessionExpired`. Read with `selectIsSignedIn` and `selectCurrentUser`.
+- Routing: `app/_layout.tsx` renders nothing while `unknown`, then `<Stack.Protected guard={!isSignedIn}>` shows `(auth)/` (Login) and `guard={isSignedIn}` shows everything else. Logging in or out only dispatches; the guard switch navigates. Signed-out screens live in `app/(auth)/` (`/login`, `/register`) and are built with `pages/auth/components/AuthFormLayout`. Map request errors with `toAuthFormErrors` (`pages/auth/auth-errors.ts`): `validation_failed` messages go under their fields, and specific codes too (e.g. `email_taken` → email).
+- Dev login: `demo@valmax.dev` / `password123`. The backend creates it on an empty dev database.

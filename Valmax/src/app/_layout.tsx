@@ -6,8 +6,10 @@ import { Provider } from 'react-redux';
 import { PersistGate } from 'redux-persist/integration/react';
 
 import { AnimatedSplashOverlay } from '@/components/AnimatedIcon';
+import { useAppBootstrap } from '@/hooks/use-app-bootstrap';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { persistor, store } from '@/store';
+import { persistor, store, useAppSelector } from '@/store';
+import { selectAuthStatus } from '@/store/auth/auth.slice';
 import { semanticColors } from '@/theme/colors';
 
 SplashScreen.preventAutoHideAsync();
@@ -26,6 +28,9 @@ export default function RootLayout() {
 /** Applies the active light/dark mode and declares the root stack. */
 function ThemedApp() {
   const colorMode = useColorScheme();
+  useAppBootstrap();
+  const authStatus = useAppSelector(selectAuthStatus);
+  const isSignedIn = authStatus === 'signedIn';
 
   // Paint navigation backgrounds from our tokens, else react-navigation's
   // default white/black shows through behind screens.
@@ -42,19 +47,28 @@ function ThemedApp() {
       {/* Inverted: light glyphs on a dark app, dark glyphs on a light one. */}
       <StatusBar style={colorMode === 'dark' ? 'light' : 'dark'} />
       {/* Root stack. Headers are drawn by each page with <ScreenHeader>.
-          (tabs)/              -> screens with the tab bar
-          settings/            -> pushed over the tabs with a back button
-          settings/developer/  -> dev builds only; unreachable (even by deep link) in production
-          Add a (modals)/ group with presentation: 'modal' for slide-up screens,
-          and wrap groups in <Stack.Protected guard={...}> once there is auth. */}
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="settings/index" />
-        <Stack.Protected guard={__DEV__}>
-          <Stack.Screen name="settings/developer/index" />
-          <Stack.Screen name="settings/developer/colors" />
-        </Stack.Protected>
-      </Stack>
+          (auth)/              -> signed out only (Login)
+          (tabs)/              -> signed in: screens with the tab bar
+          settings/            -> signed in: pushed over the tabs with a back button
+          settings/developer/  -> signed in + dev builds only; unreachable (even by deep link) in production
+          When the auth status flips, the guards swap groups and Expo Router navigates by itself.
+          Nothing renders while the saved session is being checked (the splash covers it).
+          Add a (modals)/ group with presentation: 'modal' for slide-up screens. */}
+      {authStatus !== 'unknown' && (
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Protected guard={!isSignedIn}>
+            <Stack.Screen name="(auth)" />
+          </Stack.Protected>
+          <Stack.Protected guard={isSignedIn}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="settings/index" />
+            <Stack.Protected guard={__DEV__}>
+              <Stack.Screen name="settings/developer/index" />
+              <Stack.Screen name="settings/developer/colors" />
+            </Stack.Protected>
+          </Stack.Protected>
+        </Stack>
+      )}
       {/* Last, so the launch animation plays on top of everything. */}
       <AnimatedSplashOverlay />
     </ThemeProvider>
