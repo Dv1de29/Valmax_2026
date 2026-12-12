@@ -3,6 +3,8 @@ package com.example.backend.user;
 import java.time.Instant;
 import java.util.Locale;
 
+import org.hibernate.annotations.ColumnDefault;
+
 import com.example.backend.common.persistence.BaseEntity;
 import com.example.backend.organization.Organization;
 
@@ -58,6 +60,14 @@ public class User extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "organization_id")
     private Organization organization;
+
+    /** Welcome balance for the festival; keep it equal to the {@code coins} column default below. */
+    public static final int STARTING_COINS = 1000;
+
+    /** Coins to spend in the shop. Existing rows get {@link #STARTING_COINS} through the column default. */
+    @ColumnDefault("1000")
+    @Column(nullable = false)
+    private int coins = STARTING_COINS;
 
     protected User() {
         // for JPA
@@ -120,6 +130,18 @@ public class User extends BaseEntity {
 
     public void recordSpin(Instant at) {
         this.lastSpinAt = at;
+    }
+
+    public int getCoins() {
+        return coins;
+    }
+
+    /** Takes {@code amount} coins. The caller checks the balance first; going below zero is a bug. */
+    public void spendCoins(int amount) {
+        if (amount < 0 || amount > coins) {
+            throw new IllegalStateException("Can't spend " + amount + " of " + coins + " coins");
+        }
+        this.coins -= amount;
     }
 
     /**

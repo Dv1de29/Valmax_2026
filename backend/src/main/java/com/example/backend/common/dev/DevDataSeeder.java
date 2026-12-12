@@ -21,6 +21,7 @@ import com.example.backend.squad.SquadMemberRepository;
 import com.example.backend.squad.SquadRepository;
 import com.example.backend.user.User;
 import com.example.backend.user.UserRepository;
+import com.example.backend.user.UserRole;
 
 /**
  * Creates dev accounts so the app can be logged into (and has people to befriend) right away:
@@ -50,7 +51,9 @@ public class DevDataSeeder implements ApplicationRunner {
             new SeedProfile("ioana.pop", "Ioana Pop"),
             new SeedProfile("kai_nakamura", "Kai Nakamura"),
             new SeedProfile("zoe.martin", "Zoe Martin"),
-            new SeedProfile("andrei.ionescu", "Andrei Ionescu"));
+            new SeedProfile("andrei.ionescu", "Andrei Ionescu"),
+            // Stand staff: ADMIN, so it can redeem vouchers (POST /api/vouchers/redeem).
+            new SeedProfile("store.staff", "Store Staff", UserRole.ADMIN));
 
     private static final Logger log = LoggerFactory.getLogger(DevDataSeeder.class);
 
@@ -106,8 +109,11 @@ public class DevDataSeeder implements ApplicationRunner {
         }
         // Same password for all, so hash it once (BCrypt is deliberately slow).
         String passwordHash = passwordEncoder.encode(DEMO_PASSWORD);
-        missing.forEach(profile ->
-                users.save(new User(profile.email(), profile.username(), passwordHash, profile.displayName())));
+        missing.forEach(profile -> {
+            User user = new User(profile.email(), profile.username(), passwordHash, profile.displayName());
+            user.setAdmin(profile.role() == UserRole.ADMIN);
+            users.save(user);
+        });
         log.info("Dev seed: created {} account(s) ({}, …), password {}",
                 missing.size(), missing.get(0).email(), DEMO_PASSWORD);
     }
@@ -167,7 +173,15 @@ public class DevDataSeeder implements ApplicationRunner {
                 });
     }
 
-    record SeedProfile(String username, String displayName) {
+    /**
+     * {@code role} is {@code USER} or {@code ADMIN}; {@code ORGANIZATION_MEMBER} comes from
+     * {@link #ORGANIZATION_MEMBERS} instead (see {@code User.setOrganization}).
+     */
+    record SeedProfile(String username, String displayName, UserRole role) {
+        SeedProfile(String username, String displayName) {
+            this(username, displayName, UserRole.USER);
+        }
+
         String email() {
             return username + EMAIL_DOMAIN;
         }

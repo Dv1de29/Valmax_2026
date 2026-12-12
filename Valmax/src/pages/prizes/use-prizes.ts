@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 
 import { apiErrorMessage } from '@/services/api/api-error';
 import type { WonPrizeApiResponse } from '@/services/api/api.types';
@@ -6,7 +7,10 @@ import { getMyPrizes } from '@/services/api/wheel.api';
 
 const PAGE_SIZE = 20;
 
-/** My won prizes, newest first, loaded a page at a time. */
+/**
+ * My won prizes, newest first, loaded a page at a time. Reloads whenever the screen comes back
+ * into focus (e.g. after a voucher was used), quietly once it has data.
+ */
 export function usePrizes() {
   const [prizes, setPrizes] = useState<WonPrizeApiResponse[]>([]);
   const [page, setPage] = useState(0);
@@ -14,15 +18,17 @@ export function usePrizes() {
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const hasLoaded = useRef(false);
 
   const reload = useCallback(async () => {
-    setIsLoading(true);
+    if (!hasLoaded.current) setIsLoading(true);
     setError(null);
     try {
       const first = await getMyPrizes(0, PAGE_SIZE);
       setPrizes(first.items);
       setPage(0);
       setHasMore(first.hasMore);
+      hasLoaded.current = true;
     } catch (e) {
       setError(apiErrorMessage(e, "Couldn't load your prizes."));
     } finally {
@@ -30,9 +36,11 @@ export function usePrizes() {
     }
   }, []);
 
-  useEffect(() => {
-    void reload();
-  }, [reload]);
+  useFocusEffect(
+    useCallback(() => {
+      void reload();
+    }, [reload]),
+  );
 
   const loadMore = useCallback(async () => {
     setIsLoadingMore(true);

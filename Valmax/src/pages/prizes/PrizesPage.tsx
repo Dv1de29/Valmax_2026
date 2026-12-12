@@ -54,7 +54,7 @@ export function PrizesPage() {
       <FlatList
         data={prizes}
         keyExtractor={(prize) => prize.id}
-        renderItem={({ item }) => <PrizeRow prize={item} />}
+        renderItem={({ item }) => <PrizeRow prize={item} onPress={() => router.push(ROUTES.prize(item.id))} />}
         contentContainerStyle={styles.list}
         ListFooterComponent={
           hasMore ? (

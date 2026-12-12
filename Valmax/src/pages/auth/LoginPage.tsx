@@ -58,12 +58,23 @@ export function LoginPage() {
       subtitle="Log in to continue to Valmax."
       formError={formError}
       footer={
-        <AuthSwitchLink
-          prompt="Don't have an account?"
-          action="Sign up"
-          disabled={isSubmitting}
-          onPress={() => router.push(ROUTES.register)}
-        />
+        <>
+          <AuthSwitchLink
+            prompt="Don't have an account?"
+            action="Sign up"
+            disabled={isSubmitting}
+            onPress={() => router.push(ROUTES.register)}
+          />
+          {/* Dev tools (map, colors, backend check) without logging in or a running backend. */}
+          {__DEV__ && (
+            <AuthSwitchLink
+              prompt="Dev build?"
+              action="Developer menu"
+              disabled={isSubmitting}
+              onPress={() => router.push(ROUTES.developer)}
+            />
+          )}
+        </>
       }>
       <TextField
         label="Email"

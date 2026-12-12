@@ -1,8 +1,11 @@
 package com.example.backend.wheel;
 
+import java.util.UUID;
+
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -49,5 +52,11 @@ public class WheelController {
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(50) int size) {
         return wheelService.listPrizes(CurrentUser.id(jwt), page, size);
+    }
+
+    /** {@code GET /api/wheel/prizes/{id}}: one of my prizes (the voucher screen polls it to see when it's used). */
+    @GetMapping("/prizes/{id}")
+    public WonPrizeResponse prize(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return wheelService.getPrize(CurrentUser.id(jwt), id);
     }
 }

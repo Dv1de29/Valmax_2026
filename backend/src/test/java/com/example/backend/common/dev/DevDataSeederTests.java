@@ -47,15 +47,19 @@ class DevDataSeederTests {
 
     @Test
     @Transactional
-    void seedsAccountsAndTheDemoSquadOnceWithTheDevPassword() {
+    void seedsAccountsStoreStaffAndTheDemoSquadOnceWithTheDevPassword() {
         // Already ran on startup; running again must not duplicate anything.
         seeder.run(new DefaultApplicationArguments());
 
-        assertThat(users.count()).isEqualTo(11);
-        assertThat(DevDataSeeder.PROFILES).hasSize(11);
+        assertThat(users.count()).isEqualTo(12);
+        assertThat(DevDataSeeder.PROFILES).hasSize(12);
         DevDataSeeder.PROFILES.forEach(profile -> {
             var user = users.findByEmail(profile.email()).orElseThrow();
             assertThat(user.getUsername()).isEqualTo(profile.username());
+            // Organization members' role comes from the organization (checked below).
+            if (!DevDataSeeder.ORGANIZATION_MEMBERS.contains(profile.username())) {
+                assertThat(user.getRole()).isEqualTo(profile.role());
+            }
             assertThat(passwordEncoder.matches(DevDataSeeder.DEMO_PASSWORD, user.getPasswordHash())).isTrue();
         });
 

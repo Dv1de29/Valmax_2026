@@ -219,17 +219,30 @@ export interface WheelApiResponse {
   nextSpinAt: string | null;
 }
 
-/** A prize the signed-in user won (backend `WonPrizeResponse`). */
+/** Where a voucher stands (backend `VoucherStatus`), worked out by the server from `usedAt` / `expiresAt`. */
+export type VoucherStatusApi = 'ACTIVE' | 'USED' | 'EXPIRED';
+
+/** Where a voucher in My prizes came from (backend `PrizeSource`). */
+export type PrizeSourceApi = 'WHEEL' | 'SHOP';
+
+/** A voucher in My prizes, won on the wheel or bought in the shop (backend `WonPrizeResponse`). Dates are ISO-8601. */
 export interface WonPrizeApiResponse {
   id: string;
-  /** The wheel slice it came from, e.g. `free-water`. */
+  source: PrizeSourceApi;
+  /** The wheel slice or shop item it came from, e.g. `free-water` or `official-tshirt`. */
   segmentId: string;
   label: string;
   icon: WheelIconApi;
-  /** Shown at the bar or stand to redeem it, e.g. `VMX-K7P2-Q9MD`. */
+  /** Shown as a QR at the stand to redeem it, e.g. `VMX-K7P2-Q9MD`. */
   voucherCode: string;
-  /** ISO-8601. */
+  /** Where to redeem it, e.g. `Bar Laguna, Beach Stage`; `null` for older prizes. */
+  location: string | null;
   wonAt: string;
+  /** Last moment to redeem it; `null` means it never expires. */
+  expiresAt: string | null;
+  /** When a stand redeemed it, or `null`. */
+  usedAt: string | null;
+  status: VoucherStatusApi;
 }
 
 /** `POST /api/wheel/spin` (backend `WheelSpinResponse`): the server picks where the wheel stops. */
@@ -241,4 +254,40 @@ export interface WheelSpinApiResponse {
   wonPrize: WonPrizeApiResponse | null;
   /** ISO-8601: when the next spin unlocks (tomorrow at midnight, festival time). */
   nextSpinAt: string;
+}
+
+/** Shop filter chips (backend `ShopCategory`). */
+export type ShopCategoryApi = 'FOOD' | 'DRINKS' | 'MERCH' | 'PERKS';
+
+/** Picture on a shop item's tile (backend `ShopIcon`). */
+export type ShopIconApi = 'FOOD' | 'DRINK' | 'FAST_LANE' | 'SHIRT' | 'QUEUE' | 'FRAME';
+
+/** An item in the shop, seen by the signed-in user (backend `ShopItemResponse`). */
+export interface ShopItemApiResponse {
+  id: string;
+  name: string;
+  category: ShopCategoryApi;
+  /** Where to pick it up, e.g. `Merch Tent, Main Gate`. */
+  location: string;
+  /** In coins. */
+  price: number;
+  icon: ShopIconApi;
+  /** The sponsor offer shown in the big card above the grid. */
+  featured: boolean;
+  /** Whether I already bought it (each item once). */
+  purchased: boolean;
+  /** My voucher for it once bought, shown as a QR at `location`; otherwise `null`. */
+  voucherCode: string | null;
+}
+
+/** `GET /api/shop` (backend `ShopResponse`): my coins and every item, the featured offer first. */
+export interface ShopApiResponse {
+  coins: number;
+  items: ShopItemApiResponse[];
+}
+
+/** `POST /api/shop/items/{id}/purchase` (backend `PurchaseResponse`): my balance after paying, and the item now purchased. */
+export interface PurchaseApiResponse {
+  coins: number;
+  item: ShopItemApiResponse;
 }

@@ -11,13 +11,18 @@ export const ROUTES = {
   login: '/login' as Href,
   register: '/register' as Href,
   home: '/' as Href,
+  map: '/map' as Href,
   friends: '/friends' as Href,
+  shop: '/shop' as Href,
   friendSearch: '/friends/search' as Href,
   profile: '/profile' as Href,
   squadInvite: '/squad/invite' as Href,
   settings: '/settings' as Href,
   developer: '/settings/developer' as Href,
   developerColors: '/settings/developer/colors' as Href,
+  developerMap: '/settings/developer/map' as Href,
   spinWheel: '/spin-wheel' as Href,
   prizes: '/prizes' as Href,
+  /** One prize's voucher with its QR code. */
+  prize: (id: string) => `/prizes/${id}` as Href,
 } as const;
