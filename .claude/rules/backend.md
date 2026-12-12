@@ -149,3 +149,16 @@ Entity rules:
 - **A purchase also lands in My prizes.** `ShopService` calls `WheelService.issueVoucher(SHOP, …)`. This saves a `WonPrize` with source `SHOP` and the same code as the `Purchase`, valid until midnight 3 days later. Merch shows as a GIFT icon, the rest as a TICKET. So shop vouchers show a QR, expire and get redeemed by staff exactly like wheel prizes.
 - The catalog is a constant list in `ShopService`, like the wheel's slices. The stands are fictional test data.
 - Voucher codes come from `common/voucher/VoucherCodeGenerator` (`VMX-XXXX-XXXX`). Festival days and expiry come from `common/time/FestivalClock` (`Europe/Bucharest`).
+
+## Player progress, festival days and line-up
+
+- **Festival days:** `common/time/FestivalClock` numbers them from `app.festival.first-day` (Day 1), for `app.festival.days` days (`FestivalProperties`, in `application.properties`). `festivalDay()` is empty before or after the festival.
+- **Progress:** `User.xp` and `User.hypeLevel` (0-5), both with column default 0. Change them only through `User.addXp` and `User.setHypeLevel`; tasks are meant to call these when they award XP.
+  - `PlayerLevels` turns XP into a level (500 XP per level) and a wristband (`ROOKIE`, `MAINSTAGE` from level 5, `LEGEND` from level 15).
+  - `GET /api/users/me/progress` (`PlayerProgressService`) returns `{ xp, level, levelStartXp, nextLevelXp, wristband, coins, hypeLevel, maxHype, festivalDay, festivalDays }` for Home's hero card.
+  - The dev seed gives `demo` 2340 XP and hype 3 while it still has 0 XP.
+- **Line-up:** `lineup/LineupService` + `LineupController` (`/api/lineup`).
+  - `GET /api/lineup` returns `{ artists }` in time order. Each artist is `{ id, name, genre, stage, festivalDay, startsAt, endsAt, saved }`.
+  - `PUT /api/lineup/{id}/save` saves a set and `DELETE /api/lineup/{id}/save` un-saves it. Both are idempotent and return the artist; an unknown artist is 404.
+  - Saved sets are stored in `lineup/SavedSet` (`saved_sets`, unique `(user_id, artist_id)`).
+  - The sets are a constant list with **fictional** artists (HACKSTAGE Art. 9). Times are given per festival day, and a start before 06:00 is that night.

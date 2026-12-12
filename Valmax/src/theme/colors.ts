@@ -174,6 +174,27 @@ export interface SemanticColors {
     /** Special prizes (gift, star, clover) */
     iconHighlight: string;
   };
+
+  /**
+   * Festival artwork on Home (hero glow, line-up cards, map teaser). Drawn scenes, not UI chrome,
+   * so the values are the same in light and dark. Text on them uses `onArt`.
+   */
+  festival: {
+    /** Deep night sky behind the art. */
+    night: string;
+    /** Purple glow of the hero planet and card washes. */
+    glow: string;
+    /** Neon pink: highlights, sunsets, the "Explore" button. */
+    neon: string;
+    /** Neon cyan: map paths and pins. */
+    cyan: string;
+    /** Warm sunset orange. */
+    sunset: string;
+    /** Text and icons on top of the artwork. */
+    onArt: string;
+    /** Secondary text on the artwork. */
+    onArtMuted: string;
+  };
 }
 
 const lightColors: SemanticColors = {
@@ -279,6 +300,15 @@ const lightColors: SemanticColors = {
     icon: '#2E3A8C',
     iconHighlight: '#B3123E',
   },
+  festival: {
+    night: '#140A24',
+    glow: '#A855F7',
+    neon: '#F472B6',
+    cyan: '#5EEAD4',
+    sunset: '#FB923C',
+    onArt: '#FFFFFF',
+    onArtMuted: '#E9D5FF',
+  },
 };
 
 const darkColors: SemanticColors = {
@@ -383,6 +413,15 @@ const darkColors: SemanticColors = {
     rim: '#A8174A',
     icon: '#2E3A8C',
     iconHighlight: '#B3123E',
+  },
+  festival: {
+    night: '#140A24',
+    glow: '#A855F7',
+    neon: '#F472B6',
+    cyan: '#5EEAD4',
+    sunset: '#FB923C',
+    onArt: '#FFFFFF',
+    onArtMuted: '#E9D5FF',
   },
 };
 
