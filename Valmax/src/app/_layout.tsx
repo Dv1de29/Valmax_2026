@@ -74,6 +74,7 @@ function ThemedApp() {
           tasks/activity/[taskId]            -> signed in: start an activity, show my QR for staff
           tasks/activity/claim/[code]        -> signed in: staff confirm a scanned player QR
           tasks/activity/session/[sessionId] -> signed in: my activity's result (from the socket event)
+          tasks/hearing/[taskId]             -> signed in: a hearing check (digits-in-noise test, swipe-back off)
           battles/pop/host/[taskId]  -> signed in: host a pop battle, show my join QR
           battles/pop/join/[code]    -> signed in: what a battle QR opens: join it
           battles/pop/[battleId]     -> signed in: the battle (gestures off, so a swipe can't leave mid-battle)
@@ -99,6 +100,7 @@ function ThemedApp() {
                 <Stack.Screen name="tasks/activity/[taskId]" />
                 <Stack.Screen name="tasks/activity/claim/[code]" />
                 <Stack.Screen name="tasks/activity/session/[sessionId]" />
+                <Stack.Screen name="tasks/hearing/[taskId]" options={{ gestureEnabled: false }} />
                 <Stack.Screen name="battles/pop/index" />
                 <Stack.Screen name="battles/pop/host/[taskId]" />
                 <Stack.Screen name="battles/pop/join/[code]" />
@@ -113,6 +115,7 @@ function ThemedApp() {
                 <Stack.Screen name="settings/developer/map" />
                 <Stack.Screen name="settings/developer/task-codes" />
                 <Stack.Screen name="settings/developer/activities" />
+                <Stack.Screen name="settings/developer/hearing" options={{ gestureEnabled: false }} />
               </Stack.Protected>
             </Stack>
           )}

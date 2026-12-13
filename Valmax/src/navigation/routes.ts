@@ -26,6 +26,8 @@ export const ROUTES = {
   developerTaskCodes: '/settings/developer/task-codes' as Href,
   /** Activities I can start (dev entry until tasks get their own screens). */
   developerActivities: '/settings/developer/activities' as Href,
+  /** The hearing check without its daily time limits (dev only). */
+  developerHearing: '/settings/developer/hearing' as Href,
   /** Daily and festival XP rankings (Profile → Leaderboard). */
   leaderboard: '/leaderboard' as Href,
   beNibiruCapture: '/benibiru/capture' as Href,
@@ -38,6 +40,8 @@ export const ROUTES = {
   activityClaim: (code: string) => `/tasks/activity/claim/${code}` as Href,
   /** My activity's result (opened by the TASK_COMPLETED socket event). */
   activityResult: (sessionId: string) => `/tasks/activity/session/${sessionId}` as Href,
+  /** A hearing check: the digits-in-noise test before and after a show. */
+  hearing: (taskId: string) => `/tasks/hearing/${taskId}` as Href,
   /** Pick a pop-battle variant to host (Profile → Games). */
   popBattles: '/battles/pop' as Href,
   /** Host a pop battle of a variant: my join QR, waiting for an opponent. */

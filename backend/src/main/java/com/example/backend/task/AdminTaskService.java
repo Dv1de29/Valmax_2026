@@ -211,6 +211,7 @@ public class AdminTaskService {
             case QR_CODE -> new QrCodeTask(title, points, organization);
             case ACTIVITY -> new ActivityTask(title, points, organization);
             case POP_BATTLE -> new PopBattleTask(title, points, organization, 50, 30);
+            case HEARING_CHECK -> new HearingCheckTask(title, points, organization);
         };
     }
 

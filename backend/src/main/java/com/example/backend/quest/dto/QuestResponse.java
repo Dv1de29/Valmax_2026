@@ -15,6 +15,7 @@ import com.example.backend.task.TaskType;
  * @param sponsorName    the presenting brand when the task's organization is a sponsor, else {@code null}
  * @param pinId          the map pin it happens at ({@code MapLocation.pinCode}), or {@code null} if anywhere
  * @param social         needs other players (pop battles, group tasks)
+ * @param startsAt       when it opens; for a locked hearing check, when its next cycle opens
  * @param lockReason     set only when {@code status} is {@code LOCKED}
  * @param sessionId      my waiting attempt when {@code IN_PROGRESS}
  * @param xpEarned       what I got when {@code COMPLETED}
