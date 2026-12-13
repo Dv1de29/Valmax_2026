@@ -18,7 +18,9 @@ public enum TaskType {
     /** Done in person; a staff member of its organization scans the player's QR to confirm it ({@link ActivityTask}). */
     ACTIVITY("Activity"),
     /** Two players met in person tap a bubble as fast as they can ({@link PopBattleTask}; battles in {@code battle/}). */
-    POP_BATTLE("Pop Battle");
+    POP_BATTLE("Pop Battle"),
+    /** A "digits in noise" test on the phone before and after a loud show ({@link HearingCheckTask}; flow in {@code hearing/}). */
+    HEARING_CHECK("Hearing Check");
 
     private final String value;
 

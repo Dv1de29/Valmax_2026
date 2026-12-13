@@ -31,7 +31,7 @@ export function PinQuests({ quests, onAction }: PinQuestsProps) {
         isUndiscovered(quest) ? (
           <SecretQuestCard key={quest.taskId} quest={quest} onAction={onAction} />
         ) : (
-          <QuestCard key={quest.taskId} quest={quest} onAction={onAction} />
+          <QuestCard key={quest.taskId} quest={quest} onAction={onAction} showOnMap={false} />
         ),
       )}
     </View>

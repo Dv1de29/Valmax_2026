@@ -1,5 +1,5 @@
 import type { Href } from 'expo-router';
-import { type LucideIcon, PartyPopper, QrCode, Swords } from 'lucide-react-native';
+import { Ear, type LucideIcon, PartyPopper, QrCode, Swords } from 'lucide-react-native';
 
 import { ROUTES } from '@/navigation/routes';
 import type { QuestApiResponse, QuestDifficultyApi, QuestTypeApi } from '@/services/api/api.types';
@@ -9,6 +9,7 @@ export const KIND: Record<QuestTypeApi, { label: string; icon: LucideIcon }> = {
   'QR Code': { label: 'Scan', icon: QrCode },
   Activity: { label: 'Activity', icon: PartyPopper },
   'Pop Battle': { label: 'Battle', icon: Swords },
+  'Hearing Check': { label: 'Hearing', icon: Ear },
 };
 
 export const DIFFICULTY: Record<QuestDifficultyApi, { label: string; level: 1 | 2 | 3 }> = {
@@ -23,7 +24,7 @@ export interface QuestAction {
   href: Href;
 }
 
-/** The quest's main button: scan it, start (or reopen) an activity, or host a battle. */
+/** The quest's main button: scan it, start (or reopen) an activity, host a battle, or take a hearing test. */
 export function primaryAction(quest: QuestApiResponse): QuestAction | null {
   if (quest.status === 'COMPLETED' || quest.status === 'LOCKED') return null;
   switch (quest.type) {
@@ -35,6 +36,11 @@ export function primaryAction(quest: QuestApiResponse): QuestAction | null {
         : { label: 'Start quest', href: ROUTES.activity(quest.taskId) };
     case 'Pop Battle':
       return { label: 'Host a battle', href: ROUTES.popBattleHost(quest.taskId) };
+    case 'Hearing Check':
+      // In progress: the "before" test is done; the page says when the "after" one opens.
+      return quest.status === 'IN_PROGRESS'
+        ? { label: 'Continue', href: ROUTES.hearing(quest.taskId) }
+        : { label: 'Take the "before" test', href: ROUTES.hearing(quest.taskId) };
   }
 }
 

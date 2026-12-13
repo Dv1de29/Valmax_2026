@@ -110,6 +110,7 @@ public class DevDataSeeder implements ApplicationRunner {
     private final PopBattleTaskRepository popBattles;
     private final MapLocationRepository mapLocations;
     private final DevQuestSeeder questSeeder;
+    private final DevHearingSeeder hearingSeeder;
     private final TaskTypeCheckFix taskTypeCheck;
     private final XpService xp;
     private final MapDropService mapDrops;
@@ -129,6 +130,7 @@ public class DevDataSeeder implements ApplicationRunner {
             XpService xp,
             MapDropService mapDrops,
             DevQuestSeeder questSeeder,
+            DevHearingSeeder hearingSeeder,
             PasswordEncoder passwordEncoder) {
         this.users = users;
         this.organizations = organizations;
@@ -143,6 +145,7 @@ public class DevDataSeeder implements ApplicationRunner {
         this.xp = xp;
         this.mapDrops = mapDrops;
         this.questSeeder = questSeeder;
+        this.hearingSeeder = hearingSeeder;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -160,6 +163,7 @@ public class DevDataSeeder implements ApplicationRunner {
         seedDemoQrTasks();
         seedDemoActivities();
         seedDemoPopBattles();
+        hearingSeeder.seed(ORGANIZATION_NAME);
         mapDrops.placeSeedDrops();
         questSeeder.seed(ORGANIZATION_NAME);
     }
