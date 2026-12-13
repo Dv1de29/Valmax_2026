@@ -270,7 +270,6 @@ export function useValmaxMap(options: UseValmaxMapOptions = {}): ValmaxMapContro
         sourcePinId: BOTTLENECK_SOURCE_PIN_ID,
         rewardXp: DROP_REWARDS.bottleneck.rewardXp,
         multiplier: DROP_REWARDS.bottleneck.multiplier,
-        perk: DROP_REWARDS.bottleneck.perk,
       });
       setState((s) => (s ? { ...s, drops: [...s.drops.filter((d) => d.id !== drop.id), drop] } : s));
       pushBanner({

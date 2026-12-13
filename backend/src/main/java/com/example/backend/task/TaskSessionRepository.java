@@ -1,5 +1,7 @@
 package com.example.backend.task;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -25,4 +27,11 @@ public interface TaskSessionRepository extends JpaRepository<TaskSession, UUID> 
 
     /** A session, only if that user started it. */
     Optional<TaskSession> findByIdAndCreatedById(UUID id, UUID userId);
+
+    /** Each of these tasks the user has a session of, with that session's status: {@code [taskId, status]} rows. */
+    @Query("""
+            select s.task.id, s.status from TaskSession s join s.members m
+            where m.user.id = :userId and s.task.id in :taskIds
+            """)
+    List<Object[]> findStatusesForMember(UUID userId, Collection<UUID> taskIds);
 }

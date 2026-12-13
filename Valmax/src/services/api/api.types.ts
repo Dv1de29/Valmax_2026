@@ -541,7 +541,11 @@ export type SocketEventApi =
   /** The leader removed me from the squad. */
   | { type: 'SQUAD_KICKED'; squadName: string; by: UserSummaryApiResponse }
   /** The leader deleted my squad. */
-  | { type: 'SQUAD_DELETED'; squadName: string; by: UserSummaryApiResponse };
+  | { type: 'SQUAD_DELETED'; squadName: string; by: UserSummaryApiResponse }
+  /** To everyone: an organizer hid a new package. */
+  | { type: 'DROP_SPAWNED'; drop: MapDropApiResponse }
+  /** To everyone: someone collected a package. */
+  | { type: 'DROP_COLLECTED'; dropId: string };
 
 
 /** Which leaderboard (backend `LeaderboardPeriod`): XP earned today, or all XP over the festival. */
@@ -564,4 +568,69 @@ export interface LeaderboardApiResponse {
   entries: LeaderboardEntryApiResponse[];
   /** My XP on this board; `rank` is `null` while I have none on it. */
   me: { rank: number | null; xp: number };
+}
+
+/** A task on a map pin with my status (backend `MapTaskResponse`). Done through its own flow, not on the map. */
+export interface MapTaskApiResponse {
+  taskId: string;
+  kind: 'QR_CODE' | 'ACTIVITY';
+  pinId: string;
+  title: string;
+  description: string | null;
+  /** XP before any squad bonus. */
+  points: number;
+  /** `IN_PROGRESS`: an activity QR was issued and is waiting for staff. */
+  status: 'AVAILABLE' | 'IN_PROGRESS' | 'COMPLETED';
+}
+
+/**
+ * A hidden package (backend `MapDropResponse`), the same for every player; shaped like the map module's
+ * `SecretDropDto`. Collecting it pays `rewardXp × multiplier`.
+ */
+export interface MapDropApiResponse {
+  id: string;
+  label: string;
+  areaName: string;
+  xPercent: number;
+  yPercent: number;
+  rewardXp: number;
+  multiplier: number;
+  /** Always `null` (no perks). */
+  perk: string | null;
+  status: 'ACTIVE' | 'COLLECTED' | 'EXPIRED';
+  reason: 'SEED' | 'BOTTLENECK' | 'ORGANIZER';
+  nearPinId: string | null;
+  spawnedAt: string;
+  /** `null`: never expires. */
+  expiresAt: string | null;
+}
+
+/** My map (backend `MapStateResponse`). */
+export interface MapStateApiResponse {
+  /** Places I've walked up to; always includes the entrance. */
+  unlockedPinIds: string[];
+  /** XP from unlocking places (in my total too; task XP is separate). */
+  pinXp: number;
+  /** XP from hidden packages I collected (in my total too). */
+  packageXp: number;
+  tasks: MapTaskApiResponse[];
+  /** Every package still out there, plus the ones I collected. */
+  drops: MapDropApiResponse[];
+}
+
+/** After collecting a hidden package (backend `MapDropClaimResponse`). */
+export interface MapDropClaimApiResponse {
+  drop: MapDropApiResponse;
+  /** 0 when I had already collected it. */
+  xpAwarded: number;
+  packageXp: number;
+}
+
+/** After walking up to a place (backend `MapUnlockResponse`). */
+export interface MapUnlockApiResponse {
+  pinId: string;
+  unlockedPinIds: string[];
+  /** 0 when it was already unlocked (or is an entrance). */
+  xpAwarded: number;
+  pinXp: number;
 }

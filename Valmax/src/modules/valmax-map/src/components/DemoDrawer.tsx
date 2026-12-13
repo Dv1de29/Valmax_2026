@@ -80,7 +80,7 @@ export const DemoDrawer = memo(function DemoDrawer(props: DemoDrawerProps) {
           disabled={!!busy && busy !== 'spawn'}
           style={styles.tall}
         />
-        <Text style={styles.hint}>Spawns a live Hidden Package (2X XP + FREE DRINK) in the most under-visited fogged area, far from Nibiru Arena.</Text>
+        <Text style={styles.hint}>Spawns a live Hidden Package (2X XP) in the most under-visited area, far from Nibiru Arena.</Text>
 
         <Text style={styles.section}>LIVE DEMO</Text>
         <View style={styles.switchRow}>

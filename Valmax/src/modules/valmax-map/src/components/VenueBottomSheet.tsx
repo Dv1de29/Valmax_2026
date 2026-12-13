@@ -25,6 +25,8 @@ export interface VenueBottomSheetProps {
   onWalkHere: () => void;
   onClaimTask: (taskId: string) => void;
   onCompleteTask: (taskId: string) => void;
+  /** Tasks done through the host app's own flow: a task with an `actionLabel` shows that one button, calling this. */
+  onOpenTask?: (task: FestivalTaskDto) => void;
 }
 
 const TASK_LABEL: Record<TaskType, string> = {
@@ -189,7 +191,7 @@ function PinContent(props: VenueBottomSheetProps & { content: Extract<VenueSheet
       </View>
       {tasks.length === 0 ? <Text style={styles.empty}>No quests here yet. Check the hubs nearby.</Text> : null}
       {tasks.map((t) => (
-        <TaskCard key={t.id} task={t} locked={!unlocked} busy={props.busyKey === `task:${t.id}`} anyBusy={!!props.busyKey} onClaim={props.onClaimTask} onComplete={props.onCompleteTask} />
+        <TaskCard key={t.id} task={t} locked={!unlocked} busy={props.busyKey === `task:${t.id}`} anyBusy={!!props.busyKey} onClaim={props.onClaimTask} onComplete={props.onCompleteTask} onOpen={props.onOpenTask} />
       ))}
     </ScrollView>
   );
@@ -222,6 +224,7 @@ function TaskCard({
   anyBusy,
   onClaim,
   onComplete,
+  onOpen,
 }: {
   task: FestivalTaskDto;
   locked: boolean;
@@ -229,6 +232,7 @@ function TaskCard({
   anyBusy: boolean;
   onClaim: (id: string) => void;
   onComplete: (id: string) => void;
+  onOpen?: (task: FestivalTaskDto) => void;
 }) {
   const statusColor = task.status === 'COMPLETED' ? VX.success : task.status === 'CLAIMED' ? VX.amber : VX.cyan;
   return (
@@ -247,6 +251,8 @@ function TaskCard({
             <Text style={styles.taskDoneText}>✓ COMPLETED</Text>
           ) : locked ? (
             <Text style={styles.taskLocked}>🔒 WALK HERE TO UNLOCK</Text>
+          ) : onOpen && task.actionLabel ? (
+            <NeonButton compact variant="primary" label={task.actionLabel} onPress={() => onOpen(task)} />
           ) : task.status === 'AVAILABLE' ? (
             <NeonButton compact variant="secondary" label="CLAIM TASK" onPress={() => onClaim(task.id)} loading={busy} disabled={anyBusy && !busy} />
           ) : (

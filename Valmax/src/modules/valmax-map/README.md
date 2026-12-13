@@ -184,7 +184,7 @@ All endpoints use `application/json`. Send `Authorization: Bearer <jwt>` when `g
 { "id": "drop-zone-c-lx1k2-4", "label": "HIDDEN PACKAGE", "areaName": "ZONE C // BERĂRIA",
   "xPercent": 16.83, "yPercent": 37.46,     // same coordinate space as nibiru_pins.json
   "rewardXp": 400,                          // XP granted on claim (multiplier already applied)
-  "multiplier": 2, "perk": "FREE DRINK",    // perk may be null
+  "multiplier": 2, "perk": null,    // perk may be a string; the Valmax app sends none
   "status": "ACTIVE",                       // ACTIVE | COLLECTED | EXPIRED
   "reason": "BOTTLENECK",                   // SEED | BOTTLENECK | ORGANIZER
   "nearPinId": "C",
@@ -241,7 +241,7 @@ All endpoints use `application/json`. Send `Authorization: Bearer <jwt>` when `g
 ### `POST /api/drops/spawn`, body `SpawnDropRequestDto` → `200 SecretDropDto`
 
 ```json
-{ "reason": "BOTTLENECK", "sourcePinId": "A", "rewardXp": 400, "multiplier": 2, "perk": "FREE DRINK" }
+{ "reason": "BOTTLENECK", "sourcePinId": "A", "rewardXp": 200, "multiplier": 2 }
 ```
 
 - The server picks the spot: the most under-visited area that is still fogged, has no live package, and is as far as possible from `sourcePinId`.
@@ -251,7 +251,7 @@ All endpoints use `application/json`. Send `Authorization: Bearer <jwt>` when `g
 ### `POST /api/drops/{dropId}/claim`, body `VerificationProofDto` → `200 ClaimDropResponseDto`
 
 ```json
-{ "drop": { "id": "drop-zone-c-lx1k2-4", "status": "COLLECTED", "areaName": "ZONE C // BERĂRIA", "xPercent": 16.83, "yPercent": 37.46, "rewardXp": 400, "multiplier": 2, "perk": "FREE DRINK", "label": "HIDDEN PACKAGE", "reason": "BOTTLENECK", "nearPinId": "C", "spawnedAt": "…", "expiresAt": "…" }, "xpAwarded": 400, "totalXp": 800 }
+{ "drop": { "id": "drop-zone-c-lx1k2-4", "status": "COLLECTED", "areaName": "ZONE C // BERĂRIA", "xPercent": 16.83, "yPercent": 37.46, "rewardXp": 200, "multiplier": 2, "perk": null, "label": "HIDDEN PACKAGE", "reason": "BOTTLENECK", "nearPinId": "C", "spawnedAt": "…", "expiresAt": "…" }, "xpAwarded": 400, "totalXp": 800 }
 ```
 
 - Allowed only while the drop is `ACTIVE`. Grants `rewardXp`. Collected packages clear fog around them on the client.
@@ -285,7 +285,7 @@ The quests in `src/data/questSeeds.ts` (77 tasks across the official venues and 
 1. Open the map. The whole festival fits on screen; only Acces Rapid Nord is revealed (**3.1 % DISCOVERED**) and the player dot stands at the entrance.
 2. Tap **WALK**, then tap next to **Nibiru Arena**. The dot walks there, clearing a trail through the fog; zones it passes unlock on the way, and at the Arena a shockwave plays and the toast reads `ZONE UNLOCKED // NIBIRU ARENA +250 XP`.
 3. Tap the Arena pin, claim a quest, then complete it (`TASK COMPLETE … +150 XP`).
-4. Tap **DEMO**, then **SIMULATE CROWD BOTTLENECK AT ARENA → SPAWN SECRET DROP**. The map flies to a new pulsing **SECRET DROP** (2X XP + FREE DRINK) in a fogged area.
+4. Tap **DEMO**, then **SIMULATE CROWD BOTTLENECK AT ARENA → SPAWN SECRET DROP**. The map flies to a new pulsing **SECRET DROP** (200 XP × 2) in a fogged area.
 5. Tap the package, then **WALK HERE (DEMO)**. When the dot arrives, the toast reads `HIDDEN PACKAGE COLLECTED // … +400 XP` and the fog clears around it.
 6. Use **AUTO-WALK TO NEXT ZONE** to reveal the festival hub by hub, **UNLOCK 100% MAP** to clear all fog at once, and **RESET FOG** to start over.
 
@@ -294,3 +294,10 @@ The quests in `src/data/questSeeds.ts` (77 tasks across the official venues and 
 - `npm run typecheck` (TypeScript 5.3, `strict`, `noUnusedLocals`) passes against React Native 0.76, Reanimated 3.16, Gesture Handler 2.20 and react-native-svg 15.8 (`devDependencies`).
 - The code uses Reanimated APIs that Reanimated 4 still exports (`runOnJS` is deprecated there but still available).
 - The demo backend, the % discovered metric and the HTTP client (including the fallback to demo mode) were smoke-tested in Node against `nibiru_pins.json` and a fake Spring Boot server.
+
+## 8. Local changes for the Valmax app
+
+- **`onOpenTask?: (task) => void`** on `<ValmaxFestivalMap>`, plus an optional **`actionLabel`** on `FestivalTaskDto`. When both are set, a task's card shows one button with that label in place of Claim / Complete; it closes the venue sheet (a `Modal`), then calls `onOpenTask` about 300 ms later so the host can push its own screen. "Walk here to unlock" still comes first.
+- **`refreshSignal?: number`**: change it to reload the map state from the API (the first value is ignored; the map loads on mount).
+- The Valmax app passes its own `api` (`FestivalMapApi`): unlocks, pin XP and shared hidden packages from Spring, and the app's real tasks on pins.
+- **Packages:** no perks (the crowd-control package's "FREE DRINK" is gone), and collecting pays `rewardXp × multiplier`: crowd-control is 200 × 2 = 400, also in the demo backend (`DROP_REWARDS`).

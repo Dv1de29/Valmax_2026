@@ -205,7 +205,7 @@ Entity rules:
   - `SquadService`: `SQUAD_INVITE { invite: SquadInviteResponse }` to the invitee, `SQUAD_KICKED { squadName, by }` to the removed member, `SQUAD_DELETED { squadName, by }` to every other member.
   - `from` / `by` are `UserSummaryResponse`. Only the affected user is told, never the one acting.
 - Tests: `TaskSocketTests` runs a real server (`RANDOM_PORT`) with `StandardWebSocketClient`.
-- To push to several users from any feature, publish `common/realtime/UserSocketEvent(userIds, type, fields)` inside the transaction. `RealtimeEventsRelay` sends it after commit.
+- To push to several users from any feature, publish `common/realtime/UserSocketEvent(userIds, type, fields)` inside the transaction. `RealtimeEventsRelay` sends it after commit. To push to every connected app, publish `BroadcastSocketEvent(type, fields)` instead (`UserSocketHandler.sendToEveryone`).
 
 ## Pop battles
 
@@ -247,3 +247,29 @@ Entity rules:
   - A bad `period` returns 400.
 - Dev seed (`DevDataSeeder.LEADERBOARD_XP`): sample players get XP once (only while at 0), counted for the day it's seeded. Tests: `LeaderboardTests`.
 
+## Map: pin XP and tasks on pins
+
+- **Pin XP** (walking up to places) and **task XP** are separate. Pin XP is still real XP: `MapService.unlock` pays it through `XpService`, so it counts on the leaderboard. Task XP comes only from the tasks' own flows.
+- `map/MapUnlock` (`map_unlocks`: user, location, `xp_awarded`, `unlocked_at`; unique `(user_id, location_id)`): a place a player walked up to, once.
+  - Each place's XP is `MapLocation.unlockXp` (`unlock_xp`, column default 0), set by `MapLocationSync` like the map module's `UNLOCK_XP`: entrances (`acces_*`) 0, landmarks (`tier: primary`) 250, other spots 75.
+  - The entrance `acces_N` (`MapService.ENTRANCE_PIN_ID`) counts as unlocked for everyone and pays nothing.
+- `MapService` + `MapController` (`/api/map`):
+  - `GET /state` → `{ unlockedPinIds, pinXp, tasks: [MapTaskResponse] }`.
+  - `POST /unlock/{pinId} { method: GEOFENCE|DEMO }` → `{ pinId, unlockedPinIds, xpAwarded, pinXp }`. It pays only the first time and locks the user row, so two unlocks can't both pay. 404 `pin_not_found`.
+  - **The method is trusted:** the app checks the distance, and the server doesn't recheck it (hackathon).
+  - Dev only: `DELETE /api/dev/map/unlocks` (`DevMapController`) forgets my unlocks for the app's Reset Fog. XP already earned stays.
+- **Tasks on pins:** `TaskRepository.findActiveOnMap()` returns active QR tasks and activities with an active place (other kinds aren't placed; pop battles never have a place), filtered by `isAvailableAt`. My status comes from one query (`TaskSessionRepository.findStatusesForMember`): `COMPLETED` > `IN_PROGRESS` (open or in-progress session) > `AVAILABLE`. `MapTaskResponse.kind` is its own enum (`QR_CODE`, `ACTIVITY`), because `TaskType` serializes as its display value.
+- Dev seed: `DEMO_QR_TASKS` and `DEMO_ACTIVITIES` place real tasks on pins (A, B, E, F, G, H, I, J, P, Q, R, T, epava). Tests: `MapStateTests`.
+
+## Map: hidden packages
+
+- `map/MapDrop` (`map_drops`): a hidden package, **one shared set for every player**. It stores the spot (`spot_key`, `area_name`, `x_percent`/`y_percent` in 0..100 as the module uses), `reward_xp`, `multiplier`, `reason` (`SEED`, `BOTTLENECK`, `ORGANIZER`), `near_pin_id`, `expires_at` (null = never), `collected_by_id` and `collected_at`.
+  - Status is never stored: `statusAt(now)` → `COLLECTED` (has a collector), `EXPIRED` or `ACTIVE`.
+  - Collecting pays `payout() = rewardXp × multiplier`. No perks: `perk` is always `null`.
+- Spots: `map/DropSpots` (6 spots, each anchor pin + offset in %, the same as the module's `data/dropSpots.ts`; keep them in sync). `SEED_KEYS` are the 3 placed at the start.
+- `MapDropService`:
+  - `visibleTo(me)`: every package still out there, plus the ones I collected (they clear my fog). It's in `GET /api/map/state` as `drops`, with `packageXp`.
+  - `POST /api/map/drops/{id}/claim { method }` → `{ drop, xpAwarded, packageXp }`. First come, first served: the package row is locked (`findByIdForUpdate`) and XP is paid through `XpService`. Errors: 404 `drop_not_found`, 409 `drop_taken`, 409 `drop_expired`. Claiming my own again pays 0.
+  - `POST /api/map/drops { reason?, sourcePinId? }` (201) is for organizers: 403 `not_in_organization`. It picks the free spot furthest from `sourcePinId`; 409 `no_free_spot` when all spots have a package. Crowd-control pays 200 × 2 and expires after 20 minutes. Dev only: `POST /api/dev/map/drops` lets any tester do the same (the app's demo drawer).
+  - Events: `DROP_SPAWNED { drop }` and `DROP_COLLECTED { dropId }` go to everyone, after commit (`BroadcastSocketEvent`).
+- The dev seed calls `placeSeedDrops()`: the 3 seed packages (300 XP, never expire), once each ever. Tests: `MapDropTests`.

@@ -1,5 +1,7 @@
 package com.example.backend.map;
 
+import org.hibernate.annotations.ColumnDefault;
+
 import com.example.backend.common.persistence.BaseEntity;
 
 import jakarta.persistence.Column;
@@ -10,6 +12,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Min;
 
 /**
  * A place on the festival map: one pin of the app's map file ({@code nibiru_pins.json}), kept in sync by
@@ -47,6 +50,12 @@ public class MapLocation extends BaseEntity {
     @DecimalMax("1.0")
     @Column(nullable = false)
     private double y;
+
+    /** Pin XP for walking up to this place the first time (see {@code MapUnlockService}); set by the sync. */
+    @ColumnDefault("0")
+    @Min(0)
+    @Column(name = "unlock_xp", nullable = false)
+    private int unlockXp;
 
     /** Hidden from the map without deleting (and without breaking tasks that point here). */
     @Column(nullable = false)
@@ -106,6 +115,14 @@ public class MapLocation extends BaseEntity {
 
     public void setY(double y) {
         this.y = y;
+    }
+
+    public int getUnlockXp() {
+        return unlockXp;
+    }
+
+    public void setUnlockXp(int unlockXp) {
+        this.unlockXp = unlockXp;
     }
 
     public boolean isActive() {

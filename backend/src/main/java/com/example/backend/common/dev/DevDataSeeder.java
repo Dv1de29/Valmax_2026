@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.example.backend.leaderboard.XpService;
+import com.example.backend.map.MapDropService;
 import com.example.backend.map.MapLocationRepository;
 import com.example.backend.organization.Organization;
 import com.example.backend.organization.OrganizationRepository;
@@ -89,7 +90,15 @@ public class DevDataSeeder implements ApplicationRunner {
      */
     static final List<DemoTask> DEMO_QR_TASKS = List.of(
             new DemoTask("Find the hidden Valmax sign", 150,
-                    "Scan the QR code on the hidden Valmax sign near the main stage.", "B"));
+                    "Scan the QR code on the hidden Valmax sign near the main stage.", "B"),
+            new DemoTask("Check in at Nibiru Arena", 150,
+                    "Scan the code at the Arena gate to log your first main-stage visit.", "A"),
+            new DemoTask("Check in at the Space Theatre", 150,
+                    "Scan the code at the entrance of Nibiru Space Theatre.", "I"),
+            new DemoTask("Tour the Museum of Planets", 150,
+                    "Walk the planet trail and scan the code at Saturn, the last stop.", "G"),
+            new DemoTask("Spot the Costinesti shipwreck", 150,
+                    "Find the Epava from the beach and scan the code on the lookout sign.", "epava"));
 
     private final UserRepository users;
     private final OrganizationRepository organizations;
@@ -102,6 +111,7 @@ public class DevDataSeeder implements ApplicationRunner {
     private final MapLocationRepository mapLocations;
     private final TaskTypeCheckFix taskTypeCheck;
     private final XpService xp;
+    private final MapDropService mapDrops;
     private final PasswordEncoder passwordEncoder;
 
     public DevDataSeeder(
@@ -116,6 +126,7 @@ public class DevDataSeeder implements ApplicationRunner {
             MapLocationRepository mapLocations,
             TaskTypeCheckFix taskTypeCheck,
             XpService xp,
+            MapDropService mapDrops,
             PasswordEncoder passwordEncoder) {
         this.users = users;
         this.organizations = organizations;
@@ -128,6 +139,7 @@ public class DevDataSeeder implements ApplicationRunner {
         this.mapLocations = mapLocations;
         this.taskTypeCheck = taskTypeCheck;
         this.xp = xp;
+        this.mapDrops = mapDrops;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -144,6 +156,7 @@ public class DevDataSeeder implements ApplicationRunner {
         seedDemoQrTasks();
         seedDemoActivities();
         seedDemoPopBattles();
+        mapDrops.placeSeedDrops();
     }
 
     /** Creates {@link #DEMO_QR_TASKS} for the organizers if missing, and logs their QR links. */
@@ -183,7 +196,19 @@ public class DevDataSeeder implements ApplicationRunner {
             new DemoTask("Dance battle at the Beach Stage", 200,
                     "Join a dance battle at the Beach Stage; a staff member there scans your QR.", "R"),
             new DemoTask("Silent disco workshop", 120,
-                    "Finish the 20-minute silent disco workshop and show your QR to the host.", "T"));
+                    "Finish the 20-minute silent disco workshop and show your QR to the host.", "T"),
+            new DemoTask("Finish a kart lap", 250,
+                    "Complete one full lap of the neon kart track at Hype Play; the track crew confirms it.", "E"),
+            new DemoTask("Ride the Ferris wheel", 200,
+                    "Take a full turn on Roata Panoramica and show your QR at the exit.", "H"),
+            new DemoTask("Fly the Lidl zipline", 300,
+                    "Ride Tiroliana Lidl from the tower to the landing; staff at the landing scan you.", "J"),
+            new DemoTask("Win at the game booths", 200,
+                    "Win any prize at the Parc de Distractii game booths and show your QR to the booth host.", "F"),
+            new DemoTask("Play a padel rally", 150,
+                    "Play a 10-shot rally on the Lidl padel courts; the court host confirms it.", "P"),
+            new DemoTask("Skate three laps", 200,
+                    "Skate three laps of the Energy Games roller rink, then show your QR at the rink desk.", "Q"));
 
     /** Pop-battle variants of the organization above: name, target taps, seconds, points. No map place: played anywhere. */
     record DemoPopBattle(String title, int targetTaps, int durationSeconds, int points, String description) {

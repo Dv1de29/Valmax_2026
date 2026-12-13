@@ -123,6 +123,8 @@ export interface FestivalTaskDto {
   type: TaskType;
   xp: number;
   status: TaskStatus;
+  /** With `onOpenTask` on the map: the task's one button (e.g. "SCAN QR"), in place of Claim / Complete. */
+  actionLabel?: string;
 }
 
 export type DropStatus = 'ACTIVE' | 'COLLECTED' | 'EXPIRED';

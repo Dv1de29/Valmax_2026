@@ -34,6 +34,14 @@ public class MapLocationSync implements ApplicationRunner {
 
     static final String PINS_FILE = "map/nibiru_pins.json";
 
+    /**
+     * Pin XP by kind of pin, the same as the map module's {@code UNLOCK_XP} ({@code config.ts}): entrances
+     * ({@code acces_*}) give none, landmarks ({@code tier: primary}) 250, every other spot 75.
+     */
+    static final int GATE_XP = 0;
+    static final int LANDMARK_XP = 250;
+    static final int SPOT_XP = 75;
+
     private static final Logger log = LoggerFactory.getLogger(MapLocationSync.class);
 
     private final MapLocationRepository locations;
@@ -76,15 +84,26 @@ public class MapLocationSync implements ApplicationRunner {
         MapLocationCategory category = MapLocationCategory.fromMapName(pin.path("category").asString(null));
         double x = clamp(pin.path("xPercent").asDouble() / 100);
         double y = clamp(pin.path("yPercent").asDouble() / 100);
+        int unlockXp = unlockXp(pinId, pin.path("tier").asString(""));
         if (location == null) {
-            return new MapLocation(pinId, name, category, x, y);
+            MapLocation created = new MapLocation(pinId, name, category, x, y);
+            created.setUnlockXp(unlockXp);
+            return created;
         }
+        location.setUnlockXp(unlockXp);
         location.setName(name);
         location.setCategory(category);
         location.setX(x);
         location.setY(y);
         location.setActive(true);
         return location;
+    }
+
+    private static int unlockXp(String pinId, String tier) {
+        if (pinId.startsWith("acces_")) {
+            return GATE_XP;
+        }
+        return "primary".equals(tier) ? LANDMARK_XP : SPOT_XP;
     }
 
     private static double clamp(double fraction) {
