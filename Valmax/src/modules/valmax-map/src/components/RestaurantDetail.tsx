@@ -11,7 +11,7 @@ import { RestaurantRatingOverview } from './RestaurantRatingOverview';
 import { RestaurantReviewForm } from './RestaurantReviewForm';
 import { RestaurantSheetHeader } from './RestaurantSheetHeader';
 import { StarRow } from './RestaurantStars';
-import type { SheetPalette } from './sheetPalette';
+import { sheetAccentTones, type SheetPalette } from './sheetPalette';
 
 const FOCUS_SCROLL_DELAY_MS = 300;
 
@@ -30,6 +30,7 @@ export function RestaurantDetail({ insight, ai, updating, palette, onBack, onClo
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const [openedAt] = useState(() => Date.now());
   const { restaurant, reviews, stats } = insight;
+  const tone = sheetAccentTones(palette);
   const remote = useRemoteReviewSummary(insight, ai);
   const status = remote.loading ? 'loading' : updating && !ai ? 'updating' : 'ready';
 
@@ -64,7 +65,7 @@ export function RestaurantDetail({ insight, ai, updating, palette, onBack, onClo
         onPress={() => onShowOnMap(restaurant.id)}
         style={({ pressed }) => [styles.mapButton, { backgroundColor: palette.surface, borderColor: palette.border }, pressed && styles.pressed]}
         accessibilityRole="button">
-        <MapPin size={16} color={VX.coral} />
+        <MapPin size={16} color={tone.coral} />
         <Text style={[styles.mapText, { color: palette.text }]}>Vezi pe hartă</Text>
       </Pressable>
 
@@ -85,10 +86,12 @@ export function RestaurantDetail({ insight, ai, updating, palette, onBack, onClo
         {reviews.map((review) => (
           <View key={review.id} style={[styles.review, { backgroundColor: palette.surface, borderColor: review.mine ? VX.coral : palette.border }]}>
             <View style={styles.reviewHead}>
-              <Text style={[styles.author, { color: palette.text }]}>{review.author}</Text>
+              <Text style={[styles.author, { color: palette.text }]} numberOfLines={1}>
+                {review.author}
+              </Text>
               {review.mine ? (
                 <View style={[styles.mineBadge, { backgroundColor: VX.coralSoft }]}>
-                  <Text style={styles.mineText}>Recenzia ta</Text>
+                  <Text style={[styles.mineText, { color: tone.coral }]}>Recenzia ta</Text>
                 </View>
               ) : null}
               <Text style={[styles.age, { color: palette.textFaint }]}>{formatReviewAge(review.createdAt, openedAt)}</Text>
@@ -118,9 +121,9 @@ const styles = StyleSheet.create({
   dishPrice: { fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] },
   review: { borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, padding: 14, gap: 6 },
   reviewHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  author: { fontSize: 14, fontWeight: '700' },
+  author: { flexShrink: 1, fontSize: 14, fontWeight: '700' },
   mineBadge: { height: 20, paddingHorizontal: 8, borderRadius: 10, justifyContent: 'center' },
-  mineText: { color: VX.coral, fontSize: 11, fontWeight: '800' },
-  age: { marginLeft: 'auto', fontSize: 12 },
+  mineText: { fontSize: 11, fontWeight: '800' },
+  age: { marginLeft: 'auto', flexShrink: 0, fontSize: 12 },
   reviewText: { fontSize: 14, lineHeight: 20 },
 });

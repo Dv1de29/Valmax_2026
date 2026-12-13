@@ -41,7 +41,7 @@ public class WonPrize extends BaseEntity {
     @Column(nullable = false, length = 10)
     private PrizeSource source;
 
-    /** The wheel slice's or shop item's id, e.g. {@code free-water} or {@code official-tshirt}. */
+    /** The wheel slice's or shop item's id, e.g. {@code free-water} or {@code merch-20}. */
     @Column(nullable = false, length = 40)
     private String segmentId;
 

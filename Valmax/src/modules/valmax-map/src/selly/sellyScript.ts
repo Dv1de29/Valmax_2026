@@ -18,10 +18,10 @@ export interface TourCue {
 export const BRIEFING_CAPTIONS: CaptionCue[] = [
   { at: 0, text: 'Salut! Bine ai venit la Nibiru!' },
   { at: 1.9, text: 'Uite care-i treaba pe azi.' },
-  { at: 3.3, text: 'Ai de explorat harta, de deblocat scenele principale' },
-  { at: 6.3, text: 'și de prins pachetele ascunse prin festival.' },
-  { at: 8.75, text: 'Fiecare zonă descoperită îți aduce XP și recompense în aplicație.' },
-  { at: 13, text: 'Hai, dă-i drumul și ne vedem la Nibiru Arena!' },
+  { at: 3.25, text: 'Ai de explorat harta, de deblocat scenele principale' },
+  { at: 6.55, text: 'și de prins pachetele ascunse prin festival.' },
+  { at: 9.05, text: 'Fiecare zonă descoperită îți aduce XP și recompense în aplicație.' },
+  { at: 13.4, text: 'Hai, dă-i drumul și ne vedem la Nibiru Arena!' },
 ];
 
 export const CAPTION_KEYWORDS: { word: string; color: string }[] = [
@@ -32,8 +32,8 @@ export const CAPTION_KEYWORDS: { word: string; color: string }[] = [
 ];
 
 export const BRIEFING_TOUR: TourCue[] = [
-  { at: 6.6, target: 'package' },
-  { at: 8.7, target: 'mainStage', spotlight: true },
+  { at: 6.95, target: 'package' },
+  { at: 9, target: 'mainStage', spotlight: true },
 ];
 
 export const SELLY_TASKS: { id: SellyTaskId; label: string; target: SellyTarget; color: string }[] = [

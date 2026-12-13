@@ -20,7 +20,7 @@ function pick<T>(fileName: string): T | null {
 export const SELLY_AVATAR = pick<ImageSourcePropType>('selly-avatar.png');
 
 export const SELLY_CLIPS: Record<SellyClip, SellyClipAsset> = {
-  briefing: { source: pick<AudioSource>('briefing.mp3'), fallbackSeconds: 15.3 },
+  briefing: { source: pick<AudioSource>('briefing.mp3'), fallbackSeconds: 16.58 },
   zoneUnlock: { source: pick<AudioSource>('zone-unlock.mp3'), fallbackSeconds: 3.1 },
   packageFound: { source: pick<AudioSource>('package-found.mp3'), fallbackSeconds: 3.5 },
 };

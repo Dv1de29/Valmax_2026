@@ -84,11 +84,11 @@ public class MapDrop extends BaseEntity {
         // for JPA
     }
 
-    public MapDrop(DropSpots.Spot spot, double xPercent, double yPercent, int rewardXp, int multiplier, Reason reason,
+    public MapDrop(DropSpot spot, double xPercent, double yPercent, int rewardXp, int multiplier, Reason reason,
             Instant expiresAt) {
-        this.spotKey = spot.key();
-        this.areaName = spot.areaName();
-        this.nearPinId = spot.anchorPinId();
+        this.spotKey = spot.getKey();
+        this.areaName = spot.getAreaName();
+        this.nearPinId = spot.getAnchorPinId();
         this.xPercent = xPercent;
         this.yPercent = yPercent;
         this.rewardXp = rewardXp;

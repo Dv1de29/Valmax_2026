@@ -10,7 +10,7 @@ export interface McpToolResult {
 export const MCP_TOOLS = [
   {
     name: 'list_tasks',
-    description: 'List festival tasks stored in the live BP!F VI backend database.',
+    description: 'List festival tasks stored in the live NIBIRU backend database.',
     inputSchema: {
       type: 'object',
       properties: {

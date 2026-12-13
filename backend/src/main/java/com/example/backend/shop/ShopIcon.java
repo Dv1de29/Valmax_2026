@@ -4,8 +4,5 @@ package com.example.backend.shop;
 public enum ShopIcon {
     FOOD,
     DRINK,
-    FAST_LANE,
-    SHIRT,
-    QUEUE,
-    FRAME
+    SHIRT
 }

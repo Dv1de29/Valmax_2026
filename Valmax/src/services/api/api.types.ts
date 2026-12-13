@@ -273,10 +273,10 @@ export interface WheelSpinApiResponse {
 }
 
 /** Shop filter chips (backend `ShopCategory`). */
-export type ShopCategoryApi = 'FOOD' | 'DRINKS' | 'MERCH' | 'PERKS';
+export type ShopCategoryApi = 'FOOD' | 'DRINKS' | 'MERCH';
 
 /** Picture on a shop item's tile (backend `ShopIcon`). */
-export type ShopIconApi = 'FOOD' | 'DRINK' | 'FAST_LANE' | 'SHIRT' | 'QUEUE' | 'FRAME';
+export type ShopIconApi = 'FOOD' | 'DRINK' | 'SHIRT';
 
 /** An item in the shop, seen by the signed-in user (backend `ShopItemResponse`). */
 export interface ShopItemApiResponse {

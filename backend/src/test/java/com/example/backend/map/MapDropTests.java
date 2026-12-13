@@ -40,6 +40,9 @@ class MapDropTests {
     private UserRepository users;
 
     @Autowired
+    private DropSpotRepository spots;
+
+    @Autowired
     private OrganizationRepository organizations;
 
     @Autowired
@@ -112,7 +115,7 @@ class MapDropTests {
     @Test
     void expiredPackagesAreGoneAndSeedsArePlacedOnce() throws Exception {
         String cara = register("drop.cara");
-        MapDrop old = drops.save(new MapDrop(DropSpots.ALL.get(1), 20, 30, 100, 1, MapDrop.Reason.ORGANIZER,
+        MapDrop old = drops.save(new MapDrop(spots.findAllByOrderByPositionAsc().get(1), 20, 30, 100, 1, MapDrop.Reason.ORGANIZER,
                 Instant.now().minus(Duration.ofMinutes(1))));
 
         claim(cara, old.getId().toString()).andExpect(status().isConflict()).andExpect(jsonPath("$.error").value("drop_expired"));
@@ -121,7 +124,7 @@ class MapDropTests {
         dropService.placeSeedDrops();
         dropService.placeSeedDrops();
         long seeds = drops.findAll().stream().filter(drop -> drop.getReason() == MapDrop.Reason.SEED).count();
-        assertThat(seeds).isEqualTo(DropSpots.SEED_KEYS.size());
+        assertThat(seeds).isEqualTo(spots.findAll().stream().filter(DropSpot::isSeed).count());
         claim(cara, "00000000-0000-0000-0000-000000000000").andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error").value("drop_not_found"));
     }

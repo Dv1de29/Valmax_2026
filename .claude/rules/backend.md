@@ -75,7 +75,7 @@ Entity rules:
 - Endpoints: `POST /api/auth/register | login | refresh | logout` are public, as are `/api/health` and `/h2-console`. Everything else needs `Authorization: Bearer <access token>`. Add new public paths in `common/security/SecurityConfig`.
 - In controllers, get the caller with `@AuthenticationPrincipal Jwt jwt` and `CurrentUser.id(jwt)`. Never trust a user id sent in the request body or path for "me" operations.
 - 401 and 403 are handled by `GlobalExceptionHandler` (`unauthorized`, `forbidden`). Login failures return `invalid_credentials`, the same for an unknown email and a wrong password.
-- Passwords are BCrypt-hashed (`PasswordEncoder` bean). `DevDataSeeder` creates `demo@valmax.dev` plus 10 sample profiles (`<username>@valmax.dev`, all `password123`) when `app.dev-seed.enabled=true`. It adds any listed account that is missing, so new entries reach existing dev databases. Disable it anywhere but local dev.
+- Passwords are BCrypt-hashed (`PasswordEncoder` bean). `DevDataSeeder` creates 10 players (`alex.rivera`, `maya.chen`, … `<username>@example.com`), `admin@example.com` and `staff@example.com` (both ADMIN), and 2 members per organization with the organization's own domain (`andrei.ionescu@valmaxfestival.com`, `ioana.pop@valmaxfestival.com`, `radu.marin@novafizz.com`, `bianca.stan@novafizz.com`; `SeedOrganization.domainOf`), all `password123`, when `app.dev-seed.enabled=true`. It adds any listed account that is missing, so new entries reach existing dev databases. Disable it anywhere but local dev.
 - Tests: `AuthFlowTests` covers the whole flow. `@WebMvcTest` slices that don't test security use `@AutoConfigureMockMvc(addFilters = false)`.
 
 ## Uploaded files
@@ -114,12 +114,17 @@ Entity rules:
 - Error codes: `not_in_squad` (404), `squad_not_found` (404), `already_in_squad` (409), `squad_full` (409), `not_leader` (403), `cannot_remove_self` (400).
 - Join codes are 6 characters from an alphabet without 0/O or 1/I, random and unique.
 - XP multiplier by squad size: `squad/SquadMultipliers.TIERS` (2→1.3 … 6→1.7), sent whole in `SquadResponse.multiplierTiers`. Change the numbers there only; `SquadMultipliersTests` checks they ascend and fit `MAX_MEMBERS`. `forMemberCount(n)` gives the applying one for backend use.
-- The dev seed also puts `demo` in "Valmax Squad" (code `DEMO42`) with alex.rivera, maya_chen and jordan.lee, unless demo is already in a squad, and gives `sam_okafor` a pending invite to it.
+- The dev seed also puts `alex.rivera` (`DevDataSeeder.MAIN_PLAYER`) in "Valmax Squad" (code `DEMO42`) as leader with maya.chen, jordan.lee and luca.rossi, unless they're already in a squad, and gives `sam.okafor` a pending invite to it.
 - Invites: `squad/SquadInvite` (`squad_invites`; unique per squad and invitee) exists only while pending, with no status column. Accepting or declining deletes it, joining any squad (create, join by code, accept) deletes all of that user's invites, and deleting a squad deletes its invites.
   - `GET /api/squads/me/invitable?query=&page=&size=20`: your accepted friends not in your squad (paged, by name, searchable), each with `canInvite` and a `reason` (`IN_SQUAD`, `ALREADY_INVITED`) when not.
   - `POST /api/squads/me/invites { userId }` (any member): errors `not_friends` (403), `user_in_squad`, `already_invited`, `squad_full` (409), `cannot_invite_self` (400).
   - Invitee: `GET /api/squads/invites` (newest first, no join code), `POST /api/squads/invites/{id}/accept` (locks the squad; `squad_full` keeps the invite), `POST /api/squads/invites/{id}/decline`. Error `invite_not_found` (404); it's 404 for anyone but the invitee too.
 - LIKE search text goes through `common/persistence/LikePatterns` (`normalize`, `contains`, `startsWith`) with `escape '\'` in the query.
+
+## Catalogs (wheel, shop, line-up, package spots)
+
+- `common/seed/CatalogSeeder` (an `ApplicationRunner`, every environment, right after `MapLocationSync`, before the dev seed) fills `wheel_segments`, `shop_items`, `lineup_sets` and `drop_spots` from its lists, **only while each table is empty**, so edits made in the database are kept. To change the defaults on a dev database, edit the lists and delete the rows (or the database file).
+- The services read them from the tables (`WheelSegmentRepository`, `ShopItemRepository`, `LineupSetRepository`, `DropSpotRepository`); each row's `code` stays the public id, so the API is unchanged.
 
 ## Prizes and vouchers
 
@@ -130,7 +135,7 @@ Entity rules:
   - `POST /api/vouchers/redeem` `{ code }` is for stand staff, `ADMIN` only (`SecurityConfig`). It marks the voucher used. The code is case-insensitive. Errors: 404 for an unknown code, 409 `voucher_used` or `voucher_expired`.
 - **Giving someone a prize:** call `PrizeService.issueVoucher(source, user, itemId, label, icon, location, validDays)` inside your transaction. It saves a `WonPrize` with a new unique code like `VMX-K7P2-Q9MD` (shown as a QR in the app), valid until midnight `validDays` days later. Add a `PrizeSource` value for a new kind of source. Label, icon (`PrizeIcon`: `TICKET | GIFT | STAR | CLOVER`) and location are copied in, so a prize stays readable if its source changes.
 - `WonPrizeResponse` is `{ id, source, segmentId, label, icon, voucherCode, location, wonAt, expiresAt, usedAt, status }`. `source` is `WHEEL | SHOP` (`PrizeSource`, column default `WHEEL` for older rows). `status` is `ACTIVE | USED | EXPIRED` (`VoucherStatus`), worked out from `usedAt` and `expiresAt` and never stored. A null `location` or `expiresAt` only happens on prizes won before those fields existed.
-- Dev seed account `store.staff@valmax.dev` (ADMIN) can redeem vouchers.
+- Dev seed account `staff@example.com` (ADMIN) can redeem vouchers.
 
 ## Prize wheel
 
@@ -140,17 +145,17 @@ Entity rules:
 - **One spin per day per user.** `User.lastSpinAt` (`users.last_spin_at`, nullable) records the last spin. A "day" is midnight to midnight in `Europe/Bucharest` (`FestivalClock.ZONE`), and `nextSpinAt` is the next midnight. A second spin that day gets 409 `already_spun_today`. Two spins at once fail on the user's `version` (409 `conflict`). We store a time instead of a `didSpin` boolean, so nothing has to reset it every night.
 - The server picks the prize, weighted by each slice's `weight` (never sent to the app). The app only animates to `segmentIndex`.
 - Every win goes to My prizes through `PrizeService.issueVoucher(WHEEL, …)` with the slice's `location` (the stand) and `validDays` (1 = until tonight). The CLOVER slice ("Better luck next time") saves nothing, and `wonPrize` comes back `null`.
-- The slices (prize, weight, stand, `validDays`) are a constant list in `WheelService` for now. The stands are fictional test data. Move the slices to a table when organizers need to edit them.
+- The slices (code, label, icon, weight, stand, `validDays`, position) are `wheel/WheelSegment` rows (`wheel_segments`, unique `code`), seeded by `common/seed/CatalogSeeder`. The stands are fictional test data.
 
 ## Shop and coins
 
 - `User.coins` (`users.coins`, not null, column default 1000 = `User.STARTING_COINS`): every account starts with 1000 coins. Change it only through `User.spendCoins`, which refuses going below zero, and `User.addCoins` (positive amounts only).
 - `shop/ShopService` + `ShopController` (`/api/shop`):
-  - `GET /api/shop` returns `{ coins, items }`, the featured sponsor offer first. Each item is `{ id, name, category, location, price, icon, featured, purchased, voucherCode }`, where `category` is `FOOD | DRINKS | MERCH | PERKS` and `icon` is `ShopIcon`.
+  - `GET /api/shop` returns `{ coins, items }`, the featured sponsor offer first. Each item is `{ id, name, category, location, price, icon, featured, purchased, voucherCode }`, where `category` is `FOOD | DRINKS | MERCH` and `icon` is `ShopIcon` (`FOOD | DRINK | SHIRT`). The catalog is only discounts and a free soda: 20% / 10% off merch, 15% / 10% off drinks, 20% / 10% off food, 15% off at the food trucks, free soda (no fast lanes, queue skips or photo frames).
   - `POST /api/shop/items/{id}/purchase` returns `{ coins, item }`. Errors: 404 for an unknown item, 409 `insufficient_coins` or `already_purchased`.
 - Each item can be bought **once per user** (`shop/Purchase`, table `purchases`, unique `(user_id, item_id)`). A purchase saves the price paid and a voucher code. `voucherCode` is `null` until bought.
 - **A purchase also lands in My prizes.** `ShopService` calls `PrizeService.issueVoucher(SHOP, …)`. This saves a `WonPrize` with source `SHOP` and the same code as the `Purchase`, valid until midnight 3 days later. Merch shows as a GIFT icon, the rest as a TICKET. So shop vouchers show a QR, expire and get redeemed by staff exactly like wheel prizes.
-- The catalog is a constant list in `ShopService`, like the wheel's slices. The stands are fictional test data.
+- The catalog is `shop/ShopItem` rows (`shop_items`, unique `code` = the item id the app and `Purchase.itemId` use), seeded by `CatalogSeeder`. The stands are fictional test data.
 - Voucher codes come from `common/voucher/VoucherCodeGenerator` (`VMX-XXXX-XXXX`). Festival days and expiry come from `common/time/FestivalClock` (`Europe/Bucharest`).
 
 ## BeNibiru rewards
@@ -170,12 +175,12 @@ Entity rules:
   - `PlayerLevels` turns XP into a level (500 XP per level) and a wristband (`ROOKIE`, `MAINSTAGE` from level 5, `LEGEND` from level 15).
   - `GET /api/users/profile/{id}` (`PlayerProgressService.getProfile`, any signed-in user) → `UserProfileResponse { user: UserSummaryResponse, progress: PlayerProgressResponse, me }` for a player's profile page; never the email; 404 for an unknown id. My own recomputes my archetype; someone else's shows their stored `profileType`, so viewing never writes their row. Tests: `UserProfileTests`.
   - `GET /api/users/me/progress` (`PlayerProgressService`) returns `{ xp, level, levelStartXp, nextLevelXp, wristband, coins, hypeLevel, maxHype, festivalDay, festivalDays }` for Home's hero card.
-  - The dev seed gives `demo` 2340 XP and hype 3 while it still has 0 XP.
+  - The dev seed gives `alex.rivera` 2340 XP and hype 3 while they still have 0 XP.
 - **Line-up:** `lineup/LineupService` + `LineupController` (`/api/lineup`).
   - `GET /api/lineup` returns `{ artists }` in time order. Each artist is `{ id, name, genre, stage, festivalDay, startsAt, endsAt, saved }`.
   - `PUT /api/lineup/{id}/save` saves a set and `DELETE /api/lineup/{id}/save` un-saves it. Both are idempotent and return the artist; an unknown artist is 404.
   - Saved sets are stored in `lineup/SavedSet` (`saved_sets`, unique `(user_id, artist_id)`).
-  - The sets are a constant list with **fictional** artists (HACKSTAGE Art. 9). Times are given per festival day, and a start before 06:00 is that night.
+  - The sets are `lineup/LineupSet` rows (`lineup_sets`, unique `code` = the artist id `SavedSet.artistId` stores: name, genre, stage, `festival_day`, `start_time`, `duration_minutes`), seeded by `CatalogSeeder`, with **fictional** artists (HACKSTAGE Art. 9). Times are given per festival day, and a start before 06:00 is that night.
 
 ## QR tasks
 
@@ -288,7 +293,7 @@ Entity rules:
 - `map/MapDrop` (`map_drops`): a hidden package, **one shared set for every player**. It stores the spot (`spot_key`, `area_name`, `x_percent`/`y_percent` in 0..100 as the module uses), `reward_xp`, `multiplier`, `reason` (`SEED`, `BOTTLENECK`, `ORGANIZER`), `near_pin_id`, `expires_at` (null = never), `collected_by_id` and `collected_at`.
   - Status is never stored: `statusAt(now)` → `COLLECTED` (has a collector), `EXPIRED` or `ACTIVE`.
   - Collecting pays `payout() = rewardXp × multiplier`. No perks: `perk` is always `null`.
-- Spots: `map/DropSpots` (6 spots, each anchor pin + offset in %, the same as the module's `data/dropSpots.ts`; keep them in sync). `SEED_KEYS` are the 3 placed at the start.
+- Spots: `map/DropSpot` rows (`drop_spots`, 6 spots seeded by `CatalogSeeder`: anchor pin + offset in %, fallback position, `seed` for the 3 placed at the start). The map module's `data/dropSpots.ts` has the same list for its offline demo; keep them in sync.
 - `MapDropService`:
   - `visibleTo(me)`: every package still out there, plus the ones I collected (they clear my fog). It's in `GET /api/map/state` as `drops`, with `packageXp`.
   - `POST /api/map/drops/{id}/claim { method }` → `{ drop, xpAwarded, packageXp }`. First come, first served: the package row is locked (`findByIdForUpdate`) and XP is paid through `XpService`. Errors: 404 `drop_not_found`, 409 `drop_taken`, 409 `drop_expired`. Claiming my own again pays 0.

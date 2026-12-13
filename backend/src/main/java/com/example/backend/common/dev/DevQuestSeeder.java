@@ -35,7 +35,8 @@ class DevQuestSeeder {
 
     private static final Logger log = LoggerFactory.getLogger(DevQuestSeeder.class);
 
-    static final String SPONSOR_NAME = "Nova Fizz";
+    /** Created with its members by {@link DevDataSeeder}; made here too if missing, so its quests always have an owner. */
+    static final String SPONSOR_NAME = DevDataSeeder.SPONSOR_NAME;
     private static final String SPONSOR_DESCRIPTION = "Sparkling drinks brand presenting tasting quests.";
 
     /** How a demo quest's time window is set. */

@@ -51,7 +51,7 @@ export function AdminLoginPanel({ onAuthenticated }: AdminLoginPanelProps) {
           <div className={styles.roleBadge}>ADMIN ACCESS ONLY</div>
           <h2 className={styles.title}>Admin Sign In</h2>
           <p className={styles.subtitle}>
-            Authenticate with a BP!F VI staff account holding the <code>ADMIN</code> role to unlock the Task Inserter.
+            Authenticate with a NIBIRU staff account holding the <code>ADMIN</code> role to unlock the Task Inserter.
           </p>
         </div>
       </div>

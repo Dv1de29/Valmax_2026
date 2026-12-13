@@ -1,9 +1,9 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Sparkles, X, Zap } from 'lucide-react-native';
+import { X, Zap } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useBeNibiru } from '@/components/benibiru/benibiru-context';
@@ -98,16 +98,6 @@ export function BeNibiruCaptureModal() {
       {!result && cameraUsable ? (
         <View pointerEvents="box-none" style={[styles.controls, { bottom: insets.bottom + Spacing.four }]}>
           <ShutterButton busy={busy} onPress={onShutter} />
-          {busy ? null : (
-            <Pressable
-              onPress={onDemo}
-              style={({ pressed }) => [styles.demo, { backgroundColor: colors.festival.glass }, pressed && styles.pressed]}
-              accessibilityRole="button"
-              accessibilityLabel="Poză demo">
-              <Sparkles color={colors.festival.neon} size={18} />
-              <Text style={[styles.demoText, { color: colors.festival.onArt }]}>Demo</Text>
-            </Pressable>
-          )}
         </View>
       ) : null}
     </View>
@@ -165,22 +155,5 @@ const styles = StyleSheet.create({
     height: SHUTTER_SIZE,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  demo: {
-    position: 'absolute',
-    right: Spacing.four,
-    height: 40,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: Spacing.three - 4,
-    borderRadius: Radius.pill,
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-  demoText: {
-    fontSize: 13,
-    fontWeight: '800',
   },
 });

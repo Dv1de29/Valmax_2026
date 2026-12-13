@@ -26,6 +26,7 @@ export function QuestFilterBar({ filter, onFilter, sort, onSort }: QuestFilterBa
         accessibilityRole="button"
         accessibilityLabel={`Sorted by ${SORTS[sortIndex].label}. Change sort`}
         onPress={() => onSort(nextSort)}
+        hitSlop={CHIP_HIT_SLOP}
         style={({ pressed }) => [styles.chip, styles.sort, { borderColor: q.sky }, pressed && styles.pressed]}>
         <ArrowUpDown color={q.sky} size={13} strokeWidth={2.4} />
         <Text style={[styles.label, { color: q.sky }]}>{SORTS[sortIndex].label}</Text>
@@ -38,6 +39,7 @@ export function QuestFilterBar({ filter, onFilter, sort, onSort }: QuestFilterBa
             accessibilityRole="tab"
             accessibilityState={{ selected: isSelected }}
             onPress={() => onFilter(option.value)}
+            hitSlop={CHIP_HIT_SLOP}
             style={({ pressed }) => [
               styles.chip,
               isSelected ? { backgroundColor: q.pink, borderColor: q.pink } : { backgroundColor: q.panel, borderColor: q.line },
@@ -51,14 +53,18 @@ export function QuestFilterBar({ filter, onFilter, sort, onSort }: QuestFilterBa
   );
 }
 
+const CHIP_HIT_SLOP = { top: 5, bottom: 5 };
+
 const styles = StyleSheet.create({
   scroller: {
     marginHorizontal: -ScreenPadding,
+    marginVertical: -5,
     flexGrow: 0,
   },
   row: {
     gap: 8,
     paddingHorizontal: ScreenPadding,
+    paddingVertical: 5,
   },
   chip: {
     flexDirection: 'row',

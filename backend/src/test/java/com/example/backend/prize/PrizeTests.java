@@ -62,7 +62,7 @@ class PrizeTests {
 
     private WonPrize issue(String username) {
         return transactions.execute(status -> prizes.issueVoucher(PrizeSource.SHOP,
-                users.findByUsername(username).orElseThrow(), "free-soft-drink", "Free soft drink",
+                users.findByUsername(username).orElseThrow(), "free-soda", "Free soda",
                 PrizeIcon.TICKET, "Fizz Corner, Food Court", 1));
     }
 

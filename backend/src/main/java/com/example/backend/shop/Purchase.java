@@ -29,7 +29,7 @@ public class Purchase extends BaseEntity {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    /** The shop item's id, e.g. {@code official-tshirt}. */
+    /** The shop item's id, e.g. {@code merch-20}. */
     @Column(nullable = false, length = 40)
     private String itemId;
 

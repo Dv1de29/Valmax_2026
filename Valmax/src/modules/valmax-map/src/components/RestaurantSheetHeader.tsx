@@ -2,7 +2,7 @@ import { ChevronLeft, UtensilsCrossed, X } from 'lucide-react-native';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { VX } from '../theme';
-import type { SheetPalette } from './sheetPalette';
+import { sheetAccentTones, type SheetPalette } from './sheetPalette';
 
 type RestaurantSheetHeaderProps = {
   palette: SheetPalette;
@@ -14,6 +14,7 @@ type RestaurantSheetHeaderProps = {
 };
 
 export function RestaurantSheetHeader({ palette, eyebrow, title, meta, onBack, onClose }: RestaurantSheetHeaderProps) {
+  const tone = sheetAccentTones(palette);
   return (
     <View style={styles.header}>
       {onBack ? (
@@ -22,11 +23,11 @@ export function RestaurantSheetHeader({ palette, eyebrow, title, meta, onBack, o
         </Pressable>
       ) : (
         <View style={[styles.tile, { backgroundColor: VX.coralSoft }]}>
-          <UtensilsCrossed size={22} color={VX.coral} strokeWidth={2.4} />
+          <UtensilsCrossed size={22} color={tone.coral} strokeWidth={2.4} />
         </View>
       )}
       <View style={styles.text}>
-        <Text style={[styles.eyebrow, { color: VX.coral }]} numberOfLines={1}>
+        <Text style={[styles.eyebrow, { color: tone.coral }]} numberOfLines={1}>
           {eyebrow}
         </Text>
         <Text style={[styles.title, { color: palette.text }]} numberOfLines={2}>

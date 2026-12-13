@@ -136,7 +136,7 @@
 
 .input::placeholder,
 .textarea::placeholder {
-  color: var(--border-stronger);
+  color: var(--text-tertiary);
 }
 
 .input:hover,

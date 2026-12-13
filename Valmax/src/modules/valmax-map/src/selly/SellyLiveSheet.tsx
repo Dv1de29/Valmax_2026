@@ -1,6 +1,6 @@
 import { Gift, Map as MapIcon, Music, Send, Swords, UtensilsCrossed, Volume2, VolumeX, X, type LucideIcon } from 'lucide-react-native';
 import React, { useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ModalSheet } from '../components/ModalSheet';
 import type { ConciergeStop, ConciergeStopType } from '../services/aiTypes';
 import { FONT, VX } from '../theme';
@@ -39,7 +39,7 @@ export function SellyLiveSheet({ visible, live, bottomInset, onClose, onShowPlan
 
   return (
     <ModalSheet open={visible} onClose={onClose} bottomInset={bottomInset} background={VX.obsidian} border={VX.lineStrong} scrim={SCRIM} handle={VX.lineStrong} heightRatio={0.86} maxHeight={760}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <View style={styles.flex}>
         <View style={styles.header}>
           <SellyPortrait size={44} speaking={live.speaking} />
           <View style={styles.headerText}>
@@ -124,7 +124,7 @@ export function SellyLiveSheet({ visible, live, bottomInset, onClose, onShowPlan
             <Send size={18} color={VX.obsidian} strokeWidth={2.4} />
           </Pressable>
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </ModalSheet>
   );
 }

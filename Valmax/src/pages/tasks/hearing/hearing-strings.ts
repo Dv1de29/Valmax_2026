@@ -19,7 +19,7 @@ export const HEARING = {
   how: [
     'You hear a steady hiss. Over it, a voice says three digits, for example "4… 9… 2".',
     'When the sound stops, a box opens. Type the three digits you heard, in order. Not sure? Make your best guess.',
-    `If you got all three right, the next voice is quieter. If not, it's louder. There are ${DIN.rounds} rounds, about 2 minutes.`,
+    `If you got all three right, the next voice is quieter. If not, it's louder. There are ${DIN.rounds} rounds, about a minute.`,
     'Your score is how quiet the voice could get while you still understood it about half the time. Lower is better.',
   ],
 
