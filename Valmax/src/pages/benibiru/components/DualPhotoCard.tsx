@@ -1,5 +1,5 @@
 import { Zap } from 'lucide-react-native';
-import { type ComponentRef, type Ref, useState } from 'react';
+import { type ComponentRef, type ReactNode, type Ref, useState } from 'react';
 import { Pressable, type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { BENIBIRU_COPY } from '@/constants/benibiru';
@@ -17,9 +17,10 @@ type DualPhotoCardProps = {
   ref?: Ref<DualPhotoCardElement>;
   style?: StyleProp<ViewStyle>;
   pipTop?: number;
+  overlay?: ReactNode;
 };
 
-export function DualPhotoCard({ photo, ref, style, pipTop = Spacing.three - 4 }: DualPhotoCardProps) {
+export function DualPhotoCard({ photo, ref, style, pipTop = Spacing.three - 4, overlay }: DualPhotoCardProps) {
   const colors = useColors();
   const [swapped, setSwapped] = useState(false);
   const main = swapped ? photo.front : photo.back;
@@ -28,6 +29,7 @@ export function DualPhotoCard({ photo, ref, style, pipTop = Spacing.three - 4 }:
   return (
     <View ref={ref} collapsable={false} style={[styles.card, { backgroundColor: colors.festival.night }, style]}>
       <InstantPhotoView photo={main} />
+      {overlay}
       <Pressable
         onPress={() => setSwapped((value) => !value)}
         style={[styles.pip, { top: pipTop, borderColor: colors.festival.night, backgroundColor: colors.festival.night }]}
@@ -61,9 +63,11 @@ const styles = StyleSheet.create({
     borderRadius: Radius.sm + 2,
     borderWidth: 2.5,
     overflow: 'hidden',
+    zIndex: 2,
   },
   footer: {
     position: 'absolute',
+    zIndex: 2,
     left: Spacing.three - 4,
     right: Spacing.three - 4,
     bottom: Spacing.three - 4,

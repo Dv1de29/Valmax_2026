@@ -11,7 +11,7 @@ import { NeonButton } from './NeonButton';
 
 export interface DemoDrawerProps {
   visible: boolean;
-  topInset: number;
+  top: number;
   bottomInset: number;
   busyKey: string | null;
   walkMode: boolean;
@@ -60,7 +60,7 @@ export const DemoDrawer = memo(function DemoDrawer(props: DemoDrawerProps) {
   return (
     <Animated.View
       pointerEvents={props.visible ? 'auto' : 'none'}
-      style={[styles.drawer, { width: drawerW, top: props.topInset + 54, bottom: props.bottomInset + 18 }, style]}
+      style={[styles.drawer, { width: drawerW, top: props.top, bottom: props.bottomInset + 18 }, style]}
     >
       <View style={styles.head}>
         <View>

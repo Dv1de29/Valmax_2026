@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Sparkles, X, Zap } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useBeNibiru } from '@/components/benibiru/benibiru-context';
@@ -15,11 +15,12 @@ import { useAppSelector } from '@/store';
 import { selectHasActiveInstant, selectMyInstant } from '@/store/benibiru/benibiru.slice';
 import type { DualPhoto, MyInstant } from '@/store/benibiru/benibiru.types';
 import { demoDualPhoto } from '@/store/benibiru/demo-instants';
-import { IconButton, PressableScale } from '@/ui-components';
+import { IconButton } from '@/ui-components';
 
 import { CameraFallback } from './components/CameraFallback';
 import { CapturePreview } from './components/CapturePreview';
 import { FlipPill } from './components/FlipPill';
+import { SHUTTER_SIZE, ShutterButton } from './components/ShutterButton';
 import { useDualCapture } from './use-dual-capture';
 
 export function BeNibiruCaptureModal() {
@@ -90,39 +91,28 @@ export function BeNibiruCaptureModal() {
         ) : !cameraUsable ? (
           <CameraFallback canAskPermission={!permission.granted && permission.canAskAgain} onAskPermission={() => void requestPermission()} onDemo={onDemo} />
         ) : (
-          <>
-            <View style={styles.center}>{phase === 'flipping' || phase === 'front' ? <FlipPill /> : null}</View>
-            <View style={styles.controls}>
-              <View style={styles.side} />
-              <PressableScale
-                haptic
-                onPress={onShutter}
-                disabled={busy}
-                pressedScale={0.92}
-                style={[styles.shutter, { borderColor: colors.festival.onArt }]}
-                accessibilityRole="button"
-                accessibilityLabel="Fă poza">
-                <View style={[styles.shutterCore, { backgroundColor: busy ? colors.festival.veil : colors.festival.onArt }]}>
-                  {busy ? <ActivityIndicator color={colors.festival.night} /> : null}
-                </View>
-              </PressableScale>
-              <View style={styles.side}>
-                {busy ? null : (
-                  <PressableScale onPress={onDemo} style={[styles.demo, { backgroundColor: colors.festival.glass }]} accessibilityRole="button" accessibilityLabel="Poză demo">
-                    <Sparkles color={colors.festival.neon} size={18} />
-                    <Text style={[styles.demoText, { color: colors.festival.onArt }]}>Demo</Text>
-                  </PressableScale>
-                )}
-              </View>
-            </View>
-          </>
+          <View style={styles.center}>{phase === 'flipping' || phase === 'front' ? <FlipPill /> : null}</View>
         )}
       </View>
+
+      {!result && cameraUsable ? (
+        <View pointerEvents="box-none" style={[styles.controls, { bottom: insets.bottom + Spacing.four }]}>
+          <ShutterButton busy={busy} onPress={onShutter} />
+          {busy ? null : (
+            <Pressable
+              onPress={onDemo}
+              style={({ pressed }) => [styles.demo, { backgroundColor: colors.festival.glass }, pressed && styles.pressed]}
+              accessibilityRole="button"
+              accessibilityLabel="Poză demo">
+              <Sparkles color={colors.festival.neon} size={18} />
+              <Text style={[styles.demoText, { color: colors.festival.onArt }]}>Demo</Text>
+            </Pressable>
+          )}
+        </View>
+      ) : null}
     </View>
   );
 }
-
-const SHUTTER = 82;
 
 const styles = StyleSheet.create({
   container: {
@@ -169,36 +159,25 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   controls: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  side: {
-    width: 88,
-    alignItems: 'center',
-  },
-  shutter: {
-    width: SHUTTER,
-    height: SHUTTER,
-    borderRadius: SHUTTER / 2,
-    borderWidth: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  shutterCore: {
-    width: SHUTTER - 20,
-    height: SHUTTER - 20,
-    borderRadius: (SHUTTER - 20) / 2,
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    height: SHUTTER_SIZE,
     alignItems: 'center',
     justifyContent: 'center',
   },
   demo: {
+    position: 'absolute',
+    right: Spacing.four,
+    height: 40,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    height: 40,
     paddingHorizontal: Spacing.three - 4,
     borderRadius: Radius.pill,
+  },
+  pressed: {
+    opacity: 0.7,
   },
   demoText: {
     fontSize: 13,

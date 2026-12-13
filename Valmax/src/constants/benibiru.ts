@@ -7,6 +7,8 @@ export const BENIBIRU = {
   flipSettleMs: 600,
   cameraReadyTimeoutMs: 800,
   viewMs: 6_000,
+  shareHandoffWaitMs: 800,
+  shareMinAwayMs: 3_000,
 } as const;
 
 export const BENIBIRU_REWARDS = {
@@ -21,4 +23,6 @@ export const BENIBIRU_COPY = {
   viewedTitle: 'Poza a fost văzută deja',
   viewedMessage: 'Instants dispar după prima vizualizare.',
   shareMessage: 'BeNibiru · VALMAX 2026 ⚡ Poza mea de la Nibiru!',
+  shareCancelled: 'Distribuire anulată — distribuie poza pentru a primi bonusul!',
+  shareCancelledAndroid: 'Distribuire anulată — alege o aplicație pentru a primi bonusul!',
 } as const;

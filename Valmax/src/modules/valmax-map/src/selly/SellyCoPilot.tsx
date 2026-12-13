@@ -22,12 +22,21 @@ const LEFT = 10;
 const BUTTON = 54;
 const AVATAR = 46;
 const BUBBLE_LEFT = LEFT + BUTTON + 12;
+const SHIFT_MS = 220;
 
 export const SellyCoPilot = memo(function SellyCoPilot({ top, speaking, bubble, onPress }: SellyCoPilotProps) {
   const { width } = useWindowDimensions();
   const burst = useSharedValue(0);
   const burstId = bubble?.id;
   const color = bubble ? REACTION_COLORS[bubble.kind] : VX.cyan;
+  const offset = useSharedValue(top);
+
+  useEffect(() => {
+    offset.value = withTiming(top, { duration: SHIFT_MS, easing: Easing.out(Easing.cubic) });
+  }, [offset, top]);
+
+  const anchorTop = useAnimatedStyle(() => ({ top: offset.value }));
+  const bubbleTop = useAnimatedStyle(() => ({ top: offset.value + 6 }));
 
   useEffect(() => {
     if (burstId === undefined) return;
@@ -42,7 +51,7 @@ export const SellyCoPilot = memo(function SellyCoPilot({ top, speaking, bubble, 
 
   return (
     <>
-      <Animated.View entering={ZoomIn.duration(260)} exiting={ZoomOut.duration(180)} style={[styles.anchor, { top }]}>
+      <Animated.View entering={ZoomIn.duration(260)} exiting={ZoomOut.duration(180)} style={[styles.anchor, anchorTop]}>
         <Animated.View pointerEvents="none" style={[styles.burst, { borderColor: color, shadowColor: color }, ring]} />
         <Pressable
           onPress={onPress}
@@ -61,7 +70,7 @@ export const SellyCoPilot = memo(function SellyCoPilot({ top, speaking, bubble, 
           pointerEvents="none"
           entering={FadeIn.duration(200)}
           exiting={FadeOut.duration(260)}
-          style={[styles.bubble, { top: top + 6, maxWidth: Math.min(320, width - BUBBLE_LEFT - 16), borderColor: color, shadowColor: color }]}
+          style={[styles.bubble, bubbleTop, { maxWidth: Math.min(320, width - BUBBLE_LEFT - 16), borderColor: color, shadowColor: color }]}
         >
           <View style={[styles.tail, { borderRightColor: color }]} />
           <Text style={styles.text}>{REACTION_LINES[bubble.kind]}</Text>
