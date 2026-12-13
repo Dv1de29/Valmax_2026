@@ -1,4 +1,3 @@
-import { UtensilsCrossed } from 'lucide-react-native';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, StatusBar, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -37,7 +36,7 @@ import { useSellyPlan } from './selly/useSellyPlan';
 import { useSellyStage } from './selly/useSellyStage';
 import type { ConciergeStop, HostConciergeContext, ValmaxMapAi } from './services/aiTypes';
 import type { ValmaxMapApi } from './services/apiTypes';
-import { FONT, VX, categoryColor } from './theme';
+import { FONT, VX } from './theme';
 import type { FestivalTaskDto, MapDemoActionGroup, MapPin, MapVariantMode, NibiruPinsFile, SecretDropDto, SheetTarget } from './types';
 import { metersBetweenPx } from './utils/gpsCalibration';
 
@@ -185,19 +184,12 @@ export function ValmaxFestivalMap({
   const filters = useMemo<HudFilter[]>(
     () => [
       { key: 'ALL', label: 'ALL' },
-      { key: 'QUESTS', label: 'QUESTS', count: ctl.openTaskPinIds.size },
-      { key: 'DROPS', label: 'DROPS', count: ctl.activeDrops.length, color: VX.amber },
-      {
-        key: RESTAURANT_FILTER,
-        label: RESTAURANT_FILTER,
-        count: restaurantCount,
-        color: VX.coral,
-        emphasis: true,
-        icon: (color: string) => <UtensilsCrossed size={13} color={color} strokeWidth={2.6} />,
-      },
-      ...model.categories.map((c) => ({ key: c, label: c, color: categoryColor(c) })),
+      { key: 'QUESTS', label: 'QUESTS' },
+      { key: 'DROPS', label: 'DROPS' },
+      { key: RESTAURANT_FILTER, label: 'FOOD' },
+      ...model.categories.map((c) => ({ key: c, label: c })),
     ],
-    [model.categories, ctl.openTaskPinIds.size, ctl.activeDrops.length, restaurantCount],
+    [model.categories],
   );
 
   const onPressPin = useCallback(

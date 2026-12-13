@@ -125,7 +125,7 @@ Exports: `gpsToMap(lat, lng)`, `mapToGps(xPercent, yPercent)`, `distanceMeters(.
 
 A standalone layer, separate from quests, packages, fog and landmarks.
 
-- **RESTAURANTE** filter chip: coral, with a fork-and-knife icon, right after DROPS. Selecting it switches to Restaurant Mode:
+- **FOOD** filter chip (filter key `RESTAURANTE`), right after DROPS. Every chip is plain text; only the selected one is filled cyan. Selecting it switches to Restaurant Mode:
   - `isPinVisible` hides every quest, landmark and category pin, and packages are hidden too.
   - Only `RestaurantMarkersLayer` is drawn: one marker per place, with a food icon and the live `★ 4.6` average, plus the name once zoomed in or selected. The markers are dark glass with a coral edge, readable on both day and night art.
   - Any other filter (ALL, QUESTS, DROPS, categories) never draws a restaurant.

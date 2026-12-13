@@ -1,4 +1,4 @@
-import React, { memo, useEffect } from 'react';
+import { memo, useEffect } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { FONT, VX, formatXp } from '../theme';
@@ -7,10 +7,6 @@ import type { LocationSource, MapFilter, MapVariant } from '../types';
 export interface HudFilter {
   key: MapFilter;
   label: string;
-  color?: string;
-  count?: number;
-  icon?: (color: string) => React.ReactNode;
-  emphasis?: boolean;
 }
 
 export interface ValmaxHudProps {
@@ -37,7 +33,7 @@ export const HUD_BAR_HEIGHT = 52;
 export const HUD_MARGIN = 6;
 export const HUD_ROW_GAP = 8;
 export const HUD_SUBROW_HEIGHT = 24;
-export const HUD_CHIPS_HEIGHT = 34;
+export const HUD_CHIPS_HEIGHT = 36;
 const WIDE_HUD_MIN_WIDTH = 480;
 const ROOMY_HUD_MIN_WIDTH = 393;
 
@@ -120,23 +116,17 @@ export const ValmaxHud = memo(function ValmaxHud(props: ValmaxHudProps) {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={styles.chipScroll}>
           {filters.map((f) => {
             const active = f.key === filter;
-            const c = f.color ?? VX.cyan;
-            const filled = active && f.emphasis;
             return (
               <Pressable
                 key={f.key}
                 onPress={() => props.onFilter(f.key)}
-                style={[
-                  styles.chip,
-                  f.emphasis && { borderColor: c, backgroundColor: VX.coralSoft },
-                  active && { borderColor: c, backgroundColor: f.emphasis ? c : 'rgba(255, 255, 255, 0.08)', shadowColor: c, shadowOpacity: 0.8 },
-                ]}
+                style={({ pressed }) => [styles.chip, active && styles.chipActive, pressed && !active && styles.chipPressed]}
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
               >
-                {f.icon ? <View style={styles.chipIcon}>{f.icon(filled ? VX.obsidian : active ? VX.white : c)}</View> : f.color ? <View style={[styles.chipDot, { backgroundColor: c }]} /> : null}
-                <Text style={[styles.chipText, (active || f.emphasis) && { color: filled ? VX.obsidian : VX.white }]}>{f.label}</Text>
-                {typeof f.count === 'number' ? <Text style={[styles.chipCount, active && { color: filled ? VX.obsidian : c }]}>{f.count}</Text> : null}
+                <Text style={[styles.chipText, active && styles.chipTextActive]} numberOfLines={1}>
+                  {f.label}
+                </Text>
               </Pressable>
             );
           })}
@@ -262,22 +252,19 @@ const styles = StyleSheet.create({
   chipScroll: { marginHorizontal: -8, flexGrow: 0, height: HUD_CHIPS_HEIGHT },
   chips: { paddingHorizontal: 8, gap: 8 },
   chip: {
-    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     height: HUD_CHIPS_HEIGHT,
-    paddingHorizontal: 13,
+    paddingHorizontal: 16,
     borderRadius: HUD_CHIPS_HEIGHT / 2,
     borderWidth: 1,
     borderColor: VX.lineStrong,
     backgroundColor: VX.glassStrong,
-    shadowOpacity: 0,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 0 },
   },
-  chipDot: { width: 7, height: 7, borderRadius: 4, marginRight: 7 },
-  chipIcon: { marginRight: 7 },
-  chipText: { color: VX.textDim, fontSize: 11, fontWeight: '900', letterSpacing: 1, fontFamily: FONT.body },
-  chipCount: { color: VX.textMute, fontSize: 10.5, fontWeight: '800', marginLeft: 7, fontFamily: FONT.body },
+  chipActive: { borderColor: VX.cyan, backgroundColor: VX.cyan },
+  chipPressed: { backgroundColor: VX.glass },
+  chipText: { color: VX.textDim, fontSize: 11, fontWeight: '800', letterSpacing: 1, fontFamily: FONT.body },
+  chipTextActive: { color: VX.obsidian, fontWeight: '900' },
   subRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, height: HUD_SUBROW_HEIGHT },
   pill: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10, borderWidth: 1, backgroundColor: VX.glassStrong },
   pillText: { fontSize: 9.5, fontWeight: '900', letterSpacing: 1.2, fontFamily: FONT.body },
