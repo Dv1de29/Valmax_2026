@@ -20,7 +20,7 @@ export function TopHeader({ statusLabel = 'Stage Ops Live', adminUser, onLogout 
             <span className={styles.eqBar} />
             <span className={styles.eqBar} />
           </span>
-          <span className={styles.brandTitle}>BP!F VI Admin</span>
+          <span className={styles.brandTitle}>NIBIRU Admin</span>
           <span className={styles.editionPill}>FESTIVAL OPS</span>
         </div>
 

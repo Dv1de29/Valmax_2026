@@ -46,6 +46,7 @@ export function CategoryChips({ value, onChange }: CategoryChipsProps) {
             accessibilityRole="tab"
             accessibilityState={{ selected: isSelected }}
             onPress={() => onChange(chip.value)}
+            hitSlop={CHIP_HIT_SLOP}
             style={[
               styles.chip,
               isSelected
@@ -61,14 +62,18 @@ export function CategoryChips({ value, onChange }: CategoryChipsProps) {
   );
 }
 
+const CHIP_HIT_SLOP = { top: 5, bottom: 5 };
+
 const styles = StyleSheet.create({
   scroller: {
     marginHorizontal: -ScreenPadding,
+    marginVertical: -5,
     flexGrow: 0,
   },
   row: {
     gap: 6,
     paddingHorizontal: ScreenPadding,
+    paddingVertical: 5,
   },
   chip: {
     flexDirection: 'row',

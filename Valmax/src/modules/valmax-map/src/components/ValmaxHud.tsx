@@ -48,6 +48,7 @@ export function hudClearance(topInset: number, filtersOpen: boolean): number {
   return topInset + HUD_MARGIN + HUD_BAR_HEIGHT + HUD_MARGIN + chips + HUD_SUBROW_HEIGHT + HUD_MARGIN;
 }
 const LINE_H = 3;
+const HUD_BUTTON_HIT_SLOP = { top: 7, bottom: 7, left: 2, right: 2 };
 
 /**
  * One slim floating bar: VALMAX badge, % DISCOVERED (with a thin neon line along the bottom), XP, Day/Night,
@@ -109,6 +110,7 @@ export const ValmaxHud = memo(function ValmaxHud(props: ValmaxHudProps) {
           {filters.map((f) => {
             const active = f.key === filter;
             const c = f.color ?? VX.cyan;
+            const filled = active && f.emphasis;
             return (
               <Pressable
                 key={f.key}
@@ -121,9 +123,9 @@ export const ValmaxHud = memo(function ValmaxHud(props: ValmaxHudProps) {
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
               >
-                {f.icon ? <View style={styles.chipIcon}>{f.icon(active ? VX.white : c)}</View> : f.color ? <View style={[styles.chipDot, { backgroundColor: c }]} /> : null}
-                <Text style={[styles.chipText, (active || f.emphasis) && { color: VX.white }]}>{f.label}</Text>
-                {typeof f.count === 'number' ? <Text style={[styles.chipCount, active && { color: f.emphasis ? VX.white : c }]}>{f.count}</Text> : null}
+                {f.icon ? <View style={styles.chipIcon}>{f.icon(filled ? VX.obsidian : active ? VX.white : c)}</View> : f.color ? <View style={[styles.chipDot, { backgroundColor: c }]} /> : null}
+                <Text style={[styles.chipText, (active || f.emphasis) && { color: filled ? VX.obsidian : VX.white }]}>{f.label}</Text>
+                {typeof f.count === 'number' ? <Text style={[styles.chipCount, active && { color: filled ? VX.obsidian : c }]}>{f.count}</Text> : null}
               </Pressable>
             );
           })}
@@ -173,7 +175,7 @@ function HudButton({
   return (
     <Pressable
       onPress={onPress}
-      hitSlop={4}
+      hitSlop={HUD_BUTTON_HIT_SLOP}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ selected: active }}
@@ -201,7 +203,7 @@ function DiscoveryLine({ percent }: { percent: number }) {
 
   return (
     <View style={styles.track} pointerEvents="none">
-      <Animated.View style={[styles.fill, { backgroundColor: '#F4579F' }, fill]} />
+      <Animated.View style={[styles.fill, fill]} />
     </View>
   );
 }
@@ -252,7 +254,7 @@ const styles = StyleSheet.create({
   btnLabel: { fontSize: 9, fontWeight: '900', letterSpacing: 0.8, fontFamily: FONT.body },
   btnDot: { position: 'absolute', top: 3, right: 3, width: 6, height: 6, borderRadius: 3 },
   track: { position: 'absolute', left: 0, right: 0, bottom: 0, height: LINE_H, backgroundColor: 'rgba(255, 255, 255, 0.08)' },
-  fill: { height: LINE_H, overflow: 'hidden' },
+  fill: { height: LINE_H, overflow: 'hidden', backgroundColor: VX.magenta },
   chipScroll: { marginHorizontal: -8, flexGrow: 0, height: HUD_CHIPS_HEIGHT },
   chips: { paddingHorizontal: 8, gap: 6 },
   chip: {

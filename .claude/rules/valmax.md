@@ -175,7 +175,7 @@ app/
   - The client calls the adminpanel proxy `POST /api/valmax-ai/restaurant-summary` and `/concierge` at `EXPO_PUBLIC_AI_API_URL`, or the Metro host's port 3000, with a 7.5 s timeout. Start it with `npm run dev` in `adminpanel/`; the key comes from `GEMINI_API_KEY` or `backend/.env`.
   - Restaurant summaries come from Gemini (cached, re-queried on a new review), or from the local analyzer with an "AI Offline" badge.
   - Selly's map avatar opens **Selly Live**: a chat with spoken Romanian answers (`expo-speech`) and stop cards. "Arată planul pe hartă" draws numbered beacons and a dashed route in any filter mode. With no proxy or key, a deterministic, context-grounded fallback answers instead. The details are in the module README.
-  - Selly's copy says "Nibiru Arena", never "Main Stage". The recorded `briefing.mp3` still says "Main Stage" until it's re-recorded.
+  - Selly's copy and the recorded `briefing.mp3` say "Nibiru Arena", never "Main Stage".
 - The module keeps its own neon palette and file layout. App style rules (tokens, `@/` imports) don't apply inside it. Local patches: `StyleSheet.absoluteFillObject` → `absoluteFill` (removed in RN 0.88); the location-based discovery, compact HUD and viewport rework above (documented in its README); `onOpenTask` + `FestivalTaskDto.actionLabel` (one host-run button per task; the sheet closes first, since it's a Modal) and `refreshSignal`.
 
 ## BeNibiru

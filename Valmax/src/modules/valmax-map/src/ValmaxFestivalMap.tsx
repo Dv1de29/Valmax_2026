@@ -544,8 +544,6 @@ export function ValmaxFestivalMap({
         onDemoPress={toggleDemo}
       />
 
-      {banner ? <UnlockBanner key={banner.id} banner={banner} top={hudClear + 4} onDone={ctl.dismissBanner} /> : null}
-
       <SellyHost
         ref={selly}
         ready={ctl.ready}
@@ -558,6 +556,8 @@ export function ValmaxFestivalMap({
       />
 
       {sellyPlan.plan ? <SellyPlanPill count={sellyPlan.plan.stops.length} top={hudClear + 4} onPress={sellyPlan.refit} onClear={sellyPlan.clear} /> : null}
+
+      {banner ? <UnlockBanner key={banner.id} banner={banner} top={hudClear + 4} onDone={ctl.dismissBanner} /> : null}
 
       <SellyLiveSheet
         visible={sellyOpen}

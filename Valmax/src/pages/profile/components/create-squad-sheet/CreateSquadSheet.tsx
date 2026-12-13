@@ -25,7 +25,7 @@ export function CreateSquadSheet({ visible, onClose, onCreate }: CreateSquadShee
       failureMessage="Couldn't create your squad. Please try again."
       fieldName="name"
       onSubmit={onCreate}
-      inputProps={{ placeholder: 'e.g. Main Stage Crew', maxLength: MAX_NAME_LENGTH, autoCapitalize: 'words' }}
+      inputProps={{ placeholder: 'e.g. Nibiru Arena Crew', maxLength: MAX_NAME_LENGTH, autoCapitalize: 'words' }}
       hint={(name) => `${name.length}/${MAX_NAME_LENGTH}`}
     />
   );

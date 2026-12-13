@@ -1,7 +1,8 @@
 import React, { useEffect, useState, type ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Modal, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { Easing, interpolate, runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { useKeyboardHeight } from '../hooks/useKeyboardHeight';
 
 export interface ModalSheetProps {
   open: boolean;
@@ -37,11 +38,14 @@ export function ModalSheet({
 }: ModalSheetProps) {
   const { height: winH } = useWindowDimensions();
   const [availableH, setAvailableH] = useState(winH);
-  const sheetH = Math.max(MIN_HEIGHT, Math.min(winH * heightRatio, maxHeight, availableH - TOP_GAP - bottomInset));
-  const fullH = sheetH + bottomInset;
-  const hiddenY = fullH + OFFSCREEN;
   const [mounted, setMounted] = useState(open);
   if (open && !mounted) setMounted(true);
+  const keyboardH = useKeyboardHeight(open);
+  const keyboardCover = Platform.OS === 'android' && keyboardH > 0 ? keyboardH + bottomInset : keyboardH;
+  const bottomSpace = Math.max(bottomInset, keyboardCover);
+  const sheetH = Math.max(MIN_HEIGHT, Math.min(winH * heightRatio, maxHeight, availableH - TOP_GAP - bottomSpace));
+  const fullH = sheetH + bottomSpace;
+  const hiddenY = fullH + OFFSCREEN;
 
   const y = useSharedValue(hiddenY);
   const dragStart = useSharedValue(0);
@@ -83,7 +87,7 @@ export function ModalSheet({
           <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: scrim }, backdropStyle]}>
             <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Închide" />
           </Animated.View>
-          <Animated.View style={[styles.sheet, { height: fullH, paddingBottom: bottomInset, backgroundColor: background, borderColor: border }, sheetStyle]}>
+          <Animated.View style={[styles.sheet, { height: fullH, paddingBottom: bottomSpace, backgroundColor: background, borderColor: border }, sheetStyle]}>
             <GestureDetector gesture={drag}>
               <View style={styles.handleArea}>
                 <View style={[styles.handle, { backgroundColor: handle ?? border }]} />

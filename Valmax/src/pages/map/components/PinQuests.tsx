@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
@@ -18,12 +18,11 @@ interface PinQuestsProps {
 export function PinQuests({ quests, onAction }: PinQuestsProps) {
   const colors = useColors();
 
-  if (quests === null || quests.length === 0) {
-    return (
-      <Text style={[styles.empty, { color: colors.festival.onArtMuted }]}>
-        {quests === null ? 'Loading quests…' : 'No quests here yet. Check the hubs nearby.'}
-      </Text>
-    );
+  if (quests === null) {
+    return <ActivityIndicator color={colors.quest.pink} style={styles.loader} accessibilityLabel="Loading quests" />;
+  }
+  if (quests.length === 0) {
+    return <Text style={[styles.empty, { color: colors.quest.textMuted }]}>No quests here yet. Check the hubs nearby.</Text>;
   }
   return (
     <View style={styles.list}>
@@ -44,6 +43,11 @@ const styles = StyleSheet.create({
   },
   empty: {
     fontSize: 14,
+    lineHeight: 20,
     paddingVertical: Spacing.two,
+  },
+  loader: {
+    alignSelf: 'center',
+    paddingVertical: Spacing.three,
   },
 });

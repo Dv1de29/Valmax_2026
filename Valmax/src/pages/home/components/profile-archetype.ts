@@ -58,7 +58,7 @@ export const PROFILE_ARCHETYPES: Record<ProfileArchetypeId, ProfileArchetype> = 
   },
   MAINSTAGE_LEGEND: {
     id: 'MAINSTAGE_LEGEND',
-    label: 'MainstageLegend',
+    label: 'ArenaLegend',
     tagline: 'Icon of Nibiru',
     requirement: 'Reach Level 10 or unlock the Legend wristband tier.',
   },
