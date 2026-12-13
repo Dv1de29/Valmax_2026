@@ -25,6 +25,21 @@ export { ValmaxHud, HUD_BAR_HEIGHT, HUD_MARGIN, type ValmaxHudProps, type HudFil
 export { PlayerDot, type PlayerDotProps } from './src/components/PlayerDot';
 export { UnlockBanner, type UnlockBannerProps } from './src/components/UnlockBanner';
 export { DemoDrawer, type DemoDrawerProps } from './src/components/DemoDrawer';
+export { RestaurantSheet, type RestaurantSheetProps, type RestaurantSheetView } from './src/components/RestaurantSheet';
+export { RestaurantMarkersLayer, type RestaurantMarkersLayerProps } from './src/components/RestaurantMarkersLayer';
+export { useRestaurantReviews, type RestaurantInsight, type RestaurantReviews } from './src/hooks/useRestaurantReviews';
+export { useRestaurantMode, type RestaurantMode, type UseRestaurantModeOptions } from './src/hooks/useRestaurantMode';
+export {
+  RESTAURANTS,
+  RESTAURANT_BY_ID,
+  type PriceLevel,
+  type Restaurant,
+  type RestaurantDish,
+  type RestaurantReview,
+  type RestaurantSeedReview,
+} from './src/data/restaurants';
+export { summarizeReviews, ratingStats, type ReviewSummary, type SummaryChip, type RatingStats, type ReviewInput, type ReviewAspect } from './src/utils/reviewSummaryAi';
+export { RESTAURANT_FILTER } from './src/config';
 
 export {
   API_BASE_URL,

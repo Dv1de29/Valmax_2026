@@ -158,3 +158,12 @@ export const HEADING = {
   compassTurnMs: 220,
   fadeInMs: 400,
 } as const;
+
+export const RESTAURANT_FILTER = 'RESTAURANTE';
+
+export const RESTAURANTS_UI = {
+  summaryRefreshMs: 500,
+  focusZoom: 2.2,
+  reviewMinLength: 5,
+  reviewMaxLength: 400,
+} as const;

@@ -1,3 +1,4 @@
+import { UtensilsCrossed } from 'lucide-react-native';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, StatusBar, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -9,15 +10,19 @@ import { MapViewport, type CanvasSize, type MapFit, type MapPressEvent, type Map
 import { NeonButton } from './components/NeonButton';
 import { PinOverlay, isPinVisible } from './components/PinOverlay';
 import { PlayerDot } from './components/PlayerDot';
+import { RESTAURANT_MARKER_LIFT, RestaurantMarkersLayer } from './components/RestaurantMarkersLayer';
+import { RestaurantModePill } from './components/RestaurantModePill';
+import { RestaurantSheet } from './components/RestaurantSheet';
 import { SecretDropsLayer } from './components/SecretDropsLayer';
 import { UnlockBanner } from './components/UnlockBanner';
 import { UnlockRipple } from './components/UnlockRipple';
 import { ValmaxHud, hudClearance, type HudFilter } from './components/ValmaxHud';
 import type { SheetPalette } from './components/sheetPalette';
 import { VenueBottomSheet, type VenueSheetContent } from './components/VenueBottomSheet';
-import { ENTRANCE_PIN_ID, GPS, ZOOM } from './config';
+import { ENTRANCE_PIN_ID, GPS, RESTAURANT_FILTER, ZOOM } from './config';
 import { DEFAULT_MAP_MODEL, buildMapModel } from './data/pins';
 import { useFestivalLocation } from './hooks/useFestivalLocation';
+import { useRestaurantMode } from './hooks/useRestaurantMode';
 import { useValmaxMap } from './hooks/useValmaxMap';
 import type { Point } from './logic/geometry';
 import { pickNextZone } from './logic/reveal';
@@ -68,6 +73,7 @@ const SHEET_CLOSE_MS = 300;
 
 /** On-screen radius (px) around a marker where a Walk Mode tap opens the marker instead of walking. */
 const MARKER_HIT_PX = 22;
+const RESTAURANT_HIT_PX = 30;
 
 /** Drop-in Valmax festival map: <ValmaxFestivalMap /> */
 export function ValmaxFestivalMap({
@@ -108,6 +114,12 @@ export function ValmaxFestivalMap({
   const [demoOpen, setDemoOpen] = useState(false);
   const [walkMode, setWalkMode] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(true);
+  const closeVenueSheet = useCallback(() => setSheet(null), []);
+  const focusMapOn = useCallback((xPercent: number, yPercent: number, zoomTo: number) => viewport.current?.focusOn(xPercent, yPercent, zoomTo), []);
+  const restaurants = useRestaurantMode({ filter: ctl.filter, setFilter: ctl.setFilter, focusOn: focusMapOn, onEnter: closeVenueSheet });
+  const { active: restaurantMode, open: openRestaurant } = restaurants;
+  const restaurantInsights = restaurants.reviews.insights;
+  const restaurantCount = restaurantInsights.length;
 
   const start = useMemo<Point>(() => {
     const entrance = model.pinById[ENTRANCE_PIN_ID] ?? model.pins[0];
@@ -138,9 +150,17 @@ export function ValmaxFestivalMap({
       { key: 'ALL', label: 'ALL' },
       { key: 'QUESTS', label: 'QUESTS', count: ctl.openTaskPinIds.size },
       { key: 'DROPS', label: 'DROPS', count: ctl.activeDrops.length, color: VX.amber },
+      {
+        key: RESTAURANT_FILTER,
+        label: RESTAURANT_FILTER,
+        count: restaurantCount,
+        color: VX.coral,
+        emphasis: true,
+        icon: (color: string) => <UtensilsCrossed size={13} color={color} strokeWidth={2.6} />,
+      },
       ...model.categories.map((c) => ({ key: c, label: c, color: categoryColor(c) })),
     ],
-    [model.categories, ctl.openTaskPinIds.size, ctl.activeDrops.length],
+    [model.categories, ctl.openTaskPinIds.size, ctl.activeDrops.length, restaurantCount],
   );
 
   const onPressPin = useCallback(
@@ -205,13 +225,20 @@ export function ValmaxFestivalMap({
       const p = percentToPx(e.xPercent, e.yPercent);
       const screenPerPx = e.canvasScreenWidth / model.width;
       const hit = (q: Point) => Math.hypot(q.x - p.x, q.y - p.y) * screenPerPx <= MARKER_HIT_PX;
+      if (restaurantMode) {
+        const restaurant = restaurantInsights.find(({ restaurant: r }) => {
+          const at = percentToPx(r.xPercent, r.yPercent);
+          return Math.hypot((at.x - p.x) * screenPerPx, (at.y - p.y) * screenPerPx - RESTAURANT_MARKER_LIFT) <= RESTAURANT_HIT_PX;
+        });
+        if (restaurant) return openRestaurant(restaurant.restaurant.id);
+      }
       const pin = model.pins.find((m) => isPinVisible(m, ctl.filter, zoomedIn, ctl.openTaskPinIds, selectedPinId) && hit({ x: m.xPx, y: m.yPx }));
       if (pin) return onPressPin(pin);
       const drop = showDrops ? ctl.activeDrops.find((d) => hit(percentToPx(d.xPercent, d.yPercent))) : undefined;
       if (drop) return onPressDrop(drop);
       walkTo(p.x, p.y);
     },
-    [percentToPx, model, ctl.filter, ctl.openTaskPinIds, ctl.activeDrops, zoomedIn, selectedPinId, showDrops, onPressPin, onPressDrop, walkTo],
+    [percentToPx, model, ctl.filter, ctl.openTaskPinIds, ctl.activeDrops, zoomedIn, selectedPinId, showDrops, onPressPin, onPressDrop, walkTo, restaurantMode, restaurantInsights, openRestaurant],
   );
 
   /** Where the open sheet's spot is on the ground (pins float above their landmark on the tilted render). */
@@ -377,6 +404,15 @@ export function ValmaxFestivalMap({
         onPressPin={onPressPin}
       />
       {showDrops ? <SecretDropsLayer drops={ctl.activeDrops} camera={camera} selectedDropId={selectedDropId} onPressDrop={onPressDrop} /> : null}
+      {restaurantMode ? (
+        <RestaurantMarkersLayer
+          insights={restaurantInsights}
+          camera={camera}
+          selectedId={restaurants.highlightedId}
+          showNames={zoomedIn}
+          onPress={openRestaurant}
+        />
+      ) : null}
       {stage.spotlight && stage.mainStage ? <SellySpotlight camera={camera} point={stage.mainStage} /> : null}
       <PlayerDot x={player.x} y={player.y} camera={camera} imageWidth={model.width} imageHeight={model.height} heading={player.heading} source={player.source} />
     </>
@@ -410,7 +446,7 @@ export function ValmaxFestivalMap({
         onToggleVariant={toggleVariant}
         filters={filters}
         filter={ctl.filter}
-        onFilter={ctl.setFilter}
+        onFilter={restaurants.selectFilter}
         filtersOpen={filtersOpen}
         onToggleFilters={toggleFilters}
         walkMode={walkMode}
@@ -432,6 +468,19 @@ export function ValmaxFestivalMap({
         achievements={ctl.achievements}
         topClear={hudClear}
         controlsBottom={controlsBottom}
+      />
+
+      {restaurantMode ? <RestaurantModePill count={restaurantCount} bottom={controlsBottom} onPress={restaurants.openList} /> : null}
+
+      <RestaurantSheet
+        view={restaurants.view}
+        reviews={restaurants.reviews}
+        bottomInset={insets.bottom}
+        palette={sheetPalette}
+        onClose={restaurants.close}
+        onOpen={restaurants.openFromList}
+        onBackToList={restaurants.backToList}
+        onShowOnMap={restaurants.showOnMap}
       />
 
       <VenueBottomSheet

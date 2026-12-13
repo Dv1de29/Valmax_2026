@@ -1,7 +1,7 @@
 import React, { memo, useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
-import { ZOOM } from '../config';
+import { RESTAURANT_FILTER, ZOOM } from '../config';
 import { FONT, VX, categoryColor, pinGlyph, shortName } from '../theme';
 import type { MapFilter, MapPin } from '../types';
 import { screenX, screenY, type MapCamera } from './mapCamera';
@@ -83,6 +83,7 @@ function placeLabels(
  * The selected pin is always shown.
  */
 export function isPinVisible(pin: MapPin, filter: MapFilter, zoomedIn: boolean, openTaskPinIds: Set<string>, selectedPinId: string | null): boolean {
+  if (filter === RESTAURANT_FILTER) return false;
   if (pin.id === selectedPinId) return true;
   switch (filter) {
     case 'ALL':

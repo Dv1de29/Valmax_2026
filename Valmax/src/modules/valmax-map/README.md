@@ -120,6 +120,28 @@ Exports: `gpsToMap(lat, lng)`, `mapToGps(xPercent, yPercent)`, `distanceMeters(.
 - **Saved progress:** the walked trail (and Unlock 100 %) and the demo backend's state (unlocked zones, XP, quests, packages) are saved with AsyncStorage (localStorage on web), so they survive reloads. **Reset Fog** clears both.
 - Unlock proofs sent to the backend: `{ "method": "GEOFENCE", "location": {...} }` with real on-site GPS, `{ "method": "DEMO" }` when simulated or anchored.
 
+### Restaurants and the AI review summary
+
+A standalone layer, separate from quests, packages, fog and landmarks.
+
+- **RESTAURANTE** filter chip: coral, with a fork-and-knife icon, right after DROPS. Selecting it switches to Restaurant Mode:
+  - `isPinVisible` hides every quest, landmark and category pin, and packages are hidden too.
+  - Only `RestaurantMarkersLayer` is drawn: one marker per place, with a food icon and the live `★ 4.6` average, plus the name once zoomed in or selected. The markers are dark glass with a coral edge, readable on both day and night art.
+  - Any other filter (ALL, QUESTS, DROPS, categories) never draws a restaurant.
+- **Data:** `data/restaurants.ts` holds 8 places on real food-court stall spots (Food Corner 1–3 / 4–13, Nibiru Promenade), each with a category, a `€`–`€€€` price level, opening hours and signature dishes in lei. `data/restaurantReviews.ts` holds 5–6 Romanian seed reviews each.
+- **Reviews:** `hooks/useRestaurantReviews.ts` merges the seed reviews with your own, saved in AsyncStorage under `valmax-map/restaurant-reviews/v1`; Reset Fog doesn't touch them. It recomputes each place's average, star distribution and summary, and holds the summary card in an "AI actualizează rezumatul..." state for 500 ms after a new review.
+- **AI summary** (`utils/reviewSummaryAi.ts` + `utils/reviewLexicon.ts`): no LLM endpoint is reachable from the app (the admin panel's assistant needs an admin session). Instead, an aspect-based analyzer runs on the device:
+  - It splits each review into clauses (on punctuation and `dar / însă / iar / și / but / and`).
+  - It detects seven aspects in Romanian and English: food, price, portions, wait/queue (and whether it happens in the evening or morning), service, vibe and sold-out items.
+  - Polarity comes from aspect-specific cues: exact words, `prefix*` stems and phrases, with negation (`nu`, `fără`, `deloc`, `nimic` …). A clause with no cue falls back to the star rating, at half weight.
+  - It totals every review, keeps the aspects mentioned in at least 20 % of them, and writes 1–2 Romanian sentences ("X și Y, dar/însă Z", plus "Părerile despre … sunt împărțite.") and up to 4 chips (`✓`, `⚠`, `⏱`, `⚡`). No sentence is stored per restaurant.
+- **UI:**
+  - `RestaurantModePill` (bottom, "Toate restaurantele (8)") opens `RestaurantSheet`, a single Modal (themed by `sheetPalette`) with two views:
+    - the list, sortable by Rating / Preț / Nr. recenzii; tap a row for details, or its pin to pan the map;
+    - the details: AI summary card, rating bars, Vezi pe hartă, specialities, reviews, and a review form with a 1–5 star picker.
+  - The sheet shrinks to fit above the Android keyboard, and the scroll view adjusts its insets on iOS.
+  - `useRestaurantMode` holds the mode's state; `RESTAURANT_FILTER`, `RESTAURANTS_UI` (in `config.ts`) and the restaurant API are exported from `index.ts`.
+
 ### Selly, the festival host
 
 `src/selly/` adds a voiced host on top of the map. The first time the map opens, her **briefing card** slides up above the tab bar and zoom buttons. It shows Romanian captions timed to `briefing.mp3`, an equalizer that moves only while you can hear her, mute / replay / ✕ controls, and three daily task pills (Main Stage, 1 Hidden Package, 25 % of the map) that tick off live. Tapping a pill folds the card and flies the map to that goal. A flag in AsyncStorage (`valmax-map/selly-intro/v1`) stops the briefing from replaying on every visit, and Reset Fog clears it.

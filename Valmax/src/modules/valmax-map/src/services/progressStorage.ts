@@ -10,6 +10,7 @@ export const STORAGE_KEYS = {
   /** Demo backend state: unlocked zones, XP, quests, packages (a real backend persists these itself). */
   mockState: 'valmax-map/mock-state/v1',
   sellyIntro: 'valmax-map/selly-intro/v1',
+  restaurantReviews: 'valmax-map/restaurant-reviews/v1',
 } as const;
 
 export async function loadJson<T>(key: string, isValid: (v: unknown) => v is T): Promise<T | null> {

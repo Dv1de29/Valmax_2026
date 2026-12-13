@@ -10,6 +10,8 @@ export interface HudFilter {
   label: string;
   color?: string;
   count?: number;
+  icon?: (color: string) => React.ReactNode;
+  emphasis?: boolean;
 }
 
 export interface ValmaxHudProps {
@@ -112,13 +114,17 @@ export const ValmaxHud = memo(function ValmaxHud(props: ValmaxHudProps) {
               <Pressable
                 key={f.key}
                 onPress={() => props.onFilter(f.key)}
-                style={[styles.chip, active && { borderColor: c, backgroundColor: 'rgba(255, 255, 255, 0.08)', shadowColor: c, shadowOpacity: 0.8 }]}
+                style={[
+                  styles.chip,
+                  f.emphasis && { borderColor: c, backgroundColor: VX.coralSoft },
+                  active && { borderColor: c, backgroundColor: f.emphasis ? c : 'rgba(255, 255, 255, 0.08)', shadowColor: c, shadowOpacity: 0.8 },
+                ]}
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
               >
-                {f.color ? <View style={[styles.chipDot, { backgroundColor: c }]} /> : null}
-                <Text style={[styles.chipText, active && { color: VX.white }]}>{f.label}</Text>
-                {typeof f.count === 'number' ? <Text style={[styles.chipCount, active && { color: c }]}>{f.count}</Text> : null}
+                {f.icon ? <View style={styles.chipIcon}>{f.icon(active ? VX.white : c)}</View> : f.color ? <View style={[styles.chipDot, { backgroundColor: c }]} /> : null}
+                <Text style={[styles.chipText, (active || f.emphasis) && { color: VX.white }]}>{f.label}</Text>
+                {typeof f.count === 'number' ? <Text style={[styles.chipCount, active && { color: f.emphasis ? VX.white : c }]}>{f.count}</Text> : null}
               </Pressable>
             );
           })}
@@ -280,6 +286,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 0 },
   },
   chipDot: { width: 7, height: 7, borderRadius: 4, marginRight: 6 },
+  chipIcon: { marginRight: 6 },
   chipText: { color: VX.textDim, fontSize: 10.5, fontWeight: '900', letterSpacing: 1, fontFamily: FONT.body },
   chipCount: { color: VX.textMute, fontSize: 10, fontWeight: '800', marginLeft: 6, fontFamily: FONT.body },
   subRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, height: HUD_SUBROW_HEIGHT },
