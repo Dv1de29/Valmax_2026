@@ -9,6 +9,7 @@ import { ROUTES } from '@/navigation/routes';
 import { GradientFill, PressableScale } from '@/ui-components';
 
 import type { MapDiscovery } from '../use-map-discovery';
+import { useHomeShadow } from './home-shadow';
 
 /**
  * The main action of Home: a large card over the real Nibiru night map, with how much of it is
@@ -17,6 +18,7 @@ import type { MapDiscovery } from '../use-map-discovery';
 export function ExploreCard({ discovery }: { discovery: MapDiscovery | null }) {
   const router = useRouter();
   const colors = useColors();
+  const shadow = useHomeShadow('hero');
   const percent = discovery ? Math.round(discovery.percent) : null;
   const latest = discovery?.places[0];
 
@@ -26,6 +28,7 @@ export function ExploreCard({ discovery }: { discovery: MapDiscovery | null }) {
       accessibilityLabel={`Explore Nibiru${percent !== null ? `, ${percent}% discovered` : ''}`}
       onPress={() => router.push(ROUTES.map)}
       haptic
+      outerStyle={[styles.shadowWrap, shadow, { backgroundColor: colors.festival.night }]}
       style={[styles.card, { backgroundColor: colors.festival.night, borderColor: colors.border.strong }]}>
       <Image source={MAP_IMAGES.night} style={styles.map} resizeMode="cover" accessibilityIgnoresInvertColors />
       <GradientFill from={colors.festival.night} to={colors.festival.night} direction="vertical" fromOpacity={0} toOpacity={0.95} style={styles.fade} />
@@ -66,6 +69,9 @@ export function ExploreCard({ discovery }: { discovery: MapDiscovery | null }) {
 }
 
 const styles = StyleSheet.create({
+  shadowWrap: {
+    borderRadius: Radius.xl,
+  },
   card: {
     height: 260,
     borderRadius: Radius.xl,

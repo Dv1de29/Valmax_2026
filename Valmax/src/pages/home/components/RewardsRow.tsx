@@ -9,6 +9,8 @@ import { ROUTES } from '@/navigation/routes';
 import { PressableScale, StatusBadge } from '@/ui-components';
 import { formatTimeUntil } from '@/utils/time-until';
 
+import { useHomeShadow } from './home-shadow';
+
 interface RewardsRowProps {
   canSpin: boolean;
   nextSpinAt: string | null;
@@ -19,6 +21,7 @@ interface RewardsRowProps {
 export function RewardsRow({ canSpin, nextSpinAt, activePrizes }: RewardsRowProps) {
   const router = useRouter();
   const colors = useColors();
+  const shadow = useHomeShadow('card');
 
   return (
     <View style={styles.row}>
@@ -27,7 +30,7 @@ export function RewardsRow({ canSpin, nextSpinAt, activePrizes }: RewardsRowProp
         accessibilityLabel={canSpin ? 'Daily spin, ready' : 'Daily spin, used today'}
         onPress={() => router.push(ROUTES.spinWheel)}
         haptic
-        outerStyle={styles.outer}
+        outerStyle={[styles.outer, shadow, { backgroundColor: colors.surface.top }]}
         style={[styles.tile, { backgroundColor: colors.surface.top, borderColor: colors.border.default }]}>
         <View style={styles.tileTop}>
           <WheelGlyph size={44} />
@@ -44,7 +47,7 @@ export function RewardsRow({ canSpin, nextSpinAt, activePrizes }: RewardsRowProp
         accessibilityLabel={`My prizes, ${activePrizes} active`}
         onPress={() => router.push(ROUTES.prizes)}
         haptic
-        outerStyle={styles.outer}
+        outerStyle={[styles.outer, shadow, { backgroundColor: colors.surface.top }]}
         style={[styles.tile, { backgroundColor: colors.surface.top, borderColor: colors.border.default }]}>
         <View style={styles.tileTop}>
           <View style={[styles.iconCircle, { backgroundColor: colors.streak.surface }]}>
@@ -68,6 +71,7 @@ const styles = StyleSheet.create({
   },
   outer: {
     flex: 1,
+    borderRadius: Radius.lg,
   },
   tile: {
     minHeight: 152,

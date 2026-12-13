@@ -56,9 +56,11 @@ const styles = StyleSheet.create({
   },
   scroller: {
     marginHorizontal: -ScreenPadding,
+    marginVertical: -Spacing.three,
   },
   row: {
     gap: CARD_GAP,
     paddingHorizontal: ScreenPadding,
+    paddingVertical: Spacing.three,
   },
 });
