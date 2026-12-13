@@ -205,6 +205,14 @@ Entity rules:
   - `GET /claims/{code}` (staff preview: `player`, `title`, `points`) and `POST /claims/{code}/confirm` → `{ player, result }`. Errors: 404 `claim_not_found` (unknown or used), 409 `claim_expired`, 403 `cannot_confirm_own_task`, 403 `not_task_staff` (not a member of the task's organization), 409 `task_unavailable`. Two confirms at once: 409 `conflict` on the session's version.
 - Dev seed (`DEMO_ACTIVITIES`): "Dance battle at the Beach Stage" (200) and "Silent disco workshop" (120) for Valmax Festival; andrei.ionescu / ioana.pop confirm them.
 
+## Quest board
+
+- `quest/QuestService` + `QuestController`: `GET /api/quests` → `QuestBoardResponse { quests, completed, total, xpEarned, battles }`. Read-only over `TaskRepository.findByActiveTrue()` for the playable kinds (`QR_CODE`, `ACTIVITY`, `POP_BATTLE`) and my sessions (`TaskSessionRepository.findJoinedByMember`). Featured first, then in progress, available, locked, completed; most points first within each.
+- Status per quest: `COMPLETED` (my completed session; never for pop battles, which repeat), `LOCKED` (`startsAt` in the future → `UPCOMING`, or no battles left today → `DAILY_LIMIT`), `IN_PROGRESS` (my activity waiting for staff, with `sessionId`), else `AVAILABLE`. Quests past `endsAt` that I never completed are left out.
+- **Secret** tasks (`Task.secret`) are sent without `title`/`description` until I complete them, only a `hint` (the location's name). Never send them earlier.
+- Shared `Task` columns for the board (defaults keep old rows valid): `featured`, `secret`, `difficulty` (`TaskDifficulty`: `EASY | MEDIUM | HARD`, nullable), `estimatedMinutes` (nullable). `Organization.sponsor` marks a brand: its tasks carry `sponsorName` ("Presented by …").
+- Dev seed: `common/dev/DevQuestSeeder` (called at the end of `DevDataSeeder.run`) adds the sponsor "Nova Fizz" and QR quests covering every card (limited-time windows that move forward on each start, an upcoming one at 23:00, a secret, a sponsored one), and sets the board details of all demo tasks. Tests: `QuestBoardTests`.
+
 ## Realtime socket
 
 - `common/realtime/RealtimeConfig` registers `/ws` (plain WebSocket, JSON text frames, `spring-boot-starter-websocket`). The handshake is public in `SecurityConfig`. The first message must be `{"type":"auth","token":"<access token>"}`: the server answers `{"type":"ready"}`, or closes with 1008 if the token is bad. Tokens never go in the URL.

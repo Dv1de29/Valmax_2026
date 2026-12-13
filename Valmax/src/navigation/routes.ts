@@ -14,6 +14,7 @@ export const ROUTES = {
   map: '/map' as Href,
   friends: '/friends' as Href,
   shop: '/shop' as Href,
+  quests: '/quests' as Href,
   friendSearch: '/friends/search' as Href,
   profile: '/profile' as Href,
   squadInvite: '/squad/invite' as Href,

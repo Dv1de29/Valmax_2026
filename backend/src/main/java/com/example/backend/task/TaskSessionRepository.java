@@ -1,5 +1,7 @@
 package com.example.backend.task;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -22,6 +24,14 @@ public interface TaskSessionRepository extends JpaRepository<TaskSession, UUID> 
     /** The player's latest session of a task in that status, e.g. an activity still waiting for staff. */
     Optional<TaskSession> findFirstByTaskIdAndCreatedByIdAndStatusOrderByCreatedAtDesc(
             UUID taskId, UUID userId, TaskSessionStatus status);
+
+    /** Sessions in those statuses where the user is a joined member, with their tasks (the quest board). */
+    @Query("""
+            select s from TaskSession s join fetch s.task join s.members m
+            where m.user.id = :userId and m.status = com.example.backend.task.TaskSessionMemberStatus.JOINED
+              and s.status in :statuses
+            """)
+    List<TaskSession> findJoinedByMember(UUID userId, Collection<TaskSessionStatus> statuses);
 
     /** A session, only if that user started it. */
     Optional<TaskSession> findByIdAndCreatedById(UUID id, UUID userId);
