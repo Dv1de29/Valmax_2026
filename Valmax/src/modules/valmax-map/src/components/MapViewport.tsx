@@ -2,7 +2,7 @@ import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo
 import { Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withDecay, withTiming, type SharedValue } from 'react-native-reanimated';
-import { ZOOM } from '../config';
+import { WALK_PAN_MIN_DISTANCE, ZOOM } from '../config';
 import { FONT, VX } from '../theme';
 import type { CanvasFrame, MapCamera } from './mapCamera';
 
@@ -381,7 +381,7 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
     const pan = Gesture.Pan()
       .minPointers(1)
       .maxPointers(1)
-      .minDistance(4)
+      .minDistance(pressEnabled ? WALK_PAN_MIN_DISTANCE : 4)
       .onStart(() => {
         'worklet';
         panActive.value = true;

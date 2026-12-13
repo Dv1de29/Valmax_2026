@@ -6,7 +6,7 @@ import type { MapModel } from '../data/pins';
 import type { Point } from '../logic/geometry';
 import type { GpsStatus, LocationSource, PlayerFix, VerificationProofDto } from '../types';
 import { FESTIVAL_CENTER, NORTH_ENTRANCE, distanceMeters, gpsToPx, metersOutsideFestival, type LatLng } from '../utils/gpsCalibration';
-import { usePlayerHeading, type PlayerHeading } from './usePlayerHeading';
+import { usePlayerHeading, type HeadingInfo, type PlayerHeading } from './usePlayerHeading';
 import { useSimulatedWalk } from './useSimulatedWalk';
 
 export interface UseFestivalLocationOptions {
@@ -29,6 +29,7 @@ export interface GpsDiagnostics {
   osDelayMs: number | null;
   /** Readings dropped by the accuracy filter since the current profile started. */
   dropped: number;
+  ticks: number;
   /** Profile in use: anchor (indoor) or on-site (strict). */
   profile: 'anchor' | 'onsite';
 }
@@ -44,6 +45,7 @@ export interface FestivalLocation {
   /** Latest on-site GPS position in source-image px (null while off-site / without GPS), for event handlers. */
   getGpsPosition: () => Point | null;
   getDiagnostics: () => GpsDiagnostics;
+  getHeading: () => HeadingInfo;
   anchored: boolean;
   /**
    * on: (re-)anchor the current real GPS fix to the North Entrance (call again to re-anchor where you stand);
@@ -93,7 +95,7 @@ export function useFestivalLocation({ model, start, walkMode, onFix }: UseFestiv
   const scaleRef = useRef<number>(GPS.defaultAnchorScale);
   const gpsDriving = useRef(false);
   const gpsPosition = useRef<Point | null>(null);
-  const diagnostics = useRef<GpsDiagnostics>({ lastFixAt: null, accuracyM: null, osDelayMs: null, dropped: 0, profile: 'onsite' });
+  const diagnostics = useRef<GpsDiagnostics>({ lastFixAt: null, accuracyM: null, osDelayMs: null, dropped: 0, ticks: 0, profile: 'onsite' });
   const onFixRef = useRef(onFix);
   const walkModeRef = useRef(walkMode);
   const sourceRef = useRef(source);
@@ -103,7 +105,7 @@ export function useFestivalLocation({ model, start, walkMode, onFix }: UseFestiv
     sourceRef.current = source;
   });
 
-  const { heading, track } = usePlayerHeading(source !== 'demo');
+  const { heading, track, getInfo: getHeading } = usePlayerHeading(source);
   const report = useCallback(
     (fix: PlayerFix) => {
       track(fix, fix.jump);
@@ -133,9 +135,9 @@ export function useFestivalLocation({ model, start, walkMode, onFix }: UseFestiv
       const eff: LatLng = a
         ? { lat: NORTH_ENTRANCE.lat + k * (reading.lat - a.lat), lng: NORTH_ENTRANCE.lng + k * (reading.lng - a.lng) }
         : { lat: reading.lat, lng: reading.lng };
-      const far = distanceMeters(eff.lat, eff.lng, FESTIVAL_CENTER.lat, FESTIVAL_CENTER.lng) > GPS.farOffsiteM;
-      const p = far ? null : gpsToPx(eff.lat, eff.lng);
-      const onsite = p !== null && metersOutsideFestival(p) <= GPS.onsiteMarginM;
+      const far = !a && distanceMeters(eff.lat, eff.lng, FESTIVAL_CENTER.lat, FESTIVAL_CENTER.lng) > GPS.farOffsiteM;
+      const p = far ? null : a ? clamp(gpsToPx(eff.lat, eff.lng)) : gpsToPx(eff.lat, eff.lng);
+      const onsite = p !== null && (a !== null || metersOutsideFestival(p) <= GPS.onsiteMarginM);
       setGpsStatus(onsite ? 'onsite' : 'offsite'); // same value → React bails out, no render
       gpsPosition.current = onsite ? p : null;
       if (!onsite || !p || walkModeRef.current) {
@@ -155,7 +157,7 @@ export function useFestivalLocation({ model, start, walkMode, onFix }: UseFestiv
         : { method: 'GEOFENCE', location: { latitude: reading.lat, longitude: reading.lng, accuracyMeters: reading.accuracy } };
       report({ x: p.x, y: p.y, proof, jump });
     },
-    [report, stopWalking, x, y],
+    [clamp, report, stopWalking, x, y],
   );
 
   /** Anti-jitter: drop imprecise readings, then (on site only) an exponential moving average. */
@@ -164,6 +166,7 @@ export function useFestivalLocation({ model, start, walkMode, onFix }: UseFestiv
       const { maxAccuracyM, smoothing } = anchor.current ? GPS_ANCHOR : GPS_ONSITE;
       const accuracy = coords.accuracy ?? undefined;
       const diag = diagnostics.current;
+      diag.ticks += 1;
       if (accuracy !== undefined && accuracy > maxAccuracyM) {
         diag.dropped += 1;
         return;
@@ -296,6 +299,7 @@ export function useFestivalLocation({ model, start, walkMode, onFix }: UseFestiv
     gpsStatus,
     getGpsPosition,
     getDiagnostics,
+    getHeading,
     anchored,
     setAnchored,
     anchorScale,
