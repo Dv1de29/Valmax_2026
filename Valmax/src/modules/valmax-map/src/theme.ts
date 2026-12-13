@@ -20,6 +20,10 @@ export const VX = {
   locked: '#74718A',
   success: '#45D6A0',
   danger: '#FF5C8A',
+  coral: '#FF7A59',
+  coralSoft: 'rgba(255, 122, 89, 0.16)',
+  star: '#FFB547',
+  violetSoft: 'rgba(168, 85, 247, 0.14)',
 } as const;
 
 export const FONT = {

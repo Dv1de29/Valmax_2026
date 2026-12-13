@@ -2,6 +2,7 @@ import React, { memo, useEffect } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import type { GpsDiagnostics } from '../hooks/useFestivalLocation';
+import type { HeadingInfo } from '../hooks/usePlayerHeading';
 import type { SellyReaction } from '../selly/sellyAssets';
 import { useTick } from '../hooks/useTick';
 import { DAY_NIGHT } from '../config';
@@ -29,6 +30,7 @@ export interface DemoDrawerProps {
   onReanchor: () => void;
   /** Live GPS health for the diagnostics line (read on demand). */
   getGpsDiagnostics: () => GpsDiagnostics;
+  getLiveStatus: () => LiveStatus;
   /** Auto-walk is only possible while the player is simulated (not driven by GPS). */
   canAutoWalk: boolean;
   onSpawnBottleneck: () => void;
@@ -44,6 +46,14 @@ export interface DemoDrawerProps {
   onClose: () => void;
   stats: { discoveredPercent: number; unlocked: number; totalPins: number; activeDrops: number; totalXp: number };
   apiMode: 'mock' | 'http';
+}
+
+export interface LiveStatus {
+  mode: string;
+  x: number;
+  y: number;
+  ticks: number;
+  heading: HeadingInfo;
 }
 
 /** Organizer crowd-control drawer for live pitches (opened from the DEMO pill in the HUD). */
@@ -184,6 +194,7 @@ export const DemoDrawer = memo(function DemoDrawer(props: DemoDrawerProps) {
           </Pressable>
         </View>
         <GpsDiagnosticsLine get={props.getGpsDiagnostics} active={props.visible} />
+        <LiveStatusLine get={props.getLiveStatus} active={props.visible} />
         <NeonButton label="AUTO-WALK TO NEXT ZONE" variant="secondary" onPress={props.onWalkToNextZone} disabled={!props.canAutoWalk} />
         <NeonButton label="UNLOCK 100% MAP" variant="success" onPress={props.onUnlockAll} disabled={props.stats.discoveredPercent >= 100} />
         <NeonButton label="RESET FOG" variant="danger" onPress={props.onResetFog} loading={busy === 'reset'} disabled={!!busy && busy !== 'reset'} />
@@ -228,6 +239,19 @@ function GpsDiagnosticsLine({ get, active }: { get: () => GpsDiagnostics; active
   return (
     <Text style={styles.diag} numberOfLines={1}>
       {text}
+    </Text>
+  );
+}
+
+const HEADING_LABEL: Record<HeadingInfo['source'], string> = { move: 'MOVE', compass: 'COMPASS', none: 'NO HEADING' };
+
+function LiveStatusLine({ get, active }: { get: () => LiveStatus; active: boolean }) {
+  useTick(250, active);
+  const { mode, x, y, ticks, heading } = get();
+  const angle = heading.degrees === null ? '' : ` · ${Math.round(heading.degrees)}°`;
+  return (
+    <Text style={styles.diag} numberOfLines={1}>
+      {`${mode} · x ${Math.round(x)} y ${Math.round(y)} · ticks ${ticks} · ${HEADING_LABEL[heading.source]}${angle}`}
     </Text>
   );
 }
