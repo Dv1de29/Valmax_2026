@@ -31,7 +31,7 @@ type PageView =
 
 /**
  * A hearing check: the digits-in-noise test, taken in the afternoon ("before") and the next morning
- * ("after"). Overview → setup (headphones or speaker, a sample) → 20 rounds, each answered in a drawer →
+ * ("after"). Overview → setup (headphones or speaker, a sample) → 10 rounds, each answered in a drawer →
  * the score is saved to the backend with the cycle's day, and the "after" test shows the comparison.
  */
 export function HearingTaskPage({ taskId, timeLimits = true }: HearingTaskPageProps) {

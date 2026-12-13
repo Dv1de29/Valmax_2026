@@ -18,12 +18,11 @@ import com.example.backend.shop.dto.ShopResponse;
 import com.example.backend.user.User;
 import com.example.backend.user.UserRepository;
 import com.example.backend.prize.PrizeSource;
-import com.example.backend.prize.PrizeIcon;
 import com.example.backend.prize.PrizeService;
 import com.example.backend.prize.WonPrize;
 
 /**
- * The coin shop. The catalog lives here for now; move it to a table once organizers need to edit it.
+ * The coin shop. The catalog is {@link ShopItem}s ({@code shop_items}, seeded by {@code CatalogSeeder}).
  * Each item can be bought once per user; buying takes its price from {@link User#getCoins()}, adds a
  * voucher to the user's prizes ({@link PrizeService#issueVoucher}) and saves a {@link Purchase} with
  * the same code.
@@ -31,26 +30,16 @@ import com.example.backend.prize.WonPrize;
 @Service
 public class ShopService {
 
-    /** Featured offers first (the carousel above the grid), then the grid. All stands are fictional test data. */
-    private static final List<Item> CATALOG = List.of(
-            new Item("official-tshirt", "Official Nibiru T‑Shirt", ShopCategory.MERCH, "Merch Tent, Main Gate", 900, ShopIcon.SHIRT, true),
-            new Item("sponsor-2for1", "2 drinks for the price of 1", ShopCategory.DRINKS, "Bar Laguna, Beach Stage", 250, ShopIcon.DRINK, true),
-            new Item("merch-priority", "Priority queue at merch", ShopCategory.PERKS, "Merch Tent, Main Gate", 400, ShopIcon.QUEUE, true),
-            new Item("food-truck-20", "20% off at the food truck", ShopCategory.FOOD, "Food Court", 200, ShopIcon.FOOD, false),
-            new Item("bar-fast-lane", "Bar fast lane, 1 hour", ShopCategory.DRINKS, "All bars", 400, ShopIcon.FAST_LANE, false),
-            new Item("neon-frame", "Neon photo frame", ShopCategory.PERKS, "In the app area", 120, ShopIcon.FRAME, false),
-            new Item("free-soft-drink", "Free soft drink", ShopCategory.DRINKS, "Food Court", 100, ShopIcon.DRINK, false));
-
-    private static final Map<String, Item> BY_ID = CATALOG.stream().collect(Collectors.toMap(Item::id, Function.identity()));
-
     /** A bought item's voucher lasts until midnight this many days from the purchase (the rest of the festival). */
     private static final int VOUCHER_DAYS = 3;
 
+    private final ShopItemRepository catalog;
     private final PurchaseRepository purchases;
     private final UserRepository users;
     private final PrizeService prizeService;
 
-    public ShopService(PurchaseRepository purchases, UserRepository users, PrizeService prizeService) {
+    public ShopService(ShopItemRepository catalog, PurchaseRepository purchases, UserRepository users, PrizeService prizeService) {
+        this.catalog = catalog;
         this.purchases = purchases;
         this.users = users;
         this.prizeService = prizeService;
@@ -61,8 +50,8 @@ public class ShopService {
         User user = findUser(userId);
         Map<String, Purchase> mine = purchases.findByUserId(userId).stream()
                 .collect(Collectors.toMap(Purchase::getItemId, Function.identity()));
-        List<ShopItemResponse> items = CATALOG.stream()
-                .map(item -> item.toResponse(Optional.ofNullable(mine.get(item.id()))))
+        List<ShopItemResponse> items = catalog.findAllByOrderByPositionAsc().stream()
+                .map(item -> toResponse(item, Optional.ofNullable(mine.get(item.getCode()))))
                 .toList();
         return new ShopResponse(user.getCoins(), items);
     }
@@ -74,37 +63,29 @@ public class ShopService {
      */
     @Transactional
     public PurchaseResponse purchase(UUID userId, String itemId) {
-        Item item = Optional.ofNullable(BY_ID.get(itemId)).orElseThrow(() -> new NotFoundException("Item", itemId));
+        ShopItem item = catalog.findByCode(itemId).orElseThrow(() -> new NotFoundException("Item", itemId));
         User user = findUser(userId);
         if (purchases.existsByUserIdAndItemId(userId, itemId)) {
             throw new ConflictException("already_purchased", "You already bought this.");
         }
-        if (user.getCoins() < item.price()) {
+        if (user.getCoins() < item.getPrice()) {
             throw new ConflictException("insufficient_coins",
-                    "Not enough coins: you need " + (item.price() - user.getCoins()) + " more.");
+                    "Not enough coins: you need " + (item.getPrice() - user.getCoins()) + " more.");
         }
-        user.spendCoins(item.price());
+        user.spendCoins(item.getPrice());
         // The voucher also lands in My prizes, where it can be shown as a QR and redeemed by a stand.
         WonPrize voucher = prizeService.issueVoucher(
-                PrizeSource.SHOP, user, item.id(), item.name(), item.voucherIcon(), item.location(), VOUCHER_DAYS);
-        Purchase purchase = purchases.save(new Purchase(user, item.id(), item.price(), voucher.getVoucherCode()));
-        return new PurchaseResponse(user.getCoins(), item.toResponse(Optional.of(purchase)));
+                PrizeSource.SHOP, user, item.getCode(), item.getName(), item.voucherIcon(), item.getLocation(), VOUCHER_DAYS);
+        Purchase purchase = purchases.save(new Purchase(user, item.getCode(), item.getPrice(), voucher.getVoucherCode()));
+        return new PurchaseResponse(user.getCoins(), toResponse(item, Optional.of(purchase)));
     }
 
     private User findUser(UUID userId) {
         return users.findById(userId).orElseThrow(() -> new NotFoundException("User", userId));
     }
 
-    private record Item(String id, String name, ShopCategory category, String location, int price, ShopIcon icon, boolean featured) {
-
-        /** How it looks in My prizes: merch as a gift, the rest as a ticket. */
-        PrizeIcon voucherIcon() {
-            return category == ShopCategory.MERCH ? PrizeIcon.GIFT : PrizeIcon.TICKET;
-        }
-
-        ShopItemResponse toResponse(Optional<Purchase> purchase) {
-            return new ShopItemResponse(id, name, category, location, price, icon, featured,
-                    purchase.isPresent(), purchase.map(Purchase::getVoucherCode).orElse(null));
-        }
+    private static ShopItemResponse toResponse(ShopItem item, Optional<Purchase> purchase) {
+        return new ShopItemResponse(item.getCode(), item.getName(), item.getCategory(), item.getLocation(), item.getPrice(),
+                item.getIcon(), item.isFeatured(), purchase.isPresent(), purchase.map(Purchase::getVoucherCode).orElse(null));
     }
 }

@@ -17,7 +17,7 @@ import com.example.backend.task.TaskDifficulty;
 class DevHearingSeeder {
 
     static final String TITLE = "Hearing check: before and after the shows";
-    private static final String DESCRIPTION = "A 2-minute listening game, played twice: in the afternoon "
+    private static final String DESCRIPTION = "A 1-minute listening game, played twice: in the afternoon "
             + "(12:00 to 18:00) and the next morning (06:00 to 12:00). You'll hear three spoken digits hidden in "
             + "a hissing noise and type what you heard. Comparing the two shows how much a loud night dulls "
             + "your hearing for a while. You can do it once a day.";
@@ -44,7 +44,7 @@ class DevHearingSeeder {
             HearingCheckTask check = new HearingCheckTask(TITLE, POINTS, organization);
             check.setDescription(DESCRIPTION);
             check.setDifficulty(TaskDifficulty.EASY);
-            check.setEstimatedMinutes(3);
+            check.setEstimatedMinutes(2);
             checks.save(check);
             log.info("Dev seed: created hearing check '{}'", TITLE);
         });

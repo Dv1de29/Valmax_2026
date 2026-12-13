@@ -2,8 +2,10 @@ package com.example.backend.common.dev;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -37,52 +39,63 @@ import com.example.backend.user.UserRepository;
 import com.example.backend.user.UserRole;
 
 /**
- * Creates dev accounts so the app can be logged into (and has people to befriend) right away:
- * {@code demo@valmax.dev} plus 10 sample profiles, all with password {@value #DEMO_PASSWORD}.
- *
- * <p>Each account is created only if its email doesn't exist yet, so it's safe on every start
- * and new entries added here appear in existing dev databases. Enabled by
- * {@code app.dev-seed.enabled=true} (local dev only; set it to false anywhere else).
+ * Local dev data, so the app can be logged into right away. All accounts use the password
+ * {@value #DEV_PASSWORD}:
+ * <ul>
+ *   <li>10 players ({@link #PLAYERS}) plus {@code admin} and {@code staff}, all {@code <username>@example.com};</li>
+ *   <li>2 members per organization ({@link #ORGANIZATIONS}), {@code <username>@<organization>.com}
+ *   (e.g. {@code @valmaxfestival.com}).</li>
+ * </ul>
+ * Plus a squad, XP for both leaderboards, the demo tasks, the hearing check and the seed packages. Everything is
+ * created only when missing, so it's safe on every start. Enabled by {@code app.dev-seed.enabled=true} (local
+ * dev only). The catalogs (wheel, shop, line-up, package spots) come from {@code CatalogSeeder}, in every
+ * environment.
  */
 @Component
 @ConditionalOnProperty(name = "app.dev-seed.enabled", havingValue = "true")
 public class DevDataSeeder implements ApplicationRunner {
 
-    public static final String DEMO_EMAIL = "demo@valmax.dev";
-    public static final String ADMIN_EMAIL = "admin@valmax.dev";
-    public static final String DEMO_PASSWORD = "password123";
-    private static final String EMAIL_DOMAIN = "@valmax.dev";
+    public static final String DEV_PASSWORD = "password123";
+    static final String PLAYER_DOMAIN = "example.com";
+    public static final String ADMIN_EMAIL = "admin@" + PLAYER_DOMAIN;
+    public static final String STAFF_EMAIL = "staff@" + PLAYER_DOMAIN;
 
-    /** Login emails are {@code <username>@valmax.dev}. */
-    static final List<SeedProfile> PROFILES = List.of(
-            new SeedProfile("admin", "Festival Admin", UserRole.ADMIN),
-            new SeedProfile("demo", "Demo User"),
+    /** Festival-goers, {@code <username>@example.com}. */
+    static final List<SeedProfile> PLAYERS = List.of(
             new SeedProfile("alex.rivera", "Alex Rivera"),
-            new SeedProfile("maya_chen", "Maya Chen"),
+            new SeedProfile("maya.chen", "Maya Chen"),
             new SeedProfile("jordan.lee", "Jordan Lee"),
-            new SeedProfile("sam_okafor", "Sam Okafor"),
+            new SeedProfile("sam.okafor", "Sam Okafor"),
             new SeedProfile("noor.haddad", "Noor Haddad"),
             new SeedProfile("luca.rossi", "Luca Rossi"),
-            new SeedProfile("ioana.pop", "Ioana Pop"),
-            new SeedProfile("kai_nakamura", "Kai Nakamura"),
+            new SeedProfile("kai.nakamura", "Kai Nakamura"),
             new SeedProfile("zoe.martin", "Zoe Martin"),
-            new SeedProfile("andrei.ionescu", "Andrei Ionescu"),
-            // Stand staff: ADMIN, so it can redeem vouchers (POST /api/vouchers/redeem).
-            new SeedProfile("store.staff", "Store Staff", UserRole.ADMIN));
+            new SeedProfile("elena.petrescu", "Elena Petrescu"),
+            new SeedProfile("mihai.dobre", "Mihai Dobre"));
+
+    /** The admin and the stand staff (ADMIN, so it can redeem vouchers), also {@code @example.com}. */
+    static final List<SeedProfile> STAFF = List.of(
+            new SeedProfile("admin", "Festival Admin", PLAYER_DOMAIN, UserRole.ADMIN),
+            new SeedProfile("staff", "Store Staff", PLAYER_DOMAIN, UserRole.ADMIN));
+
+    /** The organizers (their staff confirm activities) and the sponsor; tasks belong to them. */
+    static final String ORGANIZATION_NAME = "Valmax Festival";
+    static final String SPONSOR_NAME = "Nova Fizz";
+    static final List<SeedOrganization> ORGANIZATIONS = List.of(
+            new SeedOrganization(ORGANIZATION_NAME, "The team running the Valmax festival.", false, List.of(
+                    new SeedProfile("andrei.ionescu", "Andrei Ionescu"), new SeedProfile("ioana.pop", "Ioana Pop"))),
+            new SeedOrganization(SPONSOR_NAME, "Sparkling drinks brand presenting tasting quests.", true, List.of(
+                    new SeedProfile("radu.marin", "Radu Marin"), new SeedProfile("bianca.stan", "Bianca Stan"))));
 
     private static final Logger log = LoggerFactory.getLogger(DevDataSeeder.class);
 
-    /** Demo's squad: demo leads, these join (all must be in {@link #PROFILES}). */
-    static final String DEMO_SQUAD_NAME = "Valmax Squad";
-    static final List<String> DEMO_SQUAD_MEMBERS = List.of("alex.rivera", "maya_chen", "jordan.lee");
-    private static final String DEMO_SQUAD_CODE = "DEMO42";
-    /** Gets a pending invite to demo's squad, to show the invites list on Profile. */
-    static final String DEMO_INVITEE = "sam_okafor";
-
-    /** The organizers; tasks will belong to it. Its staff accounts must be in {@link #PROFILES}. */
-    static final String ORGANIZATION_NAME = "Valmax Festival";
-    private static final String ORGANIZATION_DESCRIPTION = "The team running the Valmax festival.";
-    static final List<String> ORGANIZATION_MEMBERS = List.of("andrei.ionescu", "ioana.pop");
+    /** The main dev player: leads the squad, starts with some XP and hype. */
+    static final String MAIN_PLAYER = "alex.rivera";
+    static final String SQUAD_NAME = "Valmax Squad";
+    static final List<String> SQUAD_MEMBERS = List.of("maya.chen", "jordan.lee", "luca.rossi");
+    private static final String SQUAD_CODE = "DEMO42";
+    /** Gets a pending invite to the squad, to show the invites list on Profile. */
+    static final String SQUAD_INVITEE = "sam.okafor";
 
     /**
      * QR tasks of the organization above, for any player. Their links are logged on every start, and
@@ -153,10 +166,10 @@ public class DevDataSeeder implements ApplicationRunner {
     @Transactional
     public void run(ApplicationArguments args) {
         seedAccounts();
-        seedDemoSquad();
-        seedDemoInvite();
-        seedOrganization();
-        seedDemoProgress();
+        seedSquad();
+        seedSquadInvite();
+        seedOrganizations();
+        seedMainPlayerProgress();
         seedLeaderboard();
         taskTypeCheck.dropOutdatedCheck(); // before saving a kind of task an older dev database doesn't allow
         questSeeder.renameOldTasks(); // before seeding, so renamed demo tasks aren't created twice
@@ -264,17 +277,17 @@ public class DevDataSeeder implements ApplicationRunner {
         }
     }
 
-    /** Demo's XP and hype for Home's hero card, until tasks award them. Only while demo still has none. */
-    static final int DEMO_XP = 2340;
-    static final int DEMO_HYPE = 3;
+    /** The main player's XP and hype for Home's hero card. Only while they still have none. */
+    static final int MAIN_PLAYER_XP = 2340;
+    static final int MAIN_PLAYER_HYPE = 3;
 
     /**
-     * XP for the sample players, so both leaderboards have people on them. Only for players still at 0 XP, so
-     * it happens once; it counts for the day it's seeded (today's board on a fresh database).
+     * XP for the other players, so both leaderboards have people on them. Only for players still at 0 XP, so it
+     * happens once; it counts for the day it's seeded (today's board on a fresh database).
      */
     static final Map<String, Integer> LEADERBOARD_XP = Map.of(
-            "alex.rivera", 3120, "maya_chen", 2890, "jordan.lee", 1750, "sam_okafor", 1420, "noor.haddad", 980,
-            "luca.rossi", 760, "kai_nakamura", 540, "zoe.martin", 310);
+            "maya.chen", 3120, "jordan.lee", 2890, "sam.okafor", 1750, "noor.haddad", 1420, "luca.rossi", 980,
+            "kai.nakamura", 760, "zoe.martin", 540, "elena.petrescu", 310, "mihai.dobre", 150);
 
     private void seedLeaderboard() {
         LEADERBOARD_XP.forEach((username, amount) -> users.findByUsername(username)
@@ -282,99 +295,130 @@ public class DevDataSeeder implements ApplicationRunner {
                 .ifPresent(player -> xp.award(player, amount, Instant.now())));
     }
 
-    private void seedDemoProgress() {
-        users.findByEmail(DEMO_EMAIL)
-                .filter(demo -> demo.getXp() == 0)
-                .ifPresent(demo -> {
-                    xp.award(demo, DEMO_XP, Instant.now());
-                    demo.setHypeLevel(DEMO_HYPE);
-                    log.info("Dev seed: gave {} {} XP and hype {}", DEMO_EMAIL, DEMO_XP, DEMO_HYPE);
+    private void seedMainPlayerProgress() {
+        users.findByUsername(MAIN_PLAYER)
+                .filter(player -> player.getXp() == 0)
+                .ifPresent(player -> {
+                    xp.award(player, MAIN_PLAYER_XP, Instant.now());
+                    player.setHypeLevel(MAIN_PLAYER_HYPE);
+                    log.info("Dev seed: gave @{} {} XP and hype {}", MAIN_PLAYER, MAIN_PLAYER_XP, MAIN_PLAYER_HYPE);
                 });
     }
 
+    /** Every account: the players, the admin and staff, and the organizations' members. */
+    static List<SeedProfile> allProfiles() {
+        return Stream.concat(Stream.concat(PLAYERS.stream(), STAFF.stream()),
+                ORGANIZATIONS.stream().flatMap(organization -> organization.members().stream())).toList();
+    }
+
     private void seedAccounts() {
-        List<SeedProfile> missing = PROFILES.stream()
+        List<SeedProfile> missing = allProfiles().stream()
                 .filter(profile -> !users.existsByEmail(profile.email()))
                 .toList();
         if (missing.isEmpty()) {
             return;
         }
         // Same password for all, so hash it once (BCrypt is deliberately slow).
-        String passwordHash = passwordEncoder.encode(DEMO_PASSWORD);
+        String passwordHash = passwordEncoder.encode(DEV_PASSWORD);
         missing.forEach(profile -> {
             User user = new User(profile.email(), profile.username(), passwordHash, profile.displayName());
             user.setAdmin(profile.role() == UserRole.ADMIN);
             users.save(user);
         });
         log.info("Dev seed: created {} account(s) ({}, …), password {}",
-                missing.size(), missing.get(0).email(), DEMO_PASSWORD);
+                missing.size(), missing.get(0).email(), DEV_PASSWORD);
     }
 
     /**
-     * Puts demo in a 4-person squad (join code {@value #DEMO_SQUAD_CODE}) so the Profile squad card
-     * has something to show. Skipped if demo is already in a squad or the code is taken;
-     * members already in another squad are left out.
+     * Puts {@value #MAIN_PLAYER} in a 4-person squad (join code {@value #SQUAD_CODE}) so the Profile squad card
+     * has something to show. Skipped if they're already in a squad or the code is taken; members already in
+     * another squad are left out.
      */
-    private void seedDemoSquad() {
-        User demo = users.findByEmail(DEMO_EMAIL).orElse(null);
-        if (demo == null || squadMembers.existsByUserId(demo.getId()) || squads.existsByJoinCode(DEMO_SQUAD_CODE)) {
+    private void seedSquad() {
+        User leader = users.findByUsername(MAIN_PLAYER).orElse(null);
+        if (leader == null || squadMembers.existsByUserId(leader.getId()) || squads.existsByJoinCode(SQUAD_CODE)) {
             return;
         }
-        Squad squad = new Squad(DEMO_SQUAD_NAME, DEMO_SQUAD_CODE, demo);
-        DEMO_SQUAD_MEMBERS.stream()
+        Squad squad = new Squad(SQUAD_NAME, SQUAD_CODE, leader);
+        SQUAD_MEMBERS.stream()
                 .map(users::findByUsername)
                 .flatMap(Optional::stream)
                 .filter(user -> !squadMembers.existsByUserId(user.getId()))
                 .forEach(squad::addMember);
         squads.save(squad);
-        log.info("Dev seed: created squad '{}' (code {}) with {} members",
-                DEMO_SQUAD_NAME, DEMO_SQUAD_CODE, squad.getMembers().size());
+        log.info("Dev seed: created squad '{}' (code {}) with {} members", SQUAD_NAME, SQUAD_CODE, squad.getMembers().size());
     }
 
-    /** Invites {@value #DEMO_INVITEE} to demo's squad (from demo) unless they're in a squad or invited. */
-    private void seedDemoInvite() {
-        Squad squad = squads.findByJoinCode(DEMO_SQUAD_CODE).orElse(null);
-        User invitee = users.findByUsername(DEMO_INVITEE).orElse(null);
+    /** Invites {@value #SQUAD_INVITEE} to the squad (from its leader) unless they're in a squad or invited. */
+    private void seedSquadInvite() {
+        Squad squad = squads.findByJoinCode(SQUAD_CODE).orElse(null);
+        User invitee = users.findByUsername(SQUAD_INVITEE).orElse(null);
         if (squad == null || invitee == null || squad.isFull()
                 || squadMembers.existsByUserId(invitee.getId())
                 || squadInvites.existsBySquadIdAndInviteeId(squad.getId(), invitee.getId())) {
             return;
         }
         squadInvites.save(new SquadInvite(squad, invitee, squad.getLeader()));
-        log.info("Dev seed: invited @{} to '{}'", DEMO_INVITEE, squad.getName());
+        log.info("Dev seed: invited @{} to '{}'", SQUAD_INVITEE, squad.getName());
     }
 
     /**
-     * Creates the festival organizers' organization ({@value #ORGANIZATION_NAME}) if missing and
-     * puts {@link #ORGANIZATION_MEMBERS} in it, unless they already belong to an organization.
+     * Creates each of {@link #ORGANIZATIONS} if missing and puts its members in it, unless they already belong to
+     * an organization.
      */
-    private void seedOrganization() {
-        Organization organization = organizations.findByName(ORGANIZATION_NAME).orElseGet(() -> {
-            Organization created = new Organization(ORGANIZATION_NAME);
-            created.setDescription(ORGANIZATION_DESCRIPTION);
-            log.info("Dev seed: created organization '{}'", ORGANIZATION_NAME);
-            return organizations.save(created);
-        });
-        ORGANIZATION_MEMBERS.stream()
-                .map(users::findByUsername)
-                .flatMap(Optional::stream)
-                .filter(user -> user.getOrganization() == null)
-                .forEach(user -> {
-                    user.setOrganization(organization);
-                    log.info("Dev seed: added @{} to '{}'", user.getUsername(), ORGANIZATION_NAME);
-                });
-    }
-
-    /**
-     * {@code role} is {@code USER} or {@code ADMIN}; {@code ORGANIZATION_MEMBER} comes from
-     * {@link #ORGANIZATION_MEMBERS} instead (see {@code User.setOrganization}).
-     */
-    record SeedProfile(String username, String displayName, UserRole role) {
-        SeedProfile(String username, String displayName) {
-            this(username, displayName, UserRole.USER);
+    private void seedOrganizations() {
+        for (SeedOrganization seed : ORGANIZATIONS) {
+            Organization organization = organizations.findByName(seed.name()).orElseGet(() -> {
+                Organization created = new Organization(seed.name());
+                created.setDescription(seed.description());
+                created.setSponsor(seed.sponsor());
+                log.info("Dev seed: created organization '{}'", seed.name());
+                return organizations.save(created);
+            });
+            seed.members().stream()
+                    .map(member -> users.findByUsername(member.username()))
+                    .flatMap(Optional::stream)
+                    .filter(user -> user.getOrganization() == null)
+                    .forEach(user -> {
+                        user.setOrganization(organization);
+                        log.info("Dev seed: added @{} to '{}'", user.getUsername(), seed.name());
+                    });
         }
+    }
+
+    /**
+     * A dev account, {@code <username>@<domain>}. {@code role} is {@code USER} or {@code ADMIN};
+     * {@code ORGANIZATION_MEMBER} comes from the organization instead (see {@code User.setOrganization}).
+     */
+    record SeedProfile(String username, String displayName, String domain, UserRole role) {
+
+        /** A player, {@code @example.com}. */
+        SeedProfile(String username, String displayName) {
+            this(username, displayName, PLAYER_DOMAIN, UserRole.USER);
+        }
+
         String email() {
-            return username + EMAIL_DOMAIN;
+            return username + "@" + domain;
+        }
+    }
+
+    /** An organization and its 2 members, whose emails use the organization's own domain ({@link #domain()}). */
+    record SeedOrganization(String name, String description, boolean sponsor, List<SeedProfile> members) {
+
+        SeedOrganization {
+            String domain = domainOf(name);
+            members = members.stream()
+                    .map(member -> new SeedProfile(member.username(), member.displayName(), domain, UserRole.USER))
+                    .toList();
+        }
+
+        /** {@code Valmax Festival} → {@code valmaxfestival.com}. */
+        static String domainOf(String name) {
+            return name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "") + ".com";
+        }
+
+        String domain() {
+            return domainOf(name);
         }
     }
 }

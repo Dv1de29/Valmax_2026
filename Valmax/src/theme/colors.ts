@@ -244,8 +244,6 @@ export interface SemanticColors {
     drinksEnd: string;
     merchStart: string;
     merchEnd: string;
-    perksStart: string;
-    perksEnd: string;
     /** The featured banner: sky blue, with navy text. */
     banner: string;
     bannerText: string;
@@ -405,8 +403,6 @@ const lightColors: SemanticColors = {
     drinksEnd: '#FC4F9A',
     merchStart: '#1B2A5C',
     merchEnd: '#2F86D9',
-    perksStart: '#46C8FC',
-    perksEnd: '#EF65B2',
     banner: '#46C8FC',
     bannerText: '#0B1A3D',
   },
@@ -560,8 +556,6 @@ const darkColors: SemanticColors = {
     drinksEnd: '#FC4F9A',
     merchStart: '#1B2A5C',
     merchEnd: '#2F86D9',
-    perksStart: '#46C8FC',
-    perksEnd: '#EF65B2',
     banner: '#46C8FC',
     bannerText: '#0B1A3D',
   },

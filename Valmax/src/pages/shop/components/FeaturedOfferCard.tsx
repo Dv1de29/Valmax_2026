@@ -12,12 +12,9 @@ const BANNER_HEIGHT = 136;
 
 /** One short line under the featured name, by what the item is. */
 const TAGLINES: Record<ShopIconApi, string> = {
-  SHIRT: 'Get the festival look.',
-  DRINK: 'Bring a friend, pay for one.',
-  QUEUE: 'Skip the line at merch.',
-  FOOD: 'Fuel up between sets.',
-  FAST_LANE: 'Straight to the front of the bar.',
-  FRAME: 'Make your profile glow.',
+  SHIRT: 'Get the festival look for less.',
+  DRINK: 'Cheaper drinks at every bar.',
+  FOOD: 'Fuel up between sets for less.',
 };
 
 interface FeaturedOfferCardProps {

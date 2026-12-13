@@ -4,6 +4,5 @@ package com.example.backend.shop;
 public enum ShopCategory {
     FOOD,
     DRINKS,
-    MERCH,
-    PERKS
+    MERCH
 }
