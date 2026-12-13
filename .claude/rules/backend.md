@@ -211,6 +211,8 @@ Entity rules:
 - Status per quest: `COMPLETED` (my completed session; never for pop battles, which repeat), `LOCKED` (`startsAt` in the future → `UPCOMING`, or no battles left today → `DAILY_LIMIT`), `IN_PROGRESS` (my activity waiting for staff, with `sessionId`), else `AVAILABLE`. Quests past `endsAt` that I never completed are left out.
 - **Secret** tasks (`Task.secret`) are sent without `title`/`description` until I complete them, only a `hint` (the location's name). Never send them earlier.
 - Shared `Task` columns for the board (defaults keep old rows valid): `featured`, `secret`, `difficulty` (`TaskDifficulty`: `EASY | MEDIUM | HARD`, nullable), `estimatedMinutes` (nullable). `Organization.sponsor` marks a brand: its tasks carry `sponsorName` ("Presented by …").
+- Admins set these through the task CRUD (`AdminTaskService`, `POST`/`PATCH /api/tasks`): `featured`, `secret`, `difficulty`, `estimatedMinutes`, plus `sponsorName`, which puts the task under that sponsor organization (created as a sponsor if new; an existing non-sponsor organization is refused with 400). `TaskResponse` returns them (`sponsorName` only for sponsors). Tests: `AdminTaskQuestFieldsTests`.
+- Secret tasks never reach players outside the quest board: `GET /api/tasks` leaves them out and `GET /api/tasks/{id}` is 404 for non-admins, and the activity / pop-battle lists skip them too.
 - Dev seed: `common/dev/DevQuestSeeder` (called at the end of `DevDataSeeder.run`) adds the sponsor "Nova Fizz" and QR quests covering every card (limited-time windows that move forward on each start, an upcoming one at 23:00, a secret, a sponsored one), and sets the board details of all demo tasks. Tests: `QuestBoardTests`.
 
 ## Realtime socket

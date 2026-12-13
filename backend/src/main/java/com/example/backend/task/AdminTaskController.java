@@ -44,12 +44,13 @@ public class AdminTaskController {
     public List<TaskResponse> listTasks(
             Authentication authentication,
             @RequestParam(defaultValue = "false") boolean includeInactive) {
-        return taskService.listTasks(includeInactive && isAdmin(authentication));
+        boolean admin = isAdmin(authentication);
+        return taskService.listTasks(includeInactive && admin, admin);
     }
 
     @GetMapping("/{taskId}")
-    public TaskResponse getTask(@PathVariable UUID taskId) {
-        return taskService.getTask(taskId);
+    public TaskResponse getTask(Authentication authentication, @PathVariable UUID taskId) {
+        return taskService.getTask(taskId, isAdmin(authentication));
     }
 
     @PostMapping

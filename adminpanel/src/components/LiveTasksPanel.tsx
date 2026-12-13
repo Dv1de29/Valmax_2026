@@ -36,14 +36,15 @@ export function LiveTasksPanel({ refreshToken }: LiveTasksPanelProps) {
     void loadTasks();
   }, [loadTasks, refreshToken]);
 
-  const toggleActive = async (task: TaskRecord) => {
+  /** PATCHes some fields of a task (e.g. `{ active: false }`), then reloads the list. */
+  const patchTask = async (task: TaskRecord, patch: Partial<TaskRecord>) => {
     setBusyId(task.id);
     setError(null);
     try {
       const res = await fetch(`/api/tasks/${encodeURIComponent(task.id)}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ active: !task.active }),
+        body: JSON.stringify(patch),
       });
       if (res.ok) {
         await loadTasks();
@@ -106,6 +107,7 @@ export function LiveTasksPanel({ refreshToken }: LiveTasksPanelProps) {
                   <span className={styles.typePill}>{task.type}</span>
                   <span className={styles.pointsPill}>+{task.points} XP</span>
                 </div>
+                <QuestBadges task={task} />
                 <div className={styles.taskTitle}>{task.title}</div>
                 {task.description && <div className={styles.taskDesc}>{task.description}</div>}
                 <div className={styles.rowFooter}>
@@ -120,9 +122,17 @@ export function LiveTasksPanel({ refreshToken }: LiveTasksPanelProps) {
                       type="button"
                       className={styles.smallBtn}
                       disabled={busy}
-                      onClick={() => void toggleActive(task)}
+                      onClick={() => void patchTask(task, { active: !task.active })}
                     >
                       {task.active ? 'Pause' : 'Activate'}
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.smallBtn}
+                      disabled={busy}
+                      onClick={() => void patchTask(task, { featured: !task.featured })}
+                    >
+                      {task.featured ? 'Unfeature' : 'Feature'}
                     </button>
                     <button
                       type="button"
@@ -143,3 +153,23 @@ export function LiveTasksPanel({ refreshToken }: LiveTasksPanelProps) {
   );
 }
 
+/** What the app's quest board shows about a task: featured, secret, sponsor, difficulty and time. */
+function QuestBadges({ task }: { task: TaskRecord }) {
+  const badges = [
+    task.featured && 'Featured',
+    task.secret && 'Secret',
+    task.sponsorName && `Presented by ${task.sponsorName}`,
+    task.difficulty && task.difficulty.charAt(0) + task.difficulty.slice(1).toLowerCase(),
+    task.estimatedMinutes && `~${task.estimatedMinutes} min`,
+  ].filter((badge): badge is string => Boolean(badge));
+  if (badges.length === 0) return null;
+  return (
+    <div className={styles.questBadges}>
+      {badges.map((badge) => (
+        <span key={badge} className={styles.questBadge}>
+          {badge}
+        </span>
+      ))}
+    </div>
+  );
+}

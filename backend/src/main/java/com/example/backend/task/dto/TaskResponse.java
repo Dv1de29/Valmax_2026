@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 import com.example.backend.task.Task;
+import com.example.backend.task.TaskDifficulty;
 import com.example.backend.task.TaskType;
 
 /** Admin/API representation of a {@link Task}. */
@@ -21,6 +22,12 @@ public record TaskResponse(
         Instant startsAt,
         Instant endsAt,
         boolean active,
+        boolean featured,
+        boolean secret,
+        TaskDifficulty difficulty,
+        Integer estimatedMinutes,
+        /** The organization's name when it's a sponsor, else {@code null}. */
+        String sponsorName,
         Instant createdAt,
         Instant updatedAt,
         long version) {
@@ -40,6 +47,11 @@ public record TaskResponse(
                 task.getStartsAt(),
                 task.getEndsAt(),
                 task.isActive(),
+                task.isFeatured(),
+                task.isSecret(),
+                task.getDifficulty(),
+                task.getEstimatedMinutes(),
+                task.getOrganization().isSponsor() ? task.getOrganization().getName() : null,
                 task.getCreatedAt(),
                 task.getUpdatedAt(),
                 task.getVersion());
