@@ -1,4 +1,4 @@
-import { CupSoda, type LucideIcon, Shirt, UtensilsCrossed } from 'lucide-react-native';
+import { CupSoda, type LucideIcon, Shirt, ShoppingBag, UtensilsCrossed } from 'lucide-react-native';
 import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
@@ -32,6 +32,7 @@ function sky(colors: SemanticColors, category: ShopCategoryApi): [string, string
     case 'DRINKS':
       return [art.drinksStart, art.drinksEnd];
     case 'MERCH':
+    default:
       return [art.merchStart, art.merchEnd];
   }
 }
@@ -54,7 +55,7 @@ interface ShopItemArtProps {
 export function ShopItemArt({ id, icon, category, iconSize, style }: ShopItemArtProps) {
   const colors = useColors();
   const photo = SHOP_PHOTOS[id];
-  const Icon = ICONS[icon];
+  const Icon = ICONS[icon] ?? ShoppingBag;
   const [from, to] = sky(colors, category);
 
   if (photo) {
