@@ -9,6 +9,8 @@ import type { SquadApiResponse } from '@/services/api/api.types';
 import { Avatar } from '@/ui-components';
 import { activeTier, formatMultiplier } from '@/utils/squad-multiplier';
 
+import { useHomeShadow } from './home-shadow';
+
 const AVATAR_SIZE = 36;
 const MAX_AVATARS = 4;
 
@@ -25,6 +27,7 @@ interface SquadTodayCardProps {
 export function SquadTodayCard({ squad, myUserId }: SquadTodayCardProps) {
   const router = useRouter();
   const colors = useColors();
+  const shadow = useHomeShadow('card');
   const openProfile = () => router.push(ROUTES.profile);
 
   if (!squad) {
@@ -33,7 +36,7 @@ export function SquadTodayCard({ squad, myUserId }: SquadTodayCardProps) {
         accessibilityRole="button"
         accessibilityLabel="No squad yet. Create or join one on Profile"
         onPress={openProfile}
-        style={({ pressed }) => [styles.card, { backgroundColor: colors.surface.top, borderColor: colors.border.default }, pressed && styles.pressed]}>
+        style={({ pressed }) => [styles.card, shadow, { backgroundColor: colors.surface.top, borderColor: colors.border.default }, pressed && styles.pressed]}>
         <View style={[styles.emptyIcon, { backgroundColor: colors.surface.selected }]}>
           <Users color={colors.text.secondary} size={20} />
         </View>
@@ -59,7 +62,7 @@ export function SquadTodayCard({ squad, myUserId }: SquadTodayCardProps) {
       accessibilityRole="button"
       accessibilityLabel={`${squad.name}: ${summary}, ${multiplier} XP. Open Profile`}
       onPress={openProfile}
-      style={({ pressed }) => [styles.card, { backgroundColor: colors.surface.top, borderColor: colors.border.default }, pressed && styles.pressed]}>
+      style={({ pressed }) => [styles.card, shadow, { backgroundColor: colors.surface.top, borderColor: colors.border.default }, pressed && styles.pressed]}>
       <View style={styles.avatars}>
         {members.slice(0, MAX_AVATARS).map((member, i) => (
           <Avatar

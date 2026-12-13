@@ -6,6 +6,7 @@ import { Radius, Spacing, Type } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
 import type { LineupArtistApiResponse } from '@/services/api/api.types';
 
+import { useHomeShadow } from './home-shadow';
 import { SunsetArt } from './SunsetArt';
 
 /** A set after midnight belongs to the evening before: shift by 6 h so it shows that evening's day. */
@@ -34,10 +35,12 @@ interface LineupCardProps {
  */
 export function LineupCard({ artist, width, variant, onToggleSave }: LineupCardProps) {
   const colors = useColors();
+  const shadow = useHomeShadow('card');
   const art = colors.festival;
 
   return (
-    <View style={[styles.card, { width, backgroundColor: colors.surface.top, borderColor: colors.border.default }]}>
+    <View style={[styles.shadowWrap, shadow, { width, backgroundColor: colors.surface.top }]}>
+      <View style={[styles.card, { backgroundColor: colors.surface.top, borderColor: colors.border.default }]}>
       <View style={[styles.art, { backgroundColor: art.night }]}>
         <SunsetArt art={art} variant={variant} />
         <View style={[styles.day, { backgroundColor: colors.festival.glass }]}>
@@ -77,11 +80,15 @@ export function LineupCard({ artist, width, variant, onToggleSave }: LineupCardP
           {artist.genre} · {timeLabel(artist.startsAt)}
         </Text>
       </View>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  shadowWrap: {
+    borderRadius: Radius.lg,
+  },
   card: {
     borderRadius: Radius.lg,
     borderWidth: StyleSheet.hairlineWidth,

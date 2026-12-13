@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:mcp": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/test-mcp.ps1"
   },
   "dependencies": {
     "next": "16.5.1",

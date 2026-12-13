@@ -10,6 +10,10 @@ public interface TaskRepository extends JpaRepository<Task, UUID> {
 
     List<Task> findByActiveTrue();
 
+    List<Task> findByActiveTrueOrderByCreatedAtDesc();
+
+    List<Task> findAllByOrderByCreatedAtDesc();
+
     /** Active QR tasks and activities placed on the map, with their place; the map's quests. */
     @Query("""
             select t from Task t join fetch t.location l
