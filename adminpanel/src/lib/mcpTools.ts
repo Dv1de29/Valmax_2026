@@ -1,4 +1,4 @@
-import { TASK_TYPES } from '@/types/task';
+import { QUEST_FIELDS_SCHEMA, TASK_TYPES } from '@/types/task';
 import { getBackendUrl } from '@/lib/adminSession';
 
 export interface McpToolResult {
@@ -51,6 +51,7 @@ export const MCP_TOOLS = [
         startsAt: { type: 'string', description: 'Optional ISO-8601 UTC start timestamp.' },
         endsAt: { type: 'string', description: 'Optional ISO-8601 UTC end timestamp.' },
         active: { type: 'boolean', description: 'Whether the task is active (default true).' },
+        ...QUEST_FIELDS_SCHEMA,
       },
       required: ['type', 'title', 'points'],
     },
@@ -58,7 +59,7 @@ export const MCP_TOOLS = [
   {
     name: 'update_task',
     description:
-      'Update one or more fields on an existing festival task by UUID (title, description, points, active, schedule, participants).',
+      'Update one or more fields on an existing festival task by UUID (title, description, points, active, schedule, participants, and its quest-board fields: featured, secret, difficulty, estimatedMinutes, sponsorName).',
     inputSchema: {
       type: 'object',
       properties: {
@@ -72,6 +73,7 @@ export const MCP_TOOLS = [
         startsAt: { type: 'string', description: 'Updated ISO-8601 UTC start timestamp.' },
         endsAt: { type: 'string', description: 'Updated ISO-8601 UTC end timestamp.' },
         active: { type: 'boolean', description: 'Whether the task is active.' },
+        ...QUEST_FIELDS_SCHEMA,
       },
       required: ['taskId'],
     },

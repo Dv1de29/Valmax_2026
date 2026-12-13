@@ -314,3 +314,19 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* The app quest board's fields, grouped in one bordered block. */
+.questBoard {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px dashed var(--border-strong);
+  min-width: 0;
+}
+
+.questBoard legend {
+  padding: 0 6px;
+}

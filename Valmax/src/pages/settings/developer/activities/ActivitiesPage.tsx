@@ -13,10 +13,7 @@ import { ROUTES } from '@/navigation/routes';
 import { apiErrorMessage } from '@/services/api/api-error';
 import type { ActivityTaskApiResponse } from '@/services/api/api.types';
 import { getActivities } from '@/services/api/tasks.api';
-import { ElevatedButton, ScreenHeader } from '@/ui-components';
-
-import { SettingRow } from '../../components/setting-row';
-import { SettingsSection } from '../../components/settings-section';
+import { ElevatedButton, ScreenHeader, SettingRow, SettingsSection } from '@/ui-components';
 
 /**
  * Dev entry to activities until tasks get their own screens (e.g. from the map): every activity I can

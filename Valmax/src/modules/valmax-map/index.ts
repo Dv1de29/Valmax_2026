@@ -1,7 +1,9 @@
 export { ValmaxFestivalMap, type ValmaxFestivalMapProps } from './src/ValmaxFestivalMap';
 export { useValmaxMap, type ValmaxMapController, type UseValmaxMapOptions } from './src/hooks/useValmaxMap';
 export { useFestivalLocation, type FestivalLocation, type UseFestivalLocationOptions } from './src/hooks/useFestivalLocation';
+export { usePlayerHeading, shortestTurn, type PlayerHeading, type HeadingTracker } from './src/hooks/usePlayerHeading';
 export { useSimulatedWalk, type SimulatedWalk, type UseSimulatedWalkOptions } from './src/hooks/useSimulatedWalk';
+export { useDayNightVariant, variantAt, type DayNightVariant } from './src/hooks/useDayNightVariant';
 export { useExploration, loadSavedExploration, type Exploration } from './src/hooks/useExploration';
 
 export {
@@ -18,6 +20,7 @@ export { FogOfWarLayer, type FogOfWarLayerProps } from './src/components/FogOfWa
 export { PinOverlay, isPinVisible, type PinOverlayProps } from './src/components/PinOverlay';
 export { SecretDropsLayer, type SecretDropsLayerProps } from './src/components/SecretDropsLayer';
 export { VenueBottomSheet, type VenueBottomSheetProps, type VenueSheetContent } from './src/components/VenueBottomSheet';
+export { DEFAULT_SHEET_PALETTE, type SheetPalette } from './src/components/sheetPalette';
 export { ValmaxHud, HUD_BAR_HEIGHT, HUD_MARGIN, type ValmaxHudProps, type HudFilter } from './src/components/ValmaxHud';
 export { PlayerDot, type PlayerDotProps } from './src/components/PlayerDot';
 export { UnlockBanner, type UnlockBannerProps } from './src/components/UnlockBanner';
@@ -44,6 +47,7 @@ export {
   NORTH_ENTRANCE,
   gpsToMap,
   mapToGps,
+  bearingToMapAngle,
   distanceMeters,
   isInsideFestivalBounds,
   type GroundControlPoint,

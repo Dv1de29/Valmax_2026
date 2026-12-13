@@ -135,9 +135,26 @@ export const MAIN_STAGE_PIN_ID = 'A';
 
 export const DROP_REWARDS = {
   seed: { rewardXp: 300, multiplier: 1, perk: null as string | null },
-  bottleneck: { rewardXp: 400, multiplier: 2, perk: 'FREE DRINK' },
+  /** Pays rewardXp × multiplier = 400. */
+  bottleneck: { rewardXp: 200, multiplier: 2, perk: null as string | null },
   /** Fog cleared around a collected package, as a fraction of the map's short side. */
   revealRadius: 0.09,
 } as const;
 
 export const BANNER_DURATION_MS = 2600;
+
+export const DAY_NIGHT = {
+  dayStartHour: 7,
+  nightStartHour: 20,
+  checkMs: 60_000,
+} as const;
+
+export const HEADING = {
+  minMovePx: 8,
+  minTurnDeg: 1.5,
+  stillMs: 2500,
+  compassSmoothing: 0.2,
+  moveTurnMs: 260,
+  compassTurnMs: 220,
+  fadeInMs: 400,
+} as const;

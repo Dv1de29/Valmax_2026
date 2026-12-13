@@ -212,6 +212,28 @@ export interface SemanticColors {
   };
 
   /**
+   * The Quests screen (and the quest cards on the map's pins): white cards on the light background, graphite
+   * in dark. Pink is the accent, sky blue the secondary accent; no purple, no gradients.
+   */
+  quest: {
+    night: string;
+    panel: string;
+    panelRaised: string;
+    line: string;
+    lineStrong: string;
+    text: string;
+    textMuted: string;
+    textFaint: string;
+    pink: string;
+    pinkSoft: string;
+    sky: string;
+    skySoft: string;
+    success: string;
+    successSoft: string;
+    onPink: string;
+  };
+
+  /**
    * Shop product illustrations: one sky (start → end) per category. Artwork, so the same in light
    * and dark; icons and text on it use `festival.onArt`.
    */
@@ -359,6 +381,23 @@ const lightColors: SemanticColors = {
     onArt: '#FFFFFF',
     onArtMuted: '#D9D1F2',
   },
+  quest: {
+    night: '#F7F6FC',
+    panel: '#FFFFFF',
+    panelRaised: '#FFFFFF',
+    line: '#EAE8F1',
+    lineStrong: '#DCD9E6',
+    text: '#191724',
+    textMuted: '#696779',
+    textFaint: '#9A98A8',
+    pink: '#FC4F9A',
+    pinkSoft: '#FFE8F2',
+    sky: '#1A9BD7',
+    skySoft: '#E3F4FD',
+    success: '#1FA676',
+    successSoft: '#E3F6EE',
+    onPink: '#FFFFFF',
+  },
   shopArt: {
     foodStart: '#FFB36B',
     foodEnd: '#E8574A',
@@ -496,6 +535,23 @@ const darkColors: SemanticColors = {
     veil: 'rgba(255, 255, 255, 0.16)',
     onArt: '#FFFFFF',
     onArtMuted: '#D9D1F2',
+  },
+  quest: {
+    night: '#0A0C12',
+    panel: '#12151D',
+    panelRaised: '#191D28',
+    line: 'rgba(255, 255, 255, 0.07)',
+    lineStrong: 'rgba(255, 255, 255, 0.14)',
+    text: '#F4F6FA',
+    textMuted: '#A0A8B8',
+    textFaint: '#626B7D',
+    pink: '#FC4F9A',
+    pinkSoft: 'rgba(252, 79, 154, 0.14)',
+    sky: '#46C8FC',
+    skySoft: 'rgba(70, 200, 252, 0.12)',
+    success: '#3DDC97',
+    successSoft: 'rgba(61, 220, 151, 0.13)',
+    onPink: '#FFFFFF',
   },
   shopArt: {
     foodStart: '#FFB36B',

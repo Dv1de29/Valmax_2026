@@ -3,7 +3,15 @@ import { promises as fs } from 'fs';
 import path from 'path';
 import { getAdminSession } from '@/lib/adminSession';
 import { executeMcpTool, MCP_TOOLS } from '@/lib/mcpTools';
-import { TASK_CATEGORIES, TASK_TYPES, type TaskCategory, type TaskDraft, type TaskType } from '@/types/task';
+import {
+  QUEST_FIELDS_SCHEMA,
+  TASK_CATEGORIES,
+  TASK_DIFFICULTIES,
+  TASK_TYPES,
+  type TaskCategory,
+  type TaskDraft,
+  type TaskType,
+} from '@/types/task';
 
 interface AssistantChatMessage {
   role: 'user' | 'assistant';
@@ -53,7 +61,7 @@ const POPULATE_TASK_FORM_TOOL = {
       type: {
         type: 'string',
         enum: [...TASK_TYPES],
-        description: 'Task kind (must be one of the 5 allowed backend TaskType strings).',
+        description: 'Task kind (one of the backend TaskType strings; QR Code, Activity and Pop Battle appear on the app\'s Quests board).',
       },
       category: {
         type: 'string',
@@ -75,6 +83,7 @@ const POPULATE_TASK_FORM_TOOL = {
         description: 'Required ISO-8601 UTC end timestamp after startsAt (e.g. 2026-12-13T22:00:00Z).',
       },
       active: { type: 'boolean', description: 'Whether the task should be active (default true).' },
+      ...QUEST_FIELDS_SCHEMA,
     },
     required: ['type', 'title', 'description', 'points', 'startsAt', 'endsAt'],
   },
@@ -185,6 +194,18 @@ function sanitizeDraft(args: Record<string, unknown>): TaskDraft {
 
   if (typeof args.active === 'boolean') {
     draft.active = args.active;
+  }
+  if (typeof args.featured === 'boolean') draft.featured = args.featured;
+  if (typeof args.secret === 'boolean') draft.secret = args.secret;
+  if (typeof args.difficulty === 'string') {
+    const matched = TASK_DIFFICULTIES.find((d) => d === args.difficulty!.toString().trim().toUpperCase());
+    if (matched) draft.difficulty = matched;
+  }
+  if (args.estimatedMinutes !== undefined && Number.isFinite(Number(args.estimatedMinutes))) {
+    draft.estimatedMinutes = Math.max(1, Math.round(Number(args.estimatedMinutes)));
+  }
+  if (typeof args.sponsorName === 'string' && args.sponsorName.trim()) {
+    draft.sponsorName = args.sponsorName.trim().slice(0, 80);
   }
 
   return draft;

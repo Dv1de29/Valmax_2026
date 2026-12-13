@@ -4,8 +4,9 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from '
 import type { GpsDiagnostics } from '../hooks/useFestivalLocation';
 import type { SellyReaction } from '../selly/sellyAssets';
 import { useTick } from '../hooks/useTick';
+import { DAY_NIGHT } from '../config';
 import { FONT, VX, formatXp } from '../theme';
-import type { GpsStatus } from '../types';
+import type { GpsStatus, MapDemoActionGroup, MapVariant, MapVariantMode } from '../types';
 import { NeonButton } from './NeonButton';
 
 export interface DemoDrawerProps {
@@ -35,7 +36,11 @@ export interface DemoDrawerProps {
   onUnlockAll: () => void;
   onReplayBriefing: () => void;
   onTestReaction: (kind: SellyReaction) => void;
+  variant: MapVariant;
+  variantMode: MapVariantMode;
+  onVariantMode: (mode: MapVariantMode) => void;
   onResetFog: () => void;
+  extraActions?: MapDemoActionGroup;
   onClose: () => void;
   stats: { discoveredPercent: number; unlocked: number; totalPins: number; activeDrops: number; totalXp: number };
   apiMode: 'mock' | 'http';
@@ -75,10 +80,42 @@ export const DemoDrawer = memo(function DemoDrawer(props: DemoDrawerProps) {
           <Stat label="XP" value={formatXp(props.stats.totalXp)} color={VX.white} />
         </View>
 
+        {props.extraActions ? (
+          <>
+            <Text style={styles.section}>{props.extraActions.title}</Text>
+            {props.extraActions.actions.map((action) => (
+              <NeonButton key={action.key} label={action.label} variant={action.variant} compact onPress={action.onPress} />
+            ))}
+          </>
+        ) : null}
+
         <Text style={styles.section}>SELLY · FESTIVAL HOST</Text>
         <NeonButton label="REPLAY SELLY BRIEFING" onPress={props.onReplayBriefing} />
         <NeonButton label="TEST UNLOCK VOICE" variant="secondary" compact onPress={() => props.onTestReaction('zoneUnlock')} />
         <NeonButton label="TEST PACKAGE VOICE" variant="secondary" compact onPress={() => props.onTestReaction('packageFound')} />
+
+        <Text style={styles.section}>MAP THEME</Text>
+        <View style={styles.chipRow}>
+          {VARIANT_MODES.map(({ mode, label }) => {
+            const active = mode === props.variantMode;
+            return (
+              <Pressable
+                key={mode}
+                onPress={() => props.onVariantMode(mode)}
+                style={[styles.chip, active && styles.chipActive]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+              >
+                <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Text style={styles.hint}>
+          {props.variantMode === 'auto'
+            ? `Following local time: day ${DAY_WINDOW}, night ${NIGHT_WINDOW}. Showing ${props.variant}.`
+            : `Manual ${props.variant} · auto-switching paused until AUTO or RESET FOG.`}
+        </Text>
 
         <Text style={styles.section}>CROWD REDISTRIBUTION</Text>
         <NeonButton
@@ -88,7 +125,7 @@ export const DemoDrawer = memo(function DemoDrawer(props: DemoDrawerProps) {
           disabled={!!busy && busy !== 'spawn'}
           style={styles.tall}
         />
-        <Text style={styles.hint}>Spawns a live Hidden Package (2X XP + FREE DRINK) in the most under-visited fogged area, far from Nibiru Arena.</Text>
+        <Text style={styles.hint}>Spawns a live Hidden Package (2X XP) in the most under-visited area, far from Nibiru Arena.</Text>
 
         <Text style={styles.section}>LIVE DEMO</Text>
         <View style={styles.switchRow}>
@@ -156,6 +193,16 @@ export const DemoDrawer = memo(function DemoDrawer(props: DemoDrawerProps) {
     </Animated.View>
   );
 });
+
+const VARIANT_MODES: { mode: MapVariantMode; label: string }[] = [
+  { mode: 'auto', label: 'AUTO · LOCAL TIME' },
+  { mode: 'day', label: '☀ DAY' },
+  { mode: 'night', label: '☾ NIGHT' },
+];
+
+const clock = (hour: number, minute: number) => `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+const DAY_WINDOW = `${clock(DAY_NIGHT.dayStartHour, 0)}–${clock(DAY_NIGHT.nightStartHour - 1, 59)}`;
+const NIGHT_WINDOW = `${clock(DAY_NIGHT.nightStartHour, 0)}–${clock(DAY_NIGHT.dayStartHour - 1, 59)}`;
 
 const GPS_LABEL: Record<GpsStatus, string> = {
   locating: 'LOCATING…',

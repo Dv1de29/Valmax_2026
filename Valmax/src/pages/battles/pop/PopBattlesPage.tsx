@@ -13,16 +13,9 @@ import { ROUTES } from '@/navigation/routes';
 import { apiErrorMessage } from '@/services/api/api-error';
 import type { PopBattleAllowanceApiResponse, PopBattleVariantApiResponse } from '@/services/api/api.types';
 import { getPopBattleAllowance, getPopBattleVariants } from '@/services/api/battles.api';
-import { ElevatedButton, ScreenHeader } from '@/ui-components';
+import { ElevatedButton, ScreenHeader, SettingRow, SettingsSection } from '@/ui-components';
 
-import { SettingRow } from '../../components/setting-row';
-import { SettingsSection } from '../../components/settings-section';
-
-/**
- * Pick a pop-battle variant to host, with how many battles I have left today. Dev entry for now
- * (Settings → Developer menu) until battles get their own place in the app; the battle screens live in
- * `pages/battles/pop/`.
- */
+/** Pick a pop-battle variant to host, with how many battles I have left today. Opened from Profile → Games. */
 export function PopBattlesPage() {
   const router = useRouter();
   const colors = useColors();

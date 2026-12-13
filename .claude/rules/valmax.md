@@ -52,6 +52,7 @@ app/
                                     Explore Nibiru map card, festival line-up (Save set), squad card (→ Profile),
                                     rewards row (Daily spin → wheel, My prizes)
   (tabs)/map.tsx       /map       -> MapPage (festival map)
+  (tabs)/quests.tsx    /quests    -> QuestsPage: the player's quest log, see "Quests" below
   (tabs)/friends.tsx   /friends   -> FriendsPage
   (tabs)/shop.tsx      /shop      -> ShopPage: coins, category chips, sponsor offer, 2-column grid, buy sheet, voucher QR
   (tabs)/profile.tsx   /profile   -> ProfilePage
@@ -64,6 +65,8 @@ app/
   (modals)/spin-wheel.tsx        /spin-wheel                 -> SpinWheelPage, slide-up modal (round wheel button, top right of Home)
   (modals)/prizes/index.tsx      /prizes                     -> PrizesPage: won prizes, status Active/Used/Expired (gift button next to it)
   (modals)/prizes/[id].tsx       /prizes/:id                 -> VoucherPage: QR of the voucher code, stand, expiry; polls until it's used
+  benibiru/capture.tsx           /benibiru/capture           -> BeNibiruCaptureModal (fullScreenModal): back + front photo, auto-publish, share for rewards
+  benibiru/instant/[id].tsx      /benibiru/instant/:id       -> BeNibiruInstantViewer (fullScreenModal): a friend's view-once Instant
 ```
 
 - The `settings/developer/*` screens sit outside the signed-in guard (only `__DEV__` guards them), so in dev builds they open signed out too: Login shows a "Developer menu" link. Use this to test features without logging in or running Spring. Its "Open main app (demo tabs)" row signs in a demo session (`startDemoSession`: no tokens, no profile, like offline) and opens the tab shell; with a Spring backend running, its first 401 signs you out, so log in normally there.
@@ -78,7 +81,7 @@ app/
 - Confirmations ("are you sure?") use `ConfirmDialog` from `@/ui-components` (a themed modal with Cancel + confirm, `destructive` for red), not `Alert.alert`, which has no buttons on web.
 - Headers: navigation headers are off. Every page starts with `<ScreenHeader title="..." />` from `@/ui-components` (`eyebrow` for the small uppercase line above the title, `subtitle`, `showBack` on pushed screens, `right` for `IconButton` actions). It handles the notch and status-bar inset. Exceptions: Home (its own `HomeHeader`) and Map (full-bleed, no header).
 - Navigate with `useRouter()` from `expo-router` and the URLs in `src/navigation/routes.ts`: `router.push(ROUTES.settings)`, `router.back()`. Don't write URL strings inline. Typed routes are on, but they mistype index screens (`/settings/index` instead of `/settings`), so `ROUTES` is the one place that types URLs. Add an entry for every new screen.
-- Sub-pages of a screen live inside its page folder and may use its components: `pages/settings/developer/DeveloperPage.tsx` uses `pages/settings/components/`. Once a component is needed by unrelated pages, move it to `ui-components/`.
+- Sub-pages of a screen live inside its page folder and may use its components. Once a component is needed by unrelated pages, move it to `ui-components/` (as `SettingRow` / `SettingsSection` were, once Profile needed them).
 - Dev-only UI: gate it with `__DEV__` in the page **and** wrap its route in `<Stack.Protected guard={__DEV__}>` so a production build can't reach it even by deep link.
 - Icons: `lucide-react-native` (`<Settings color={color} size={24} />`) everywhere, tab bar included.
 
@@ -109,7 +112,7 @@ app/
 - Surfaces are solid. The one brand gradient (`colors.brand.gradientStart → gradientEnd`) is allowed only on primary buttons, XP progress (bar, level ring), the voucher ticket and the logo mark; plus the dark fade on the map card's image. No page glows, no gradient cards, no neon borders; shadows only from `Elevation` (kept faint).
 - Layout constants in `constants/theme.ts`: `ScreenPadding` (20, the side margin of every screen), `Radius` (sm 12, md 18, lg 24 for cards, xl 32 for sheets, pill), `Type` (display, title, heading, subheading, body, caption, label = small uppercase eyebrow, button), `Elevation`, `IconSize`.
 - Artwork (map card, line-up art) stays dark in both modes: use `colors.festival` (`night`, `glass`, `veil`, `cyan`, `neon`, `onArt`, `onArtMuted`) on it, never `text.*`/`surface.*`, which flip with the mode. `colors.brand.glass` is only the floating tab bar.
-- Building blocks in `@/ui-components` (reuse them before styling by hand): `Card` (default / sunken), `SectionHeader` (eyebrow, title, action), `PressableScale` (spring press + optional haptic; `outerStyle={{ flex: 1 }}` to fill a row), `GradientFill` (for the allowed cases above), `StatusBadge`, `CoinBalance`, `XpBar`, `LevelBadge`, `EmptyState`, plus `ElevatedButton`, `TextField`, `SearchBar`, `BottomSheet`, `ConfirmDialog`, `IconButton`. `ScreenHeader` puts `right` actions on the title row (next to Back on pushed screens), so they never float alone.
+- Building blocks in `@/ui-components` (reuse them before styling by hand): `Card` (default / sunken), `SectionHeader` (eyebrow, title, action), `PressableScale` (spring press + optional haptic; `outerStyle={{ flex: 1 }}` to fill a row), `GradientFill` (for the allowed cases above), `StatusBadge`, `CoinBalance`, `XpBar`, `LevelBadge`, `EmptyState`, plus `ElevatedButton`, `TextField`, `SearchBar`, `BottomSheet`, `ConfirmDialog`, `IconButton`, `SettingsSection` + `SettingRow` (titled card of icon rows with a chevron: Settings, Developer menu, Profile's Leaderboard and Games), and `SegmentedControl` (equal-width tabs in a sunken track: the leaderboard's Daily / Festival, `AppearancePicker`). `ScreenHeader` puts `right` actions on the title row (next to Back on pushed screens), so they never float alone.
 - Motion: Reanimated, short springs, staggered `FadeInDown` on Home; every animation respects `useReducedMotion()`. On web, entering animations are skipped (they freeze half-way there). An absolute `Svg` needs `width="100%" height="100%"` or web draws it 300×150.
 
 ## Calling the backend
@@ -154,11 +157,59 @@ app/
 
 - `src/modules/valmax-map/` is the vendored `valmax-map-rn` module (Nibiru 2026: pan/zoom, fog of war, quests, Hidden Packages, organizer demo drawer). Its `README.md` documents the props and the Spring Boot JSON contract for `/api/map/*`, `/api/tasks/*` and `/api/drops/*`.
 - `pages/map/MapPage` renders `<ValmaxFestivalMap />` full-bleed (no `ScreenHeader`: the HUD sits at the status-bar inset, lower when pushed, next to a floating back button), and passes `safeAreaInsets` (top = that HUD offset, the system bottom inset) plus `bottomOverlay`: the floating tab bar's height + gaps (`useTabBarScroll().bottomSpace` minus the safe area), 0 when `pushed`. The map runs under the bar and the HUD, and can always be dragged clear of both; the venue sheet opens in a transparent `Modal` above the bar. Don't rely on the module's hardcoded inset defaults.
-- It runs on the module's in-memory demo backend (`USE_MOCK_API = true` in `src/services/valmaxMapApi.ts`), so it needs no login or Spring. Its HTTP client uses `fetch` and its own base URL. Once the backend has these endpoints, give `<ValmaxFestivalMap api={...} />` an adapter built on `services/api/client.ts` (a `map.api.ts` implementing `ValmaxMapApi`), instead of flipping `USE_MOCK_API`.
-- Discovery is location-based, no QR: `useFestivalLocation` follows the GPS (`expo-location`, filtered at 25 m accuracy + EMA-smoothed), mapped by `utils/gpsCalibration.ts` (5 surveyed GCPs → thin-plate spline, exact fence polygon from the Blender build in `data/grounds.ts`), or a simulated walk (WALK in the HUD: tap/hold the map, arrows/WASD on web; "Walk here (demo)" in a sheet). Off-site shows an OFF-SITE pill; the DEMO drawer's "Anchor GPS here" (10x / 25x / 50x, default 25x, "Re-anchor here") maps real steps from the North Entrance for indoor demos, with an indoor `GPS_ANCHOR` profile (High accuracy, 0.5 s / 0 m, ≤ 150 m, no smoothing, 350 ms glide) while real GPS keeps `GPS_ONSITE` (BestForNavigation, 2 s / 3 m, ≤ 25 m, EMA); the drawer's diagnostics line shows fix age, accuracy, OS delay and dropped readings. GPS ticks never set React state (positions and diagnostics are refs read on demand). Every position goes to `ctl.actions.explore`, which clears a fog trail inside the fence and auto-unlocks pins within real-world metres (30 m landmarks) / collects packages. % DISCOVERED counts only the fence and snaps to 100 at 96 %. Trail and demo-backend state are saved with AsyncStorage (localStorage on web); Reset Fog clears them.
+- **Data, signed in:** `MapPage` passes `api={new FestivalMapApi()}` (`services/map/festival-map-api.ts`, implements the module's `ValmaxMapApi`). Never flip `USE_MOCK_API`. Without a profile (dev demo session, offline) it passes nothing, so the module uses its on-phone demo backend (`USE_MOCK_API = true`).
+  - **Unlocked places and pin XP:** backend (`map.api.ts` `getMapState`, `unlockMapPin`). Walking up to a place pays real XP once; that's on the leaderboard.
+  - **Tasks on pins:** the backend's QR tasks and activities with a place, with my status. Ids are `qr:<uuid>` / `activity:<uuid>` (`parseMapTaskId`); they drive the pins' counts. A pin's sheet lists them with the Quests tab's own cards (`renderPinQuests` → `PinQuests`, from the quest board, see "Quests"); without that prop the module's own cards use one button each (`actionLabel`, through `onOpenTask`). Claim / Complete aren't used. **Task XP never goes through the map.**
+  - **Hidden packages:** backend too (`claimMapDrop`), one shared set. Walking up to one collects it if nobody was faster, for real XP (`rewardXp × multiplier`, no perks). The demo drawer's crowd bottleneck calls `devSpawnMapDrop` in dev builds and the organizer `spawnMapDrop` otherwise.
+  - **The HUD's XP** = pin XP + package XP (map XP), not my total XP and not task XP.
+  - **Reset Fog (dev):** `resetMapUnlocks` (`DELETE /api/dev/map/unlocks`). XP already earned stays, and walking up again pays again. Packages are shared, so they stay.
+  - **Refresh:** `refreshSignal` changes when the Map tab regains focus and on `TASK_COMPLETED`, `DROP_SPAWNED` and `DROP_COLLECTED`. A task done elsewhere shows as done, and a package appears or disappears for everyone.
+- Discovery is location-based, no QR: `useFestivalLocation` follows the GPS (`expo-location`, filtered at 25 m accuracy + EMA-smoothed), mapped by `utils/gpsCalibration.ts` (5 surveyed GCPs → thin-plate spline, exact fence polygon from the Blender build in `data/grounds.ts`), or a simulated walk (WALK in the HUD: tap/hold the map, arrows/WASD on web; "Walk here (demo)" in a sheet). Off-site shows an OFF-SITE pill; the DEMO drawer's "Anchor GPS here" (10x / 25x / 50x, default 25x, "Re-anchor here") maps real steps from the North Entrance for indoor demos, with an indoor `GPS_ANCHOR` profile (High accuracy, 0.5 s / 0 m, ≤ 150 m, no smoothing, 350 ms glide) while real GPS keeps `GPS_ONSITE` (BestForNavigation, 2 s / 3 m, ≤ 25 m, EMA); the drawer's diagnostics line shows fix age, accuracy, OS delay and dropped readings. GPS ticks never set React state (positions and diagnostics are refs read on demand). The player marker has a heading arrow (`hooks/usePlayerHeading.ts`). It points along the movement, or follows the compass after 2.5 s standing still on GPS or anchor. It turns the shorter way round and never sets React state. Every position goes to `ctl.actions.explore`, which clears a fog trail inside the fence and auto-unlocks pins within real-world metres (30 m landmarks) / collects packages. % DISCOVERED counts only the fence and snaps to 100 at 96 %. Trail and demo-backend state are saved with AsyncStorage (localStorage on web); Reset Fog clears them.
 - `fit="auto"`: full-bleed cover on portrait phones (the HUD floats over the map, no black bars, opens centred on the player), the whole map below the HUD on wide screens; max zoom 3.5× the cover size. Only the canvas box pans/zooms (no double-tap; wheel zoom on web). Pan/pinch are explicit UI-thread worklets that only write shared values (pinch re-bases on finger-count changes, pan is one-finger only); React learns the zoom only when a zoom settles (`onZoomEnd`), so a pinch never re-renders anything. The canvas holds only the map, fog (a GPU texture on Android during gestures) and ripples; pins, labels, packages and the player dot live in a screen-space overlay at native scale (crisp on Retina), placed on the UI thread from the camera (`mapCamera.ts`). Text labels: primary landmarks only, decluttered. Minor spots reveal / unlock only their own footprint, clamped by neighbour spacing (`logic/spotFootprints.ts`, `data/spotFootprints.ts`).
+- **Backend places:** `GET /api/map/locations` (`services/api/map.api.ts` `getMapLocations`) lists the map's pins as stored in the backend, by the same `pinId` as the pin `id`s in `nibiru_pins.json`. Tasks come with `location: { pinId, name } | null` (activities, QR codes; pop battles have none), which is how a map adapter will put backend tasks on the right pin. The backend keeps a copy of `nibiru_pins.json`, so when you change the pins file, copy it to `backend/src/main/resources/map/` too.
 - Selly (`src/selly/`, `expo-audio`): a voiced host. Her briefing card plays once on the first map visit (AsyncStorage flag, cleared by Reset Fog). It has timed Romanian captions, task pills and a camera tour that stops when the user drags or zooms. Afterwards she becomes a co-pilot avatar under the HUD that reacts to landmark unlocks and packages (`ctl.achievements` event log). All audio goes through one module-level channel in `useSellyVoice`: one clip at a time, and old players are always stopped with `pause()` + `release()` (`remove()` alone keeps playing on native). Different reactions queue (one slot, 250 ms gap); the same line is deduped, with a 2.5 s cooldown. `MapPage` passes `active={useIsFocused()}` so she stops off-screen. Clips and avatar are optional files in `assets/selly/` (`require.context`, no code change to swap). Copy and timings are in `sellyScript.ts`; DEMO drawer → Replay Selly Briefing / Test … Voice.
-- The module keeps its own neon palette and file layout. App style rules (tokens, `@/` imports) don't apply inside it. Local patches: `StyleSheet.absoluteFillObject` → `absoluteFill` (removed in RN 0.88); the location-based discovery, compact HUD and viewport rework above (documented in its README).
+- Day/Night artwork follows the device clock (`hooks/useDayNightVariant.ts`, hours in `DAY_NIGHT` in `config.ts`: day 07:00–19:59). It is checked every minute and when the app comes back to the foreground. The HUD ☀/☾ button pins a theme for the session. DEMO drawer → Map theme → AUTO, or Reset Fog, goes back to local time. Only the base image changes, so pan/zoom, the fog trail and Selly are kept.
+- The module keeps its own neon palette and file layout. App style rules (tokens, `@/` imports) don't apply inside it. Local patches: `StyleSheet.absoluteFillObject` → `absoluteFill` (removed in RN 0.88); the location-based discovery, compact HUD and viewport rework above (documented in its README); `onOpenTask` + `FestivalTaskDto.actionLabel` (one host-run button per task; the sheet closes first, since it's a Modal) and `refreshSignal`.
+
+## BeNibiru
+
+- A BeReal-style prompt: a dual photo (back + front camera) shared with friends as a view-once Instant. Copy is Romanian. Timings, copy and rewards are in `constants/benibiru.ts` (`BENIBIRU`, `BENIBIRU_COPY`, `BENIBIRU_REWARDS`).
+- **State:** the persisted `store/benibiru` slice holds:
+  - `cycle`: `{ id, triggerAt, completedAt, dismissed }`;
+  - `mine`: my latest Instant;
+  - `friends`: friends' Instants, seeded with 3 demo friends from `demo-instants.ts`;
+  - `viewedIds` and `claimedRewardKeys` (`CAPTURE:<cycleId>` / `SHARE:<cycleId>`, from `rewardKey` in `utils/benibiru-cycle.ts`).
+  Renaming this field bumped the root persist `version` to 2, with a migration that drops older BeNibiru state.
+  Photos are `{ kind: 'uri' }` (camera files) or `{ kind: 'scene' }`, drawn by `pages/benibiru/components/ScenePhoto` (SVG festival scenes, used for demo friends and the demo capture). Cycle maths is in `utils/benibiru-cycle.ts`.
+- **Cycle:** `components/benibiru/BeNibiruProvider` wraps the root Stack, inside `ToastProvider`, and is on only while signed in.
+  - Its `use-benibiru-cycle` starts a cycle that triggers 45–90 s later and is live for 2 minutes.
+  - After a capture, or once the 2 minutes run out, the next cycle starts after a 30-minute cooldown.
+  - Timers re-check at each boundary, at least once a minute, and when the app comes back to the foreground.
+  - While a cycle is live and not dismissed, it draws `BeNibiruBanner` (⚡ TIME TO BeNibiru!, countdown, Fă poza / Mai târziu) through `WindowOverlay`. On iOS that's `FullWindowOverlay`, so the banner also shows over native modals. It's hidden on `/benibiru/*` routes.
+- **Notifications:** `services/notifications/benibiru-notifications.ts` (a no-op `.web.ts` on web) uses local notifications only, never push tokens, so it works in Expo Go.
+  - One scheduled request (id `benibiru-cycle`), on the Android channel `benibiru-alerts` (MAX importance, vibration, sound).
+  - The handler hides BeNibiru alerts while the app is `active`; the in-app banner shows instead.
+  - Tapping a notification opens the capture screen, through `addNotificationResponseReceivedListener` or, on a cold start, `getLastNotificationResponse()` followed by a clear.
+  - Publishing a capture cancels and dismisses the notification.
+- **Capture:** `pages/benibiru/use-dual-capture.ts` takes the back photo, flips to `facing="front"` (waits for `onCameraReady` or 800 ms, then 600 ms to settle) and takes the front one. A failed shot falls back to a demo scene.
+  - Without a camera (web, simulator, permission denied), `CameraFallback` offers "Generează BeNibiru demo"; the viewfinder also has a Demo button.
+  - The capture is published automatically, locally (friends-only; there's no Instants backend yet).
+- **Rewards:** two kinds, each at most once per cycle (not per photo), so retakes and the Demo button can't farm.
+  - `CAPTURE`: +50 coins and +100 XP. `CapturePreview` claims it as soon as a fresh capture is published, and again for an unclaimed earlier one (offline before). Toast: "BeNibiru publicat pentru prieteni!".
+  - `SHARE`: +100 coins and +150 XP, the "Distribuie pe Social Media (Bonus …)" CTA. It renders the card with `react-native-view-shot` and shares it through `expo-sharing`, then claims the bonus. On web, `share-dual-photo.web.ts` uses `navigator.share` and never imports view-shot.
+  - Both go through the `claimReward(type, instant)` thunk → `POST /api/benibiru/rewards { type, cycleId, captureId }`. The key is marked claimed before the request; a 409 `reward_already_claimed` counts as claimed.
+  - Any other failure (offline, server down) releases the key. The preview's reward row then shows Reîncearcă, and the share CTA can be tapped again. Publishing and the preview never wait for the server.
+  - In a demo session (no user), rewards are local only, with the same toasts and status.
+  - `use-benibiru-rewards.ts` tracks pending and failed per type and shows the toasts. Reset Demo clears `claimedRewardKeys` and starts a new cycle.
+- **Friends:** `pages/friends/components/benibiru-instants` adds a row at the top of the Friends tab:
+  - my status pill (active, or "Fă BeNibiru");
+  - one bubble per friend's Instant: a cyan→pink ring and "Instant nou · 1x" while unopened; a grey ring and "Deschis" once viewed, and tapping a viewed one only shows a toast.
+  - The viewer shows the Instant for 6 s and marks it viewed when it unmounts. An Instant that was already viewed when the viewer opened closes it with a toast.
+- **Demo triggers:** Developer menu → BeNibiru, and the map's DEMO drawer (`MapPage` passes `demoActions`, which the map module renders generically through `MapDemoActionGroup`). Three actions:
+  - Trigger BeNibiru Now;
+  - Notify BeNibiru in 5s (with a toast);
+  - Reset Demo Instants: a new cycle, fresh demo friends, and no viewed or rewarded ids.
+- Toasts: `useToast()` from `components/toast/ToastProvider` (`{ title, message?, tone: 'info' | 'success' | 'reward' }`), one at a time at the top.
 
 ## Squads
 
@@ -168,6 +219,15 @@ app/
 - Removing things (kick, and later unfriend, delete, …) is optimistic, as in `useMySquad.kick`: update the UI at once, call the API, put the old state back with an error on failure, then refetch to match the server. Never add timed delays before refetching: the backend commits before it responds, so the next GET already sees the change.
 - Invite screen `pages/profile/squad-invite/SquadInvitePage` (`/squad/invite`): search plus a paged `UserListSection` of `GET /api/squads/me/invitable` (your friends not in your squad) and an "n spots left" line. Rows with `canInvite` get `InviteFriendButton` (Invite → Invited, which sends an invite; they join by accepting). `ALREADY_INVITED` shows "Invited". `IN_SQUAD` shows no button, just a red note "Already in a squad" under the username (`UserRow` `note` with `tone: 'error'`, via `UserListSection` `getNote`).
 - Not in a squad: `MySquad` shows "No squad yet" in the squad-name style and two buttons side by side: **Create squad** (`CreateSquadSheet`, name 1-40 chars) and **Join with code** (`JoinSquadSheet`, code; case and a `VALMAX-` prefix are fine). Both are thin configs of `components/single-field-sheet/SingleFieldSheet` (one field + submit, resets on open, API field/code errors shown under the field) and call `useMySquad().create` / `.join`, which switch the card to the squad. Drawers use `BottomSheet` from `@/ui-components` (slides up over a scrim, stays above the keyboard, `showCloseButton` adds a ✕ left of the title). It also lists pending invites (`useMySquad().invites`, from `GET /api/squads/invites`) as `SquadInviteRow`s with ✕ (optimistic decline) and Accept, which joins and switches the card to the squad.
+
+## Quests
+
+- `pages/quests/QuestsPage` (Quests tab) shows `GET /api/quests` (`quests.api.ts` `getQuestBoard`): every playable task (QR, activity, pop battle) with my `status` (`AVAILABLE | IN_PROGRESS | COMPLETED | LOCKED` + `lockReason`), plus totals and today's battles. `use-quest-board.ts` loads it (and the wheel, for the daily row) on focus and again on the socket's `TASK_COMPLETED` / `BATTLE_FINISHED`; a quest that turned completed since the last load triggers `QuestCelebration`.
+- The screen splits the board in `sections()`: featured (`FeaturedQuest`), limited-time with live countdowns (`LimitedQuestCard`, `endsAt` set), daily (`DailyStrip`: spin + battle charges), the main list (`QuestCard`, expandable, with `QuestFilterBar` filters and a cycling sort), discover (`SecretQuestCard` for undiscovered secrets, `BattleQuestCard` for 1v1 battles) and the completed shelf. Each quest shows in exactly one section.
+- Actions never fake anything: they route to the existing flows (`quest-meta.ts` `primaryAction`): QR → scanner, activity → `ROUTES.activity` (QR for staff), battle → host / scan to join, daily spin → wheel.
+- Look: `colors.quest` (white cards on the light background, graphite in dark), pink accent, sky-blue secondary, no purple, no gradients. The starfield behind the header shows in dark mode only; orbit lines are thin SVG, not glow.
+- The same quests live on the map: each quest's `pinId` (its `MapLocation.pinId`) is a `nibiru_pins.json` pin id. Signed in, `MapPage` passes the map `renderPinQuests`, so a pin's sheet lists `PinQuests`: the Quests tab's own `QuestCard` / `SecretQuestCard`. Their `onAction` gets the map's `leave(go)`, which closes the sheet (a Modal) and navigates once it's gone. Quests without a pin (pop battles) aren't on the map.
+- The venue / package sheet (`VenueBottomSheet`) is drawn in solid colours from a `SheetPalette` (`sheetPalette.ts`; default: neutral dark). `MapPage` passes one built from `colors.quest`, so in light mode it's the app's light background with white cards, and graphite in dark: no gradients, glow, italics or all-caps there. Its own `TaskCard` (used without `renderPinQuests`, e.g. the demo session) follows the same palette.
 
 ## QR tasks
 
@@ -183,11 +243,19 @@ app/
 - Staff: scanning a player's QR in the in-app scanner (or its link) opens `StaffClaimPage` (`/tasks/activity/claim/<code>`). It shows the preview (avatar, name, activity, points), then Confirm → "Confirmed!" with "Scan the next player". Server errors (not staff, expired, used, own QR) show as messages.
 - Socket: `services/realtime/task-socket.ts` keeps one WebSocket to `<API_HOST>/ws` while signed in (`useTaskSocket` in the root layout). It authenticates with the access token as its first message, and a 1008 (rejected token) triggers one API call to refresh it. It reconnects with backoff (1 s up to 30 s) and immediately when the app returns to the foreground. `onSocketEvent` / `onSocketReady` subscribe.
 - `TASK_COMPLETED` (staff confirmed my activity) opens `ActivityResultPage` (`/tasks/activity/session/<sessionId>`) from anywhere in the app. That page loads the session from the server, so it also works after a missed event. Done → `router.dismissTo(home)`.
-- Sockets miss events while down. Any screen waiting for one must re-check the server on `onSocketReady` and on returning to the foreground (see `use-activity-claim.ts`). Push notifications for a closed app come later.
+- Sockets miss events while down. Any screen waiting for one must re-check the server on `onSocketReady` and on returning to the foreground (see `use-activity-claim.ts`). No push notifications: a closed app gets nothing (decided; no dev build / Firebase).
+- Handle only the event types you mean: `SocketEventApi` is a union of task, battle and social events, so check `event.type` explicitly (never "anything but X"). To react inside a component, use `useSocketEvent(types, handler)` (`hooks/use-socket-event.ts`).
+
+## Notifications
+
+- Friend and squad events from the socket (`FRIEND_REQUEST`, `FRIEND_REMOVED`, `SQUAD_INVITE`, `SQUAD_KICKED`, `SQUAD_DELETED`) become notifications in `useSocialNotifications` (root layout, signed in). The text and where a tap goes (Friends or Profile) are in `utils/social-notification.ts`; add a case there for a new kind.
+  - **App open:** `showInAppNotification` (`services/notifications/in-app-notifications.ts`) → `components/NotificationBanner` (root layout): slides down under the status bar, hides after 4 s, tap opens the `href`, a newer one replaces it.
+  - **App in the background:** `showPhoneNotification` (`services/notifications/phone-notifications.ts`, `expo-notifications` local notifications, works in Expo Go). Permission is asked once at sign-in. Only while the OS keeps the app and socket alive (minutes on Android, less on iOS); not on web.
+- Screens showing that data reload live: Friends on `FRIEND_REQUEST` / `FRIEND_REMOVED`, Profile's squad section on the three squad events (`useSocketEvent`).
 
 ## Pop battles
 
-- **Entry for now:** Settings → Developer menu → Pop battles (`pages/settings/developer/pop-battles/PopBattlesPage`). It lists the variants and "n of 3 battles left today" (`battles.api.ts`).
+- **Entry:** Profile → Games → Pop battles (a `SettingsSection` under the squad) opens `pages/battles/pop/PopBattlesPage` (`/battles/pop`, `ROUTES.popBattles`, signed-in group). It lists the variants and "n of 3 battles left today" (`battles.api.ts`). Pop battles have no map place (`location`): they're played between two players anywhere.
 - **Host:** `pages/battles/pop/HostBattlePage` (`/battles/pop/host/<taskId>`, hook `use-host-battle.ts`). One `hostPopBattle` call, then the join QR (`battleJoinLink`, `colors.qr`) with a 2-minute countdown, "Get a new code" and Cancel.
   - It opens the battle on the socket's `BATTLE_STARTING`, or on re-checking `getPopBattle` after a reconnect or return to the foreground.
   - Leaving without cancelling is fine: the code expires.
@@ -198,4 +266,11 @@ app/
   - **Time:** phases (countdown → playing → deciding → finished) come from the server's `startsAt`/`endsAt` plus the offset from `serverNow`, not the phone's clock.
   - **Updates:** the opponent's bar and the result come from `BATTLE_PROGRESS`/`BATTLE_FINISHED`. Each report's response and a reload on reconnect, on foreground, and 2 s after the end cover missed events.
   - **Result:** "You won!" / "You lost" / "It's a draw!", with both counts and the XP. Done → `dismissTo(home)`.
+
+## Leaderboard
+
+- Profile → Leaderboard (a `SettingsSection` under the squad, above Games) opens `pages/leaderboard/LeaderboardPage` (`/leaderboard`, `ROUTES.leaderboard`, signed-in group).
+- `SegmentedControl` at the top: **Daily** (XP earned today, the default) / **Festival** (all XP). Below it, "Your place" (`#rank · XP`, or a nudge while I have none on that board), then the top 50 (`LeaderboardRow`: rank, with a filled badge for the top 3; avatar; name; XP; my row tinted).
+- **Fetched only when shown** (`use-leaderboard.ts`): on open, on each tab switch and on returning to the screen (`useLoadOnFocus`). No polling and no socket. Each tab keeps its last result on screen while it refreshes; an error only replaces a tab that has nothing to show.
+- `leaderboard.api.ts` `getLeaderboard(period)`. Types: `LeaderboardApiResponse`, `LeaderboardEntryApiResponse`, `LeaderboardPeriodApi`.
 

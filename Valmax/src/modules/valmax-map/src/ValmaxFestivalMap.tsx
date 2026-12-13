@@ -13,6 +13,7 @@ import { SecretDropsLayer } from './components/SecretDropsLayer';
 import { UnlockBanner } from './components/UnlockBanner';
 import { UnlockRipple } from './components/UnlockRipple';
 import { ValmaxHud, hudClearance, type HudFilter } from './components/ValmaxHud';
+import type { SheetPalette } from './components/sheetPalette';
 import { VenueBottomSheet, type VenueSheetContent } from './components/VenueBottomSheet';
 import { ENTRANCE_PIN_ID, GPS, ZOOM } from './config';
 import { DEFAULT_MAP_MODEL, buildMapModel } from './data/pins';
@@ -26,7 +27,7 @@ import { SellySpotlight } from './selly/SellySpotlight';
 import { useSellyStage } from './selly/useSellyStage';
 import type { ValmaxMapApi } from './services/apiTypes';
 import { FONT, VX, categoryColor } from './theme';
-import type { MapPin, MapVariant, NibiruPinsFile, SecretDropDto, SheetTarget } from './types';
+import type { FestivalTaskDto, MapDemoActionGroup, MapPin, MapVariantMode, NibiruPinsFile, SecretDropDto, SheetTarget } from './types';
 import { metersBetweenPx } from './utils/gpsCalibration';
 
 export interface ValmaxFestivalMapProps {
@@ -34,20 +35,36 @@ export interface ValmaxFestivalMapProps {
   api?: ValmaxMapApi;
   /** Defaults to the bundled assets/nibiru_pins.json. */
   pinsFile?: NibiruPinsFile;
-  initialVariant?: MapVariant;
+  initialVariant?: MapVariantMode;
   /** auto (default): full-bleed cover on portrait phones, the whole festival below the HUD on wide screens. */
   fit?: MapFit;
   /** Show the DEMO pill + organizer crowd-control drawer. */
   showDemoControls?: boolean;
+  demoActions?: MapDemoActionGroup;
   /** Pass values from react-native-safe-area-context if you use it. */
   safeAreaInsets?: { top?: number; bottom?: number };
   /** Floating UI over the bottom of the map, above the safe area (e.g. a floating tab bar's height + gaps). */
   bottomOverlay?: number;
   active?: boolean;
   onPinPress?: (pin: MapPin) => void;
+  /** Tasks with an `actionLabel` show one button calling this (the host app runs the task), instead of Claim / Complete. */
+  onOpenTask?: (task: FestivalTaskDto) => void;
+  /** Change it to reload the map state from the API (e.g. when the screen regains focus). */
+  refreshSignal?: number;
   onDropPress?: (drop: SecretDropDto) => void;
+  /**
+   * The host app's own quest list for a pin, shown in its sheet instead of the built-in task cards (so the
+   * map shows the same quests as the app's quest board). To navigate from it, call `leave(go)`: it closes the
+   * sheet, then runs `go` once it's gone.
+   */
+  renderPinQuests?: (pin: MapPin, leave: (go: () => void) => void) => React.ReactNode;
+  /** Solid colours of the venue / package sheet, e.g. from the host app's light or dark theme. */
+  sheetPalette?: SheetPalette;
   style?: StyleProp<ViewStyle>;
 }
+
+/** How long the venue sheet takes to slide away before a task's screen opens. */
+const SHEET_CLOSE_MS = 300;
 
 /** On-screen radius (px) around a marker where a Walk Mode tap opens the marker instead of walking. */
 const MARKER_HIT_PX = 22;
@@ -56,18 +73,31 @@ const MARKER_HIT_PX = 22;
 export function ValmaxFestivalMap({
   api,
   pinsFile,
-  initialVariant = 'night',
+  initialVariant = 'auto',
   fit = 'auto',
   showDemoControls = true,
+  demoActions,
   safeAreaInsets,
   bottomOverlay = 0,
   active = true,
   onPinPress,
+  onOpenTask,
+  refreshSignal,
   onDropPress,
+  renderPinQuests,
+  sheetPalette,
   style,
 }: ValmaxFestivalMapProps) {
   const model = useMemo(() => (pinsFile ? buildMapModel(pinsFile) : DEFAULT_MAP_MODEL), [pinsFile]);
   const ctl = useValmaxMap({ api, model, initialVariant });
+  const { refresh } = ctl.actions;
+  const firstRefreshSignal = useRef(refreshSignal);
+  useEffect(() => {
+    // The first load already happens on mount; only later changes reload.
+    if (refreshSignal === firstRefreshSignal.current) return;
+    firstRefreshSignal.current = refreshSignal;
+    void refresh();
+  }, [refreshSignal, refresh]);
   const scale = useSharedValue(1);
   const viewport = useRef<MapViewportHandle>(null);
   const selly = useRef<SellyHostHandle>(null);
@@ -209,7 +239,22 @@ export function ValmaxFestivalMap({
   const onClaim = useCallback((id: string) => void claimTask(id), [claimTask]);
   const onComplete = useCallback((id: string) => void completeTask(id), [completeTask]);
   const closeSheet = useCallback(() => setSheet(null), []);
-  const toggleVariant = useCallback(() => ctl.setVariant(ctl.variant === 'night' ? 'day' : 'night'), [ctl]);
+  // The sheet is a Modal, which would cover a screen the host pushes: close it, then open the task once it's gone.
+  const openTask = useMemo(
+    () =>
+      onOpenTask &&
+      ((task: FestivalTaskDto) => {
+        setSheet(null);
+        setTimeout(() => onOpenTask(task), SHEET_CLOSE_MS);
+      }),
+    [onOpenTask],
+  );
+  const leaveSheet = useCallback((go: () => void) => {
+    setSheet(null);
+    setTimeout(go, SHEET_CLOSE_MS);
+  }, []);
+  const { variant, setVariant } = ctl;
+  const toggleVariant = useCallback(() => setVariant(variant === 'night' ? 'day' : 'night'), [variant, setVariant]);
   const toggleWalk = useCallback(() => setWalkMode((w) => !w), []);
 
   const onWalkToNextZone = useCallback(() => {
@@ -259,6 +304,21 @@ export function ValmaxFestivalMap({
     [ctl.discoveredPercent, ctl.unlockedPinIds.size, model.pins.length, ctl.activeDrops.length, ctl.totalXp],
   );
 
+  const extraDemoActions = useMemo<MapDemoActionGroup | undefined>(
+    () =>
+      demoActions && {
+        title: demoActions.title,
+        actions: demoActions.actions.map((action) => ({
+          ...action,
+          onPress: () => {
+            setDemoOpen(false);
+            action.onPress();
+          },
+        })),
+      },
+    [demoActions],
+  );
+
   const onReplayBriefing = useCallback(() => {
     setDemoOpen(false);
     selly.current?.replayBriefing();
@@ -283,7 +343,7 @@ export function ValmaxFestivalMap({
       imageWidth={model.width}
       imageHeight={model.height}
       circles={ctl.revealCircles}
-      variant={ctl.variant}
+      variant={variant}
       cleared={ctl.mapComplete}
     />
   );
@@ -315,7 +375,7 @@ export function ValmaxFestivalMap({
       />
       {showDrops ? <SecretDropsLayer drops={ctl.activeDrops} camera={camera} selectedDropId={selectedDropId} onPressDrop={onPressDrop} /> : null}
       {stage.spotlight && stage.mainStage ? <SellySpotlight camera={camera} point={stage.mainStage} /> : null}
-      <PlayerDot x={player.x} y={player.y} camera={camera} imageWidth={model.width} imageHeight={model.height} source={player.source} />
+      <PlayerDot x={player.x} y={player.y} camera={camera} imageWidth={model.width} imageHeight={model.height} heading={player.heading} source={player.source} />
     </>
   );
 
@@ -343,7 +403,7 @@ export function ValmaxFestivalMap({
         topInset={insets.top}
         discoveredPercent={ctl.discoveredPercent}
         totalXp={ctl.totalXp}
-        variant={ctl.variant}
+        variant={variant}
         onToggleVariant={toggleVariant}
         filters={filters}
         filter={ctl.filter}
@@ -379,6 +439,10 @@ export function ValmaxFestivalMap({
         onWalkHere={onWalkHere}
         onClaimTask={onClaim}
         onCompleteTask={onComplete}
+        onOpenTask={openTask}
+        leaveSheet={leaveSheet}
+        renderPinQuests={renderPinQuests}
+        palette={sheetPalette}
       />
 
       {showDemoControls ? (
@@ -404,7 +468,11 @@ export function ValmaxFestivalMap({
           onUnlockAll={onUnlockAll}
           onReplayBriefing={onReplayBriefing}
           onTestReaction={onTestReaction}
+          variant={variant}
+          variantMode={ctl.variantMode}
+          onVariantMode={setVariant}
           onResetFog={onResetFog}
+          extraActions={extraDemoActions}
           onClose={closeDemo}
           stats={demoStats}
           apiMode={ctl.apiMode}

@@ -1,5 +1,7 @@
 package com.example.backend.task;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -23,6 +25,21 @@ public interface TaskSessionRepository extends JpaRepository<TaskSession, UUID> 
     Optional<TaskSession> findFirstByTaskIdAndCreatedByIdAndStatusOrderByCreatedAtDesc(
             UUID taskId, UUID userId, TaskSessionStatus status);
 
+    /** Sessions in those statuses where the user is a joined member, with their tasks (the quest board). */
+    @Query("""
+            select s from TaskSession s join fetch s.task join s.members m
+            where m.user.id = :userId and m.status = com.example.backend.task.TaskSessionMemberStatus.JOINED
+              and s.status in :statuses
+            """)
+    List<TaskSession> findJoinedByMember(UUID userId, Collection<TaskSessionStatus> statuses);
+
     /** A session, only if that user started it. */
     Optional<TaskSession> findByIdAndCreatedById(UUID id, UUID userId);
+
+    /** Each of these tasks the user has a session of, with that session's status: {@code [taskId, status]} rows. */
+    @Query("""
+            select s.task.id, s.status from TaskSession s join s.members m
+            where m.user.id = :userId and s.task.id in :taskIds
+            """)
+    List<Object[]> findStatusesForMember(UUID userId, Collection<UUID> taskIds);
 }

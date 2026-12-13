@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { ChevronRight, Mail, Settings, SlidersHorizontal, UserRound } from 'lucide-react-native';
+import { ChevronRight, Mail, Settings, SlidersHorizontal, Trophy, UserRound, Zap } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -14,13 +14,13 @@ import type { PlayerProgressApiResponse } from '@/services/api/api.types';
 import { getMyProgress } from '@/services/api/users.api';
 import { useAppSelector } from '@/store';
 import { selectCurrentUser } from '@/store/auth/auth.slice';
-import { EmptyState, IconButton, ScreenHeader, SectionHeader } from '@/ui-components';
+import { EmptyState, IconButton, ScreenHeader, SectionHeader, SettingRow, SettingsSection } from '@/ui-components';
 
 import { ProfileHeader } from './components/profile-header';
 import { SquadSection } from './components/squad-section';
 import { useAvatarPicker } from './use-avatar-picker';
 
-/** Profile: personal hero (photo, level, XP, coins), the squad, then account and settings. */
+/** Profile: personal hero (photo, level, XP, coins), the squad, the leaderboard, games (pop battles), then account and settings. */
 export function ProfilePage() {
   const router = useRouter();
   const colors = useColors();
@@ -84,6 +84,26 @@ export function ProfilePage() {
 
           {user && (
             <SquadSection myUserId={user.id} />
+          )}
+
+          {user && (
+            <SettingsSection title="Leaderboard">
+              <SettingRow
+                icon={(color, size) => <Trophy color={color} size={size} />}
+                label="Daily & festival rankings"
+                onPress={() => router.push(ROUTES.leaderboard)}
+              />
+            </SettingsSection>
+          )}
+
+          {user && (
+            <SettingsSection title="Games">
+              <SettingRow
+                icon={(color, size) => <Zap color={color} size={size} />}
+                label="Pop battles"
+                onPress={() => router.push(ROUTES.popBattles)}
+              />
+            </SettingsSection>
           )}
 
           {user && (

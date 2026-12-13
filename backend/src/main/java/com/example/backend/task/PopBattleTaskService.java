@@ -40,6 +40,8 @@ public class PopBattleTaskService {
         Instant now = clock.now();
         return variants.findByActiveTrueOrderByTitleAsc().stream()
                 .filter(variant -> variant.isAvailableAt(now))
+                // Secret ones are found, not listed (the quest board only hints at them).
+                .filter(variant -> !variant.isSecret())
                 .map(PopBattleVariantResponse::from)
                 .toList();
     }

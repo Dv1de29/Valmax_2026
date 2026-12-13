@@ -10,6 +10,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -18,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.example.backend.common.error.ApiException;
 import com.example.backend.common.error.ConflictException;
 import com.example.backend.common.error.NotFoundException;
+import com.example.backend.common.realtime.UserSocketEvent;
 import com.example.backend.common.web.PageResponse;
 import com.example.backend.friendship.dto.FriendshipResponse;
 import com.example.backend.user.User;
@@ -34,12 +36,19 @@ import com.example.backend.user.dto.UserSummaryResponse;
 @Service
 public class FriendshipService {
 
+    /** Socket event to the person asked: {@code { from: UserSummaryResponse }}. */
+    public static final String FRIEND_REQUEST = "FRIEND_REQUEST";
+    /** Socket event to the friend I removed: {@code { by: UserSummaryResponse }}. */
+    public static final String FRIEND_REMOVED = "FRIEND_REMOVED";
+
     private final FriendshipRepository friendships;
     private final UserRepository users;
+    private final ApplicationEventPublisher events;
 
-    public FriendshipService(FriendshipRepository friendships, UserRepository users) {
+    public FriendshipService(FriendshipRepository friendships, UserRepository users, ApplicationEventPublisher events) {
         this.friendships = friendships;
         this.users = users;
+        this.events = events;
     }
 
     /** My friends, by name. Pages are zero-based. */
@@ -97,6 +106,7 @@ public class FriendshipService {
         Friendship friendship = friendships.findPair(me, targetId).orElse(null);
         if (friendship == null) {
             friendship = friendships.save(Friendship.request(requester, target));
+            notifyRequest(requester, targetId);
         } else {
             switch (friendship.getStatus()) {
                 case ACCEPTED -> throw new ConflictException("already_friends", "You're already friends.");
@@ -108,10 +118,18 @@ public class FriendshipService {
                     }
                     friendship.accept(Instant.now()); // they asked first: that's a yes
                 }
-                case DECLINED -> friendship.reopen(requester);
+                case DECLINED -> {
+                    friendship.reopen(requester);
+                    notifyRequest(requester, targetId);
+                }
             }
         }
         return FriendshipResponse.of(friendship, me);
+    }
+
+    private void notifyRequest(User requester, UUID targetId) {
+        events.publishEvent(new UserSocketEvent(
+                List.of(targetId), FRIEND_REQUEST, Map.of("from", UserSummaryResponse.from(requester))));
     }
 
     /** Accepts a request sent to me. */
@@ -145,6 +163,8 @@ public class FriendshipService {
                 .filter(found -> found.getStatus() == FriendshipStatus.ACCEPTED)
                 .orElseThrow(() -> new NotFoundException("You're not friends with this user."));
         friendships.delete(friendship);
+        events.publishEvent(new UserSocketEvent(List.of(friendUserId), FRIEND_REMOVED,
+                Map.of("by", UserSummaryResponse.from(users.getReferenceById(me)))));
     }
 
     private Friendship findPendingSentTo(UUID me, UUID friendshipId) {

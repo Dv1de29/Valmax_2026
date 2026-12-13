@@ -1,6 +1,8 @@
 package com.example.backend.common.dev;
 
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.slf4j.Logger;
@@ -12,6 +14,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.example.backend.leaderboard.XpService;
+import com.example.backend.map.MapDropService;
+import com.example.backend.map.MapLocationRepository;
 import com.example.backend.organization.Organization;
 import com.example.backend.organization.OrganizationRepository;
 import com.example.backend.squad.Squad;
@@ -25,6 +30,7 @@ import com.example.backend.task.PopBattleTask;
 import com.example.backend.task.PopBattleTaskRepository;
 import com.example.backend.task.QrCodeTask;
 import com.example.backend.task.QrCodeTaskRepository;
+import com.example.backend.task.Task;
 import com.example.backend.task.dto.QrTaskCodeResponse;
 import com.example.backend.user.User;
 import com.example.backend.user.UserRepository;
@@ -84,7 +90,15 @@ public class DevDataSeeder implements ApplicationRunner {
      */
     static final List<DemoTask> DEMO_QR_TASKS = List.of(
             new DemoTask("Find the hidden Valmax sign", 150,
-                    "Scan the QR code on the hidden Valmax sign near the main stage."));
+                    "Scan the QR code on the hidden Valmax sign near the main stage.", "B"),
+            new DemoTask("Check in at Nibiru Arena", 150,
+                    "Scan the code at the Arena gate to log your first main-stage visit.", "A"),
+            new DemoTask("Check in at the Space Theatre", 150,
+                    "Scan the code at the entrance of Nibiru Space Theatre.", "I"),
+            new DemoTask("Tour the Museum of Planets", 150,
+                    "Walk the planet trail and scan the code at Saturn, the last stop.", "G"),
+            new DemoTask("Spot the Costinesti shipwreck", 150,
+                    "Find the Epava from the beach and scan the code on the lookout sign.", "epava"));
 
     private final UserRepository users;
     private final OrganizationRepository organizations;
@@ -94,7 +108,11 @@ public class DevDataSeeder implements ApplicationRunner {
     private final QrCodeTaskRepository qrTasks;
     private final ActivityTaskRepository activities;
     private final PopBattleTaskRepository popBattles;
+    private final MapLocationRepository mapLocations;
+    private final DevQuestSeeder questSeeder;
     private final TaskTypeCheckFix taskTypeCheck;
+    private final XpService xp;
+    private final MapDropService mapDrops;
     private final PasswordEncoder passwordEncoder;
 
     public DevDataSeeder(
@@ -106,7 +124,11 @@ public class DevDataSeeder implements ApplicationRunner {
             QrCodeTaskRepository qrTasks,
             ActivityTaskRepository activities,
             PopBattleTaskRepository popBattles,
+            MapLocationRepository mapLocations,
             TaskTypeCheckFix taskTypeCheck,
+            XpService xp,
+            MapDropService mapDrops,
+            DevQuestSeeder questSeeder,
             PasswordEncoder passwordEncoder) {
         this.users = users;
         this.organizations = organizations;
@@ -116,7 +138,11 @@ public class DevDataSeeder implements ApplicationRunner {
         this.qrTasks = qrTasks;
         this.activities = activities;
         this.popBattles = popBattles;
+        this.mapLocations = mapLocations;
         this.taskTypeCheck = taskTypeCheck;
+        this.xp = xp;
+        this.mapDrops = mapDrops;
+        this.questSeeder = questSeeder;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -128,10 +154,14 @@ public class DevDataSeeder implements ApplicationRunner {
         seedDemoInvite();
         seedOrganization();
         seedDemoProgress();
+        seedLeaderboard();
         taskTypeCheck.dropOutdatedCheck(); // before saving a kind of task an older dev database doesn't allow
+        questSeeder.renameOldTasks(); // before seeding, so renamed demo tasks aren't created twice
         seedDemoQrTasks();
         seedDemoActivities();
         seedDemoPopBattles();
+        mapDrops.placeSeedDrops();
+        questSeeder.seed(ORGANIZATION_NAME);
     }
 
     /** Creates {@link #DEMO_QR_TASKS} for the organizers if missing, and logs their QR links. */
@@ -147,21 +177,48 @@ public class DevDataSeeder implements ApplicationRunner {
                 log.info("Dev seed: created QR task '{}'", demo.title());
                 return qrTasks.save(created);
             });
+            placeOnMap(task, demo.pinId());
             log.info("Dev seed: QR task '{}' link: {}{}", demo.title(), QrTaskCodeResponse.LINK_PREFIX, task.getQrToken());
         }
     }
 
-    record DemoTask(String title, int points, String description) {
+    /** {@code pinId}: the map pin it happens at (see {@code MapLocationSync}). */
+    record DemoTask(String title, int points, String description, String pinId) {
     }
+
+    /**
+     * Puts a demo task on its map pin, also for tasks an older dev database already has. Leaves a place
+     * someone chose alone, and skips a pin the map no longer has.
+     */
+    private void placeOnMap(Task task, String pinId) {
+        if (task.getLocation() == null) {
+            mapLocations.findByPinId(pinId).ifPresent(task::setLocation);
+        }
+    }
+
+    static final String DANCE_BATTLE_TITLE = "Dance battle at the Eclipse Music Spot";
+    static final String DANCE_BATTLE_DESCRIPTION =
+            "Join a dance battle at the Eclipse Music Spot; a staff member there scans your QR.";
 
     /** Activities of the organization above; its members (andrei.ionescu, ioana.pop) confirm them. */
     static final List<DemoTask> DEMO_ACTIVITIES = List.of(
-            new DemoTask("Dance battle at the Beach Stage", 200,
-                    "Join a dance battle at the Beach Stage; a staff member there scans your QR."),
+            new DemoTask(DANCE_BATTLE_TITLE, 200, DANCE_BATTLE_DESCRIPTION, "R"),
             new DemoTask("Silent disco workshop", 120,
-                    "Finish the 20-minute silent disco workshop and show your QR to the host."));
+                    "Finish the 20-minute silent disco workshop and show your QR to the host.", "T"),
+            new DemoTask("Finish a kart lap", 250,
+                    "Complete one full lap of the neon kart track at Hype Play; the track crew confirms it.", "E"),
+            new DemoTask("Ride the Ferris wheel", 200,
+                    "Take a full turn on Roata Panoramica and show your QR at the exit.", "H"),
+            new DemoTask("Fly the Lidl zipline", 300,
+                    "Ride Tiroliana Lidl from the tower to the landing; staff at the landing scan you.", "J"),
+            new DemoTask("Win at the game booths", 200,
+                    "Win any prize at the Parc de Distractii game booths and show your QR to the booth host.", "F"),
+            new DemoTask("Play a padel rally", 150,
+                    "Play a 10-shot rally on the Lidl padel courts; the court host confirms it.", "P"),
+            new DemoTask("Skate three laps", 200,
+                    "Skate three laps of the Energy Games roller rink, then show your QR at the rink desk.", "Q"));
 
-    /** Pop-battle variants of the organization above: name, target taps, seconds, points. */
+    /** Pop-battle variants of the organization above: name, target taps, seconds, points. No map place: played anywhere. */
     record DemoPopBattle(String title, int targetTaps, int durationSeconds, int points, String description) {
     }
 
@@ -193,12 +250,13 @@ public class DevDataSeeder implements ApplicationRunner {
             return;
         }
         for (DemoTask demo : DEMO_ACTIVITIES) {
-            if (activities.findByTitle(demo.title()).isEmpty()) {
+            ActivityTask activity = activities.findByTitle(demo.title()).orElseGet(() -> {
                 ActivityTask created = new ActivityTask(demo.title(), demo.points(), organization);
                 created.setDescription(demo.description());
-                activities.save(created);
                 log.info("Dev seed: created activity '{}'", demo.title());
-            }
+                return activities.save(created);
+            });
+            placeOnMap(activity, demo.pinId());
         }
     }
 
@@ -206,11 +264,25 @@ public class DevDataSeeder implements ApplicationRunner {
     static final int DEMO_XP = 2340;
     static final int DEMO_HYPE = 3;
 
+    /**
+     * XP for the sample players, so both leaderboards have people on them. Only for players still at 0 XP, so
+     * it happens once; it counts for the day it's seeded (today's board on a fresh database).
+     */
+    static final Map<String, Integer> LEADERBOARD_XP = Map.of(
+            "alex.rivera", 3120, "maya_chen", 2890, "jordan.lee", 1750, "sam_okafor", 1420, "noor.haddad", 980,
+            "luca.rossi", 760, "kai_nakamura", 540, "zoe.martin", 310);
+
+    private void seedLeaderboard() {
+        LEADERBOARD_XP.forEach((username, amount) -> users.findByUsername(username)
+                .filter(player -> player.getXp() == 0)
+                .ifPresent(player -> xp.award(player, amount, Instant.now())));
+    }
+
     private void seedDemoProgress() {
         users.findByEmail(DEMO_EMAIL)
                 .filter(demo -> demo.getXp() == 0)
                 .ifPresent(demo -> {
-                    demo.addXp(DEMO_XP);
+                    xp.award(demo, DEMO_XP, Instant.now());
                     demo.setHypeLevel(DEMO_HYPE);
                     log.info("Dev seed: gave {} {} XP and hype {}", DEMO_EMAIL, DEMO_XP, DEMO_HYPE);
                 });
