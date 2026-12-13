@@ -7,7 +7,9 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -16,8 +18,12 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.example.backend.common.security.CurrentUser;
 import com.example.backend.user.dto.PlayerProgressResponse;
+import com.example.backend.user.dto.ProfileTypeResponse;
+import com.example.backend.user.dto.SyncProfileTypeRequest;
 import com.example.backend.user.dto.UserResponse;
 import com.example.backend.user.dto.UserSearchResultResponse;
+
+import jakarta.validation.Valid;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -29,10 +35,15 @@ public class UserController {
 
     private final UserService userService;
     private final PlayerProgressService progressService;
+    private final ProfileArchetypeService archetypeService;
 
-    public UserController(UserService userService, PlayerProgressService progressService) {
+    public UserController(
+            UserService userService,
+            PlayerProgressService progressService,
+            ProfileArchetypeService archetypeService) {
         this.userService = userService;
         this.progressService = progressService;
+        this.archetypeService = archetypeService;
     }
 
     /** The signed-in user's profile. */
@@ -41,10 +52,19 @@ public class UserController {
         return userService.getProfile(CurrentUser.id(jwt));
     }
 
-    /** {@code GET /api/users/me/progress}: XP, level, wristband, coins, hype and the festival day (Home's hero). */
+    /** {@code GET /api/users/me/progress}: XP, level, wristband, coins, hype, festival day and profileType. */
     @GetMapping("/me/progress")
     public PlayerProgressResponse progress(@AuthenticationPrincipal Jwt jwt) {
         return progressService.getProgress(CurrentUser.id(jwt));
+    }
+
+    /** {@code POST /api/users/me/profile-type}: recomputes and persists the user's dynamic festival archetype. */
+    @PostMapping("/me/profile-type")
+    public ProfileTypeResponse syncProfileType(
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody(required = false) SyncProfileTypeRequest request) {
+        Double discoveryPercent = request != null ? request.discoveryPercent() : null;
+        return new ProfileTypeResponse(archetypeService.syncForUser(CurrentUser.id(jwt), discoveryPercent));
     }
 
     /**

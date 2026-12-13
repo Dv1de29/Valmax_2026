@@ -20,4 +20,6 @@ public interface SquadMemberRepository extends JpaRepository<SquadMember, UUID> 
     /** Which of {@code userIds} are in some squad (any squad). */
     @Query("select m.user.id from SquadMember m where m.user.id in :userIds")
     Set<UUID> findUserIdsInAnySquad(Collection<UUID> userIds);
+
+    long countBySquadId(UUID squadId);
 }

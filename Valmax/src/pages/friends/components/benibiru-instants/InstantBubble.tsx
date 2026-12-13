@@ -1,6 +1,5 @@
-import { useId } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
+import Svg, { Circle } from 'react-native-svg';
 
 import { Radius, Type } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
@@ -19,7 +18,6 @@ const STROKE = 3;
 
 export function InstantBubble({ instant, viewed, onPress }: InstantBubbleProps) {
   const colors = useColors();
-  const gradientId = `instantRing${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const name = instant.author.displayName.split(' ')[0];
 
   return (
@@ -29,19 +27,13 @@ export function InstantBubble({ instant, viewed, onPress }: InstantBubbleProps) 
       style={styles.bubble}
       accessibilityRole="button"
       accessibilityLabel={viewed ? `Instantul lui ${name}, deschis` : `Instant nou de la ${name}`}>
-      <View style={[styles.ring, !viewed && { shadowColor: colors.festival.neon, ...styles.glow }]}>
+      <View style={[styles.ring, !viewed && { shadowColor: colors.streak.solid, ...styles.glow }]}>
         <Svg width={RING} height={RING} style={styles.ringSvg}>
-          <Defs>
-            <LinearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
-              <Stop offset="0" stopColor={colors.festival.cyan} />
-              <Stop offset="1" stopColor={colors.festival.neon} />
-            </LinearGradient>
-          </Defs>
           <Circle
             cx={RING / 2}
             cy={RING / 2}
             r={RING / 2 - STROKE}
-            stroke={viewed ? colors.border.strong : `url(#${gradientId})`}
+            stroke={viewed ? colors.border.strong : colors.streak.solid}
             strokeWidth={STROKE}
             fill="none"
           />

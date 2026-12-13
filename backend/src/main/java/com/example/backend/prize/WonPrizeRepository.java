@@ -16,4 +16,7 @@ public interface WonPrizeRepository extends JpaRepository<WonPrize, UUID> {
     Optional<WonPrize> findByIdAndUserId(UUID id, UUID userId);
 
     Optional<WonPrize> findByVoucherCode(String voucherCode);
+
+    /** Total prizes ever won or bought by a user (active, used, and expired). */
+    long countByUserId(UUID userId);
 }

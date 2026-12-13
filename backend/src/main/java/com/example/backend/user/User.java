@@ -81,6 +81,12 @@ public class User extends BaseEntity {
     @Column(nullable = false)
     private int hypeLevel;
 
+    /** Dynamic festival archetype persisted for profile display, friends, and leaderboards. */
+    @Enumerated(EnumType.STRING)
+    @ColumnDefault("'ROOKIE'")
+    @Column(nullable = false, length = 30)
+    private ProfileArchetype profileType = ProfileArchetype.ROOKIE;
+
     protected User() {
         // for JPA
     }
@@ -209,6 +215,14 @@ public class User extends BaseEntity {
 
     public int getHypeLevel() {
         return hypeLevel;
+    }
+
+    public ProfileArchetype getProfileType() {
+        return profileType != null ? profileType : ProfileArchetype.ROOKIE;
+    }
+
+    public void setProfileType(ProfileArchetype profileType) {
+        this.profileType = profileType != null ? profileType : ProfileArchetype.ROOKIE;
     }
 
     public void setHypeLevel(int hypeLevel) {

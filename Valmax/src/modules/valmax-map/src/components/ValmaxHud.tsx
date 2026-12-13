@@ -1,7 +1,6 @@
-import React, { memo, useEffect, useId, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import React, { memo, useEffect } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { FONT, VX, formatXp } from '../theme';
 import type { LocationSource, MapFilter, MapVariant } from '../types';
 
@@ -188,31 +187,15 @@ function HudButton({
 
 /** Thin neon progress line along the bottom edge of the bar. */
 function DiscoveryLine({ percent }: { percent: number }) {
-  const [w, setW] = useState(0);
-  const gid = `vxBar${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const p = useSharedValue(percent);
   useEffect(() => {
     p.value = withTiming(percent, { duration: 900, easing: Easing.out(Easing.cubic) });
   }, [p, percent]);
   const fill = useAnimatedStyle(() => ({ width: `${Math.max(1.5, Math.min(100, p.value))}%` }));
-  const onLayout = (e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width);
 
   return (
-    <View style={styles.track} onLayout={onLayout} pointerEvents="none">
-      <Animated.View style={[styles.fill, fill]}>
-        {w > 0 ? (
-          <Svg width={w} height={LINE_H}>
-            <Defs>
-              <LinearGradient id={gid} x1="0" y1="0" x2="1" y2="0">
-                <Stop offset="0" stopColor={VX.magenta} />
-                <Stop offset="0.55" stopColor={VX.amber} />
-                <Stop offset="1" stopColor={VX.cyan} />
-              </LinearGradient>
-            </Defs>
-            <Rect x="0" y="0" width={w} height={LINE_H} fill={`url(#${gid})`} />
-          </Svg>
-        ) : null}
-      </Animated.View>
+    <View style={styles.track} pointerEvents="none">
+      <Animated.View style={[styles.fill, { backgroundColor: '#F4579F' }, fill]} />
     </View>
   );
 }

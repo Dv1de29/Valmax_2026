@@ -57,7 +57,7 @@ export const getVariantColors = (colors: SemanticColors, variant: ElevatedButton
     case 'accent':
     case 'primary':
     default:
-      return { face: colors.brand.gradientStart, faceEnd: colors.brand.gradientEnd, lip: colors.brand.gradientStart, content: colors.accent.onSolid, outline: PRESS_3D.borderWidth };
+      return { face: colors.streak.solid, faceEnd: null, lip: colors.streak.solid, content: colors.streak.onSolid, outline: PRESS_3D.borderWidth };
   }
 };
 

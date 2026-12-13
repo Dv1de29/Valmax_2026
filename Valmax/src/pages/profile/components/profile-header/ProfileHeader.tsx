@@ -1,8 +1,13 @@
+import { Image } from 'expo-image';
 import { Camera } from 'lucide-react-native';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { Type } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
+import {
+  ARCHETYPE_AVATARS,
+  PROFILE_ARCHETYPES,
+} from '@/pages/home/components/profile-archetype';
 import type { PlayerProgressApiResponse } from '@/services/api/api.types';
 import { Avatar, CoinBalance, XpBar } from '@/ui-components';
 
@@ -16,6 +21,8 @@ export interface ProfileHeaderProps {
   progress: PlayerProgressApiResponse | null;
   /** Pick / change / remove the photo. Omit to make the header read-only. */
   onPressPhoto?: () => void;
+  /** Open the full Archetypes showcase screen when tapping the archetype badge. */
+  onPressArchetype?: () => void;
   isUploading?: boolean;
 }
 
@@ -23,10 +30,24 @@ export interface ProfileHeaderProps {
  * Profile identity on the page itself (no hero card): photo or initials, name, @username and the
  * photo action, then one compact solid card with level, XP progress and coins.
  */
-export function ProfileHeader({ username, displayName, imageUrl, progress, onPressPhoto, isUploading }: ProfileHeaderProps) {
+export function ProfileHeader({
+  username,
+  displayName,
+  imageUrl,
+  progress,
+  onPressPhoto,
+  onPressArchetype,
+  isUploading,
+}: ProfileHeaderProps) {
   const colors = useColors();
   const span = progress ? progress.nextLevelXp - progress.levelStartXp : 0;
   const fraction = progress && span > 0 ? (progress.xp - progress.levelStartXp) / span : 0;
+  const archetype =
+    progress?.profileType && progress.profileType in PROFILE_ARCHETYPES
+      ? PROFILE_ARCHETYPES[progress.profileType]
+      : progress
+        ? PROFILE_ARCHETYPES.ROOKIE
+        : null;
 
   return (
     <View style={styles.container}>
@@ -75,6 +96,36 @@ export function ProfileHeader({ username, displayName, imageUrl, progress, onPre
 
       {progress ? (
         <View style={[styles.stats, { backgroundColor: colors.surface.top, borderColor: colors.border.default }]}>
+          {archetype ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Your archetype: ${archetype.label}. View all archetypes`}
+              disabled={!onPressArchetype}
+              onPress={onPressArchetype}
+              style={({ pressed }) => [
+                styles.archetypeRow,
+                { borderBottomColor: colors.border.default },
+                pressed && onPressArchetype ? styles.pressed : undefined,
+              ]}>
+              <Image
+                source={ARCHETYPE_AVATARS[archetype.id]}
+                style={styles.archetypeAvatar}
+                contentFit="cover"
+                cachePolicy="memory-disk"
+                transition={0}
+                accessibilityIgnoresInvertColors
+              />
+              <View style={styles.archetypeText}>
+                <Text style={[Type.label, { color: colors.text.tertiary }]}>Your archetype</Text>
+                <Text style={[Type.subheading, { color: colors.text.primary }]} numberOfLines={1}>
+                  {archetype.label}
+                </Text>
+                <Text style={[Type.caption, { color: colors.text.secondary }]} numberOfLines={1}>
+                  {archetype.tagline}
+                </Text>
+              </View>
+            </Pressable>
+          ) : null}
           <View style={styles.statRow}>
             <Stat label="Level" value={String(progress.level)} />
             <View style={[styles.divider, { backgroundColor: colors.border.default }]} />
