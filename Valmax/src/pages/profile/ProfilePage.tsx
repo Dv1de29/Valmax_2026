@@ -1,12 +1,12 @@
 import { useRouter } from 'expo-router';
-import { ChevronRight, Mail, Settings, SlidersHorizontal, Sparkles, Trophy, UserRound, Zap } from 'lucide-react-native';
+import { Settings, Trophy, UserRound, Users, Zap } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { useTabBarScroll } from '@/components/tab-bar/TabBarCollapse';
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
-import { Radius, ScreenPadding, Spacing, Type } from '@/constants/theme';
+import { ScreenPadding, Spacing } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
 import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
 import { ROUTES } from '@/navigation/routes';
@@ -14,13 +14,13 @@ import type { PlayerProgressApiResponse } from '@/services/api/api.types';
 import { getMyProgress } from '@/services/api/users.api';
 import { useAppSelector } from '@/store';
 import { selectCurrentUser } from '@/store/auth/auth.slice';
-import { EmptyState, IconButton, ScreenHeader, SectionHeader, SettingRow, SettingsSection } from '@/ui-components';
+import { EmptyState, IconButton, ScreenHeader, SettingRow, SettingsSection } from '@/ui-components';
 
 import { ProfileHeader } from './components/profile-header';
 import { SquadSection } from './components/squad-section';
 import { useAvatarPicker } from './use-avatar-picker';
 
-/** Profile: personal hero (photo, level, XP, coins), the squad, the leaderboard, games (pop battles), then account and settings. */
+/** Profile: personal hero (photo, level, XP, coins), the squad, my friends, the leaderboard and games (pop battles). */
 export function ProfilePage() {
   const router = useRouter();
   const colors = useColors();
@@ -88,11 +88,11 @@ export function ProfilePage() {
           )}
 
           {user && (
-            <SettingsSection title="Archetypes">
+            <SettingsSection title="Friends">
               <SettingRow
-                icon={(color, size) => <Sparkles color={color} size={size} />}
-                label="All festival archetypes"
-                onPress={() => router.push(ROUTES.archetypes)}
+                icon={(color, size) => <Users color={color} size={size} />}
+                label="My friends"
+                onPress={() => router.push(ROUTES.friends)}
               />
             </SettingsSection>
           )}
@@ -117,31 +117,6 @@ export function ProfilePage() {
             </SettingsSection>
           )}
 
-          {user && (
-            <View style={styles.section}>
-              <SectionHeader title="Account" />
-              <View style={[styles.group, { backgroundColor: colors.surface.top, borderColor: colors.border.default }]}>
-                <View style={styles.row}>
-                  <Mail color={colors.text.secondary} size={20} />
-                  <View style={styles.rowText}>
-                    <Text style={[Type.label, { color: colors.text.tertiary }]}>Email</Text>
-                    <Text style={[Type.body, { color: colors.text.primary }]} numberOfLines={1}>
-                      {user.email}
-                    </Text>
-                  </View>
-                </View>
-                <View style={[styles.separator, { backgroundColor: colors.border.default }]} />
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => router.push(ROUTES.settings)}
-                  style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-                  <SlidersHorizontal color={colors.text.secondary} size={20} />
-                  <Text style={[Type.body, styles.rowText, { color: colors.text.primary }]}>Settings</Text>
-                  <ChevronRight color={colors.text.tertiary} size={20} />
-                </Pressable>
-              </View>
-            </View>
-          )}
         </View>
       </ScrollView>
     </ThemedView>
@@ -159,34 +134,8 @@ const styles = StyleSheet.create({
     gap: Spacing.five - 4,
     paddingHorizontal: ScreenPadding,
   },
-  section: {
-    gap: Spacing.three,
-  },
   error: {
     textAlign: 'center',
     paddingHorizontal: Spacing.four,
-  },
-  group: {
-    borderRadius: Radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingHorizontal: Spacing.three,
-    minHeight: 60,
-  },
-  rowText: {
-    flex: 1,
-    gap: 2,
-  },
-  separator: {
-    height: StyleSheet.hairlineWidth,
-    marginLeft: Spacing.three + 20 + Spacing.three,
-  },
-  pressed: {
-    opacity: 0.6,
   },
 });

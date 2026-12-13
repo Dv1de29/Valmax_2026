@@ -4,6 +4,7 @@ import type {
   PlayerProgressApiResponse,
   ProfileTypeApiResponse,
   UserApiResponse,
+  UserProfileApiResponse,
   UserSearchResultApiResponse,
 } from './api.types';
 import { deleteRequest, getRequest, postRequest, putRequest } from './client';
@@ -23,6 +24,10 @@ export const getMe = (): Promise<UserApiResponse> => getRequest<UserApiResponse>
 /** `GET /api/users/me/progress` — XP, level, wristband, coins, hype, festival day and profileType. */
 export const getMyProgress = (): Promise<PlayerProgressApiResponse> =>
   getRequest<PlayerProgressApiResponse>('/users/me/progress');
+
+/** `GET /api/users/profile/{id}` — a player's profile page: who, level, XP, coins, archetype. 404 if unknown. */
+export const getUserProfile = (userId: string): Promise<UserProfileApiResponse> =>
+  getRequest<UserProfileApiResponse>(`/users/profile/${userId}`);
 
 /** `POST /api/users/me/profile-type` — recomputes and persists the user's dynamic festival archetype. */
 export const syncMyProfileType = (discoveryPercent?: number | null): Promise<ProfileTypeApiResponse> =>

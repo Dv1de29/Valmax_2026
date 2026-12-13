@@ -168,6 +168,7 @@ Entity rules:
 - **Festival days:** `common/time/FestivalClock` numbers them from `app.festival.first-day` (Day 1), for `app.festival.days` days (`FestivalProperties`, in `application.properties`). `festivalDay()` is empty before or after the festival.
 - **Progress:** `User.xp` and `User.hypeLevel` (0-5), both with column default 0. **Give XP only through `leaderboard/XpService.award(player, amount, at)`**, never `User.addXp` directly: it also counts the XP for that day's leaderboard (see "Leaderboard"). `TaskRewards` and the dev seed use it. Hype changes through `User.setHypeLevel`.
   - `PlayerLevels` turns XP into a level (500 XP per level) and a wristband (`ROOKIE`, `MAINSTAGE` from level 5, `LEGEND` from level 15).
+  - `GET /api/users/profile/{id}` (`PlayerProgressService.getProfile`, any signed-in user) → `UserProfileResponse { user: UserSummaryResponse, progress: PlayerProgressResponse, me }` for a player's profile page; never the email; 404 for an unknown id. My own recomputes my archetype; someone else's shows their stored `profileType`, so viewing never writes their row. Tests: `UserProfileTests`.
   - `GET /api/users/me/progress` (`PlayerProgressService`) returns `{ xp, level, levelStartXp, nextLevelXp, wristband, coins, hypeLevel, maxHype, festivalDay, festivalDays }` for Home's hero card.
   - The dev seed gives `demo` 2340 XP and hype 3 while it still has 0 XP.
 - **Line-up:** `lineup/LineupService` + `LineupController` (`/api/lineup`).

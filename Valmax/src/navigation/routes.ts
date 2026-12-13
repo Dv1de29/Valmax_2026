@@ -30,6 +30,8 @@ export const ROUTES = {
   developerActivities: '/settings/developer/activities' as Href,
   /** The hearing check without its daily time limits (dev only). */
   developerHearing: '/settings/developer/hearing' as Href,
+  /** A player's profile page (tap anyone in Friends, search, squad or the leaderboard). */
+  userProfile: (userId: string) => `/users/${userId}` as Href,
   /** My saved sets (Home → Festival lineup → My saved). */
   myLineup: '/my-lineup' as Href,
   /** Daily and festival XP rankings (Profile → Leaderboard). */

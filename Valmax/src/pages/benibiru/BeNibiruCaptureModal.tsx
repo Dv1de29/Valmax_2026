@@ -45,7 +45,7 @@ export function BeNibiruCaptureModal() {
     void requestPermission();
   }, [permission, requestPermission]);
 
-  const close = () => (router.canGoBack() ? router.back() : router.replace(ROUTES.friends));
+  const close = () => (router.canGoBack() ? router.back() : router.replace(ROUTES.home));
   const finish = (photo: DualPhoto) => setResult({ instant: publish(photo), fresh: true });
   const onShutter = async () => {
     if (!busy) finish(await capture());

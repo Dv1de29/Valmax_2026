@@ -20,7 +20,7 @@ import { selectCurrentUser } from "@/store/auth/auth.slice";
 import { ElevatedButton, EmptyState, SectionHeader } from "@/ui-components";
 import { activeTier } from "@/utils/squad-multiplier";
 
-import { DynamicProfileCard } from "./components/DynamicProfileCard";
+import { BeNibiruInstants } from "./components/benibiru-instants";
 import { ExploreCard } from "./components/ExploreCard";
 import { HomeBackdrop } from "./components/HomeBackdrop";
 import { HomeHeader } from "./components/HomeHeader";
@@ -42,7 +42,7 @@ const enter = (index: number) =>
 
 /**
  * Home, the entrance to the Nibiru universe. Top to bottom, by importance: who you are and how far
- * you've come (header + progress hero), the main action (explore the map), tonight's lineup, your
+ * you've come (header + progress hero), BeNibiru (my status and friends' Instants), the main action (explore the map), tonight's lineup, your
  * squad, and today's rewards.
  */
 export function HomePage() {
@@ -106,18 +106,9 @@ export function HomePage() {
               </Animated.View>
             ) : null}
 
-            {home.progress ? (
-              <Animated.View entering={enter(1)}>
-                <DynamicProfileCard
-                  progress={home.progress}
-                  displayName={user?.displayName ?? ""}
-                  discoveryPercent={discovery ? discovery.percent : null}
-                  squadSize={home.squad?.members.length ?? 0}
-                  savedSets={home.lineup.filter((artist) => artist.saved).length}
-                  activePrizes={home.activePrizes}
-                />
-              </Animated.View>
-            ) : null}
+            <Animated.View entering={enter(1)}>
+              <BeNibiruInstants />
+            </Animated.View>
 
             <Animated.View entering={enter(2)}>
               <ExploreCard discovery={discovery} />

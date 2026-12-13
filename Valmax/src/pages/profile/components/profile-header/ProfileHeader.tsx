@@ -23,6 +23,8 @@ export interface ProfileHeaderProps {
   onPressPhoto?: () => void;
   /** Open the full Archetypes showcase screen when tapping the archetype badge. */
   onPressArchetype?: () => void;
+  /** Someone else's profile: "Archetype" instead of "Your archetype". */
+  isOtherUser?: boolean;
   isUploading?: boolean;
 }
 
@@ -37,6 +39,7 @@ export function ProfileHeader({
   progress,
   onPressPhoto,
   onPressArchetype,
+  isOtherUser = false,
   isUploading,
 }: ProfileHeaderProps) {
   const colors = useColors();
@@ -99,7 +102,7 @@ export function ProfileHeader({
           {archetype ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Your archetype: ${archetype.label}. View all archetypes`}
+              accessibilityLabel={`${isOtherUser ? 'Archetype' : 'Your archetype'}: ${archetype.label}. View all archetypes`}
               disabled={!onPressArchetype}
               onPress={onPressArchetype}
               style={({ pressed }) => [
@@ -116,7 +119,7 @@ export function ProfileHeader({
                 accessibilityIgnoresInvertColors
               />
               <View style={styles.archetypeText}>
-                <Text style={[Type.label, { color: colors.text.tertiary }]}>Your archetype</Text>
+                <Text style={[Type.label, { color: colors.text.tertiary }]}>{isOtherUser ? 'Archetype' : 'Your archetype'}</Text>
                 <Text style={[Type.subheading, { color: colors.text.primary }]} numberOfLines={1}>
                   {archetype.label}
                 </Text>

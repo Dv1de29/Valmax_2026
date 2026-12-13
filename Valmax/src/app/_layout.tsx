@@ -63,10 +63,12 @@ function ThemedApp() {
       {/* Root stack. Headers are drawn by each page with <ScreenHeader>.
           (auth)/              -> signed out only (Login)
           (tabs)/              -> signed in: screens with the tab bar
+          friends/index        -> signed in: friends, requests, suggestions (Profile → My friends), pushed over the tabs
           friends/search       -> signed in: people search, pushed over the tabs
           squad/invite         -> signed in: add friends to my squad, pushed over the tabs
           leaderboard          -> signed in: daily / festival XP rankings (from Profile)
           my-lineup            -> signed in: my saved sets (Home → Festival lineup → My saved)
+          users/[userId]       -> signed in: a player's profile page
           settings/            -> signed in: pushed over the tabs with a back button
           settings/developer/  -> dev builds only, signed in or out (opened from Settings or Login), so
                                   dev tools work without a backend; unreachable (even by deep link) in production
@@ -92,10 +94,12 @@ function ThemedApp() {
               </Stack.Protected>
               <Stack.Protected guard={isSignedIn}>
                 <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="friends/index" />
                 <Stack.Screen name="friends/search" />
                 <Stack.Screen name="squad/invite" />
                 <Stack.Screen name="leaderboard" />
                 <Stack.Screen name="my-lineup" />
+                <Stack.Screen name="users/[userId]" />
                 <Stack.Screen name="archetypes" />
                 <Stack.Screen name="settings/index" />
                 <Stack.Screen name="(modals)" options={{ presentation: 'modal' }} />

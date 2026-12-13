@@ -49,13 +49,13 @@ app/
   _layout.tsx          Providers + root <Stack> (headerShown: false)
   (tabs)/_layout.tsx   <AppTabs />: screens in (tabs)/ show the tab bar
   (tabs)/index.tsx     /          -> HomePage: header (avatar, greeting, coins → Shop, Scan), level-ring hero,
-                                    Explore Nibiru map card, festival line-up (Save set), squad card (→ Profile),
+                                    BeNibiru row (my status + friends' Instants), Explore Nibiru map card, festival line-up (Save set; "My saved" → /my-lineup), squad card (→ Profile),
                                     rewards row (Daily spin → wheel, My prizes)
   (tabs)/map.tsx       /map       -> MapPage (festival map)
   (tabs)/quests.tsx    /quests    -> QuestsPage: the player's quest log, see "Quests" below
-  (tabs)/friends.tsx   /friends   -> FriendsPage
   (tabs)/shop.tsx      /shop      -> ShopPage: coins, category chips, sponsor offer, 2-column grid, buy sheet, voucher QR
   (tabs)/profile.tsx   /profile   -> ProfilePage
+  friends/index.tsx       /friends             -> FriendsPage, pushed over the tabs (Profile → My friends; not a tab)
   friends/search.tsx      /friends/search      -> FriendSearchPage, pushed over the tabs
   settings/index.tsx      /settings            -> SettingsPage, pushed over the tabs (no tab bar)
   settings/developer/index.tsx   /settings/developer         -> DeveloperPage, __DEV__ only (Stack.Protected)
@@ -67,6 +67,10 @@ app/
   (modals)/prizes/[id].tsx       /prizes/:id                 -> VoucherPage: QR of the voucher code, stand, expiry; polls until it's used
   benibiru/capture.tsx           /benibiru/capture           -> BeNibiruCaptureModal (fullScreenModal): back + front photo, auto-publish, share for rewards
   benibiru/instant/[id].tsx      /benibiru/instant/:id       -> BeNibiruInstantViewer (fullScreenModal): a friend's view-once Instant
+  users/[userId].tsx             /users/:id                  -> UserProfilePage: a player's profile (read-only ProfileHeader, GET /api/users/profile/{id})
+  my-lineup.tsx                  /my-lineup                  -> MyLineupPage (pages/home/my-lineup): my saved sets as Home's LineupCards; a heart removes one
+  tasks/hearing/[taskId].tsx     /tasks/hearing/:id          -> HearingTaskPage: the hearing check (swipe-back off)
+  settings/developer/hearing.tsx /settings/developer/hearing -> DevHearingPage: the hearing check without time limits, __DEV__ only
 ```
 
 - The `settings/developer/*` screens sit outside the signed-in guard (only `__DEV__` guards them), so in dev builds they open signed out too: Login shows a "Developer menu" link. Use this to test features without logging in or running Spring. Its "Open main app (demo tabs)" row signs in a demo session (`startDemoSession`: no tokens, no profile, like offline) and opens the tab shell; with a Spring backend running, its first 401 signs you out, so log in normally there.
@@ -147,10 +151,12 @@ app/
 
 ## Friends
 
-- `pages/friends/FriendsPage` (Friends tab) holds three `UserListSection`s: "Friend requests" (hidden when empty), "Your friends", and "Suggested for you" (`GET /api/friends/suggested`, reshuffled each time the tab is focused), plus a search bar and an "Add a friend" row that open `pages/friends/search/FriendSearchPage`. The search page shows suggestions while the box is empty and debounced results (`useDebouncedValue`) while typing.
+- **Player profiles:** tapping a person (photo and names, not their buttons) opens `pages/user-profile/UserProfilePage` (`ROUTES.userProfile(id)`, `/users/<id>`): Profile's `ProfileHeader`, read-only (`isOtherUser` → "Archetype"), from `users.api.ts` `getUserProfile` (`UserProfileApiResponse { user, progress, me }`). It works in every `UserListSection` (`onPressUser`), `UserRow` (`onPress`), squad members (`SquadList`) and leaderboard rows. Pages pass `useOpenUserProfile()` (`hooks/use-open-user-profile.ts`).
+
+- `pages/friends/FriendsPage` (`/friends`, pushed from Profile → My friends; there's no Friends tab) holds three `UserListSection`s: "Friend requests" (hidden when empty), "Your friends", and "Suggested for you" (`GET /api/friends/suggested`, reshuffled each time the screen is shown), plus a search bar and an "Add a friend" row that open `pages/friends/search/FriendSearchPage`. The search page shows suggestions while the box is empty and debounced results (`useDebouncedValue`) while typing.
 - `UserListSection` (`@/ui-components`; with `UserRow`, `RowButton` and `asSinglePage`) is the reusable people list, used by Friends and the squad invite screen. Pass `strings` (`title`, `empty`, `showMore`) and `fetchPage(page)` returning a `PageApiResponse<T>` with `T` having a `user`. It renders a non-scrolling FlatList (the page scrolls, so there's no nested-list warning) of one page (10 by default), shows "{title} · {total}", and "Show more" appends the next page. Row buttons go in `renderAction(item, { removeItem, reload })`. Change `reloadKey` to reload it from outside.
 - Paged endpoints take `?page=0&size=10` and return `{ items, page, size, totalItems, hasMore }`. Non-paged lists (search, suggestions) are wrapped with `asSinglePage` from `user-list-section`.
-- Row parts: `UserRow` and `RowButton` in `@/ui-components`; friends-only parts in `pages/friends/components`: `RelationshipButton` (Add / Requested / Accept / Friends from a search result's `relationship`), and `ActionRow` (icon row like "Add a friend").
+- Row parts: `UserRow` and `RowButton` (solid pink `ElevatedButton` variant `pink`, `colors.quest.pink`, no gradient, like the Quests buttons) in `@/ui-components`; friends-only parts in `pages/friends/components`: `RelationshipButton` (Add / Requested / Accept / Friends from a search result's `relationship`), and `ActionRow` (icon row like "Add a friend").
 - Initials avatars get a pastel from `colors.avatar` picked by name (same person, same color).
 
 ## Festival map
@@ -176,7 +182,7 @@ app/
   - Restaurant summaries come from Gemini (cached, re-queried on a new review), or from the local analyzer with an "AI Offline" badge.
   - Selly's map avatar opens **Selly Live**: a chat with spoken Romanian answers (`expo-speech`) and stop cards. "Arată planul pe hartă" draws numbered beacons and a dashed route in any filter mode. With no proxy or key, a deterministic, context-grounded fallback answers instead. The details are in the module README.
   - Selly's copy says "Nibiru Arena", never "Main Stage". The recorded `briefing.mp3` still says "Main Stage" until it's re-recorded.
-- The module keeps its own neon palette and file layout. App style rules (tokens, `@/` imports) don't apply inside it. Local patches: `StyleSheet.absoluteFillObject` → `absoluteFill` (removed in RN 0.88); the location-based discovery, compact HUD and viewport rework above (documented in its README); `onOpenTask` + `FestivalTaskDto.actionLabel` (one host-run button per task; the sheet closes first, since it's a Modal) and `refreshSignal`.
+- The module keeps its own neon palette and file layout. App style rules (tokens, `@/` imports) don't apply inside it. Local patches: `StyleSheet.absoluteFillObject` → `absoluteFill` (removed in RN 0.88); the location-based discovery, compact HUD and viewport rework above (documented in its README); `onOpenTask` + `FestivalTaskDto.actionLabel` (one host-run button per task; the sheet closes first, since it's a Modal) and `refreshSignal`; `focusPin` (glide to a pin and open it).
 
 ## BeNibiru
 
@@ -212,7 +218,7 @@ app/
   - Any other failure (offline, server down) releases the key. The preview's reward row then shows Reîncearcă, and the share CTA can be tapped again. Publishing and the preview never wait for the server.
   - In a demo session (no user), rewards are local only, with the same toasts and status.
   - `use-benibiru-rewards.ts` tracks pending and failed per type and shows the toasts. Reset Demo clears `claimedRewardKeys` and starts a new cycle.
-- **Friends:** `pages/friends/components/benibiru-instants` adds a row at the top of the Friends tab:
+- **On Home:** `pages/home/components/benibiru-instants` (`BeNibiruInstants`) is a row on Home, right under the progress hero (where the archetype card was; the archetype now shows only on Profile's header and `/archetypes`):
   - my status pill (active, or "Fă BeNibiru");
   - one bubble per friend's Instant: a cyan→pink ring and "Instant nou · 1x" while unopened; a grey ring and "Deschis" once viewed, and tapping a viewed one only shows a toast.
   - The viewer plays Instants like Instagram Stories. It queues every unopened Instant, starting with the tapped one (`unopenedQueue` in `utils/benibiru-instants.ts`, the same order as the row), with one progress segment each and a 6 s timer.
@@ -238,9 +244,10 @@ app/
 
 - `pages/quests/QuestsPage` (Quests tab) shows `GET /api/quests` (`quests.api.ts` `getQuestBoard`): every playable task (QR, activity, pop battle) with my `status` (`AVAILABLE | IN_PROGRESS | COMPLETED | LOCKED` + `lockReason`), plus totals and today's battles. `use-quest-board.ts` loads it (and the wheel, for the daily row) on focus and again on the socket's `TASK_COMPLETED` / `BATTLE_FINISHED`; a quest that turned completed since the last load triggers `QuestCelebration`.
 - The screen splits the board in `sections()`: featured (`FeaturedQuest`), limited-time with live countdowns (`LimitedQuestCard`, `endsAt` set), daily (`DailyStrip`: spin + battle charges), the main list (`QuestCard`, expandable, with `QuestFilterBar` filters and a cycling sort), discover (`SecretQuestCard` for undiscovered secrets, `BattleQuestCard` for 1v1 battles) and the completed shelf. Each quest shows in exactly one section.
-- Actions never fake anything: they route to the existing flows (`quest-meta.ts` `primaryAction`): QR → scanner, activity → `ROUTES.activity` (QR for staff), battle → host / scan to join, daily spin → wheel.
+- Actions never fake anything: they route to the existing flows (`quest-meta.ts` `primaryAction`): QR → scanner, activity → `ROUTES.activity` (QR for staff), battle → host / scan to join, hearing check → `ROUTES.hearing`, daily spin → wheel.
 - Look: `colors.quest` (white cards on the light background, graphite in dark), pink accent, sky-blue secondary, no purple, no gradients. The starfield behind the header shows in dark mode only; orbit lines are thin SVG, not glow.
-- The same quests live on the map: each quest's `pinId` (its `MapLocation.pinId`) is a `nibiru_pins.json` pin id. Signed in, `MapPage` passes the map `renderPinQuests`, so a pin's sheet lists `PinQuests`: the Quests tab's own `QuestCard` / `SecretQuestCard`. Their `onAction` gets the map's `leave(go)`, which closes the sheet (a Modal) and navigates once it's gone. Quests without a pin (pop battles) aren't on the map.
+- The same quests live on the map: each quest's `pinId` (its `MapLocation.pinId`) is a `nibiru_pins.json` pin id. Signed in, `MapPage` passes the map `renderPinQuests`, so a pin's sheet lists `PinQuests`: the Quests tab's own `QuestCard` / `SecretQuestCard`. Their `onAction` gets the map's `leave(go)`, which closes the sheet (a Modal) and navigates once it's gone. Quests without a pin (pop battles, hearing checks) aren't on the map.
+- **Show on map:** an expanded `QuestCard` with a `pinId` has an outline "Show on map" button under its action (not on the map's own sheet: `PinQuests` passes `showOnMap={false}`). It navigates to `ROUTES.mapPin(pinId)` (`/map?pin=<id>&at=<now>`); the map route turns that into `focusPin`, and the module (`focusPin` prop) glides to the pin at zoom 2.4 and opens its sheet once per `key`, after a short wait for layout.
 - The venue / package sheet (`VenueBottomSheet`) is drawn in solid colours from a `SheetPalette` (`sheetPalette.ts`; default: neutral dark). `MapPage` passes one built from `colors.quest`, so in light mode it's the app's light background with white cards, and graphite in dark: no gradients, glow, italics or all-caps there. Its own `TaskCard` (used without `renderPinQuests`, e.g. the demo session) follows the same palette.
 
 ## QR tasks
@@ -283,8 +290,16 @@ app/
 
 ## Leaderboard
 
+- Profile's sections, top to bottom: hero (its archetype opens `/archetypes`), squad, Friends ("My friends" → `router.push(ROUTES.friends)`), Leaderboard, Games. There's no Account section (email and the Settings row are gone; Settings is the gear in the header).
 - Profile → Leaderboard (a `SettingsSection` under the squad, above Games) opens `pages/leaderboard/LeaderboardPage` (`/leaderboard`, `ROUTES.leaderboard`, signed-in group).
 - `SegmentedControl` at the top: **Daily** (XP earned today, the default) / **Festival** (all XP). Below it, "Your place" (`#rank · XP`, or a nudge while I have none on that board), then the top 50 (`LeaderboardRow`: rank, with a filled badge for the top 3; avatar; name; XP; my row tinted).
 - **Fetched only when shown** (`use-leaderboard.ts`): on open, on each tab switch and on returning to the screen (`useLoadOnFocus`). No polling and no socket. Each tab keeps its last result on screen while it refreshes; an error only replaces a tab that has nothing to show.
 - `leaderboard.api.ts` `getLeaderboard(period)`. Types: `LeaderboardApiResponse`, `LeaderboardEntryApiResponse`, `LeaderboardPeriodApi`.
 
+## Hearing check
+
+- A daily listening test ("digits in noise"): a steady hiss with three spoken digits over it; the player types them. All three right → the next voice is 2 dB quieter, else 2 dB louder; 20 rounds (~2 min). The score is the average level from round 5 on (speech reception threshold, dB SNR, lower is better). Because it's a ratio between two sounds from the same speaker, it works with headphones or the phone speaker. The maths is in `utils/digits-in-noise.ts` (`DIN`, `nextSnr`, `speechThreshold`, `compareScores`: after − before, ±1 dB counts as the same).
+- **Schedule (backend-enforced, see backend rules):** "before" 12:00–18:00, "after" the next morning 06:00–12:00 (3 h cooldown), once per cycle (resets at 12:00), no "after" without that afternoon's "before". Each test's score goes to the backend with the cycle's day (`hearing.api.ts` `submitHearingResult`).
+- **Audio:** fixed files in `assets/audio/hearing/` (`digit-0…9.wav` without 7, `noise.wav`, 3.6 s; digits 6 dB louder than the noise, so full digit volume = +6 dB). `pages/tasks/hearing/din-player.ts` (`DinPlayer`, `expo-audio`) keeps one player per file and plays a round: the hiss, digits at 0.6 / 1.5 / 2.4 s with `digitVolume(snr)`. The files come from `scripts/hearing-audio/` (`tts_digits.ps1`: Windows' offline voice; `build_hearing_audio.py`: trim, level-match, speech-shaped noise). To use a real voice, record `raw_<digit>.wav` (22.05 kHz mono 16-bit) and run the Python script.
+- **Screen:** `pages/tasks/hearing/HearingTaskPage` (`ROUTES.hearing(taskId)`, opened from the quest board): overview (what it is, how it works, the two tests and their status, the next action or when to come back, the comparison once both are done) → setup (headphones or phone speaker, "Play a sample") → the test (`HearingTest`: "Round n of 20", "Listen…", then `DigitsAnswerSheet`, a `BottomSheet` with a number-pad `TextField` for the 3 digits that can't be dismissed; "Stop the test" saves nothing) → `HearingSaved` (score, XP, comparison after the "after" test). All copy is in `hearing-strings.ts`, written for players who've never heard of the test. Answers are never marked right or wrong.
+- **Developer menu → Hearing check** (`DevHearingPage`, signed in): finds the first hearing check on the quest board and opens it with `timeLimits={false}` (dev endpoints: no windows or cooldown), plus "Start over" (`devResetHearingCheck`).
