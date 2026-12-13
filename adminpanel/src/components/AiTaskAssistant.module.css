@@ -17,7 +17,7 @@
   position: absolute;
   inset: 0 0 auto 0;
   height: 3px;
-  background: linear-gradient(90deg, var(--freeze-solid), var(--pro-solid), var(--avatar-lavender));
+  background-color: var(--pro-solid);
 }
 
 .header {
@@ -121,8 +121,8 @@
 .userBubble {
   align-self: flex-end;
   max-width: 86%;
-  background: linear-gradient(135deg, var(--cta-primary), var(--pro-solid));
-  color: var(--accent-on-solid);
+  background-color: var(--streak-solid, #f4579f);
+  color: var(--streak-on-solid, #ffffff);
 }
 
 .assistantBubble {
@@ -219,9 +219,9 @@
 .sendBtn {
   padding: 10px 18px;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--accent-text) 40%, transparent);
-  background: linear-gradient(135deg, var(--cta-primary), var(--pro-solid));
-  color: var(--accent-on-solid);
+  border: 1px solid var(--streak-solid, #f4579f);
+  background-color: var(--streak-solid, #f4579f);
+  color: var(--streak-on-solid, #ffffff);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;

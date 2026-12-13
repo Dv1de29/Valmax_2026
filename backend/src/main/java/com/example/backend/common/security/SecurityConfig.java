@@ -65,6 +65,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/files/**").permitAll()
                         // Stand staff redeem vouchers; customers only see their own prizes.
                         .requestMatchers("/api/vouchers/**").hasRole("ADMIN")
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         // Players can submit Snapshot Challenge photos; only ADMIN can create/edit/delete tasks.
                         .requestMatchers(HttpMethod.POST, "/api/tasks/*/snapshot", "/api/tasks/snapshot/evaluate").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/tasks").hasRole("ADMIN")

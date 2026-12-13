@@ -3,8 +3,8 @@ import { getThemeCssVars } from "@/theme/themeCssVars";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "NIBIRU Admin",
-  description: "NIBIRU festival operations console for creating and publishing live tasks.",
+  title: "Valmax Admin Panel",
+  description: "Valmax Admin Panel for managing live festival quests, tasks, and player profiles.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
