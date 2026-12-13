@@ -22,35 +22,17 @@
   gap: 10px;
 }
 
-.eqBars {
+.brandMark {
   display: inline-flex;
-  align-items: flex-end;
-  gap: 3px;
-  height: 18px;
-  padding: 2px 4px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--accent-surface) 80%, var(--surface-underground));
-  border: 1px solid color-mix(in srgb, var(--accent-solid) 45%, transparent);
-}
-
-.eqBar {
-  width: 3px;
-  border-radius: 99px;
-  background: linear-gradient(180deg, var(--freeze-text), var(--accent-solid));
-}
-
-.eqBar:nth-child(1) {
-  height: 8px;
-}
-
-.eqBar:nth-child(2) {
-  height: 14px;
-  background: linear-gradient(180deg, var(--avatar-lavender), var(--accent-solid));
-}
-
-.eqBar:nth-child(3) {
-  height: 10px;
-  background: linear-gradient(180deg, var(--avatar-rose), var(--pro-solid));
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  color: #ffffff;
+  background-color: var(--streak-solid, #f4579f);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--streak-solid, #f4579f) 35%, transparent);
+  flex-shrink: 0;
 }
 
 .brandTitle {

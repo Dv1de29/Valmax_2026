@@ -6,9 +6,10 @@ import styles from './LiveTasksPanel.module.css';
 
 interface LiveTasksPanelProps {
   refreshToken: number;
+  onAuthExpired?: () => void;
 }
 
-export function LiveTasksPanel({ refreshToken }: LiveTasksPanelProps) {
+export function LiveTasksPanel({ refreshToken, onAuthExpired }: LiveTasksPanelProps) {
   const [tasks, setTasks] = useState<TaskRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -21,6 +22,9 @@ export function LiveTasksPanel({ refreshToken }: LiveTasksPanelProps) {
       const res = await fetch('/api/tasks', { cache: 'no-store' });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        if (res.status === 401) {
+          onAuthExpired?.();
+        }
         setError(data.error || 'Could not load tasks.');
       } else {
         setTasks(Array.isArray(data.tasks) ? data.tasks : []);
@@ -30,7 +34,7 @@ export function LiveTasksPanel({ refreshToken }: LiveTasksPanelProps) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [onAuthExpired]);
 
   useEffect(() => {
     void loadTasks();

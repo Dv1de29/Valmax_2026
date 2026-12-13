@@ -15,13 +15,20 @@ export function TopHeader({ statusLabel = 'Stage Ops Live', adminUser, onLogout 
     <header className={styles.header}>
       <div className={`container ${styles.inner}`}>
         <div className={styles.brandRow}>
-          <span className={styles.eqBars} aria-hidden="true">
-            <span className={styles.eqBar} />
-            <span className={styles.eqBar} />
-            <span className={styles.eqBar} />
+          <span className={styles.brandMark} aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path
+                d="M4.5 6.5L12 19L19.5 6.5"
+                stroke="currentColor"
+                strokeWidth="2.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <circle cx="12" cy="6" r="2" fill="#55DDF5" />
+            </svg>
           </span>
-          <span className={styles.brandTitle}>BP!F VI Admin</span>
-          <span className={styles.editionPill}>FESTIVAL OPS</span>
+          <span className={styles.brandTitle}>Valmax Admin Panel</span>
+          <span className={styles.editionPill}>NIBIRU 2026</span>
         </div>
 
         <div className={styles.rightGroup}>
