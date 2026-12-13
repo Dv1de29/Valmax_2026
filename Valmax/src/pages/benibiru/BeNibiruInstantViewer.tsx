@@ -45,7 +45,7 @@ export function BeNibiruInstantViewer({ instantId }: { instantId: string }) {
     if (closing.current) return;
     closing.current = true;
     if (router.canGoBack()) router.back();
-    else router.replace(ROUTES.friends);
+    else router.replace(ROUTES.home);
   }, [router]);
 
   const next = useCallback(() => {

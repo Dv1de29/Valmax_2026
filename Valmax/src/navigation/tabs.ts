@@ -1,5 +1,5 @@
 import type { Href } from 'expo-router';
-import { House, Map, type LucideIcon, ShoppingBag, Swords, User, Users } from 'lucide-react-native';
+import { House, Map, type LucideIcon, ShoppingBag, Swords, User } from 'lucide-react-native';
 
 import { ROUTES } from './routes';
 
@@ -23,7 +23,6 @@ export const TABS: readonly TabConfig[] = [
   { name: 'index', href: ROUTES.home, title: 'Home', icon: House },
   { name: 'map', href: ROUTES.map, title: 'Map', icon: Map },
   { name: 'quests', href: ROUTES.quests, title: 'Quests', icon: Swords },
-  { name: 'friends', href: ROUTES.friends, title: 'Friends', icon: Users },
   { name: 'shop', href: ROUTES.shop, title: 'Shop', icon: ShoppingBag },
   { name: 'profile', href: ROUTES.profile, title: 'Profile', icon: User },
 ];

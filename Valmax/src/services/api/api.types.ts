@@ -312,6 +312,13 @@ export interface PurchaseApiResponse {
 export type WristbandApi = 'ROOKIE' | 'MAINSTAGE' | 'LEGEND';
 
 /** `GET /api/users/me/progress` (backend `PlayerProgressResponse`): the numbers on Home's hero card. */
+/** `GET /api/users/profile/{id}`: a player's profile page. `me` is true on my own. Never includes their email. */
+export interface UserProfileApiResponse {
+  user: UserSummaryApiResponse;
+  progress: PlayerProgressApiResponse;
+  me: boolean;
+}
+
 export interface PlayerProgressApiResponse {
   xp: number;
   level: number;

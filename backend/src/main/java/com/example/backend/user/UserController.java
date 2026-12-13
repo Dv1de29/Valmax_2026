@@ -1,12 +1,14 @@
 package com.example.backend.user;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -20,6 +22,7 @@ import com.example.backend.common.security.CurrentUser;
 import com.example.backend.user.dto.PlayerProgressResponse;
 import com.example.backend.user.dto.ProfileTypeResponse;
 import com.example.backend.user.dto.SyncProfileTypeRequest;
+import com.example.backend.user.dto.UserProfileResponse;
 import com.example.backend.user.dto.UserResponse;
 import com.example.backend.user.dto.UserSearchResultResponse;
 
@@ -56,6 +59,12 @@ public class UserController {
     @GetMapping("/me/progress")
     public PlayerProgressResponse progress(@AuthenticationPrincipal Jwt jwt) {
         return progressService.getProgress(CurrentUser.id(jwt));
+    }
+
+    /** {@code GET /api/users/profile/{userId}}: a player's profile page (level, XP, coins, archetype); 404 if unknown. */
+    @GetMapping("/profile/{userId}")
+    public UserProfileResponse profile(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID userId) {
+        return progressService.getProfile(CurrentUser.id(jwt), userId);
     }
 
     /** {@code POST /api/users/me/profile-type}: recomputes and persists the user's dynamic festival archetype. */

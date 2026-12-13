@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/ThemedText';
 import { Radius, Spacing } from '@/constants/theme';
@@ -9,15 +9,24 @@ import { Avatar } from '@/ui-components';
 /** Ranks drawn as a filled badge instead of a plain number. */
 const PODIUM_RANKS = 3;
 
+type LeaderboardRowProps = {
+  entry: LeaderboardEntryApiResponse;
+  /** Tapping the row, e.g. to open the player's profile. */
+  onPress?: () => void;
+};
+
 /** One player on the board: rank, photo, name, XP. My own row is highlighted. */
-export function LeaderboardRow({ entry }: { entry: LeaderboardEntryApiResponse }) {
+export function LeaderboardRow({ entry, onPress }: LeaderboardRowProps) {
   const colors = useColors();
   const isPodium = entry.rank <= PODIUM_RANKS;
 
   return (
-    <View
+    <Pressable
+      accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={`Rank ${entry.rank}, ${entry.user.displayName}${entry.isMe ? ' (you)' : ''}, ${entry.xp} XP`}
-      style={[styles.row, entry.isMe && { backgroundColor: colors.accent.surface }]}>
+      disabled={!onPress}
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, entry.isMe && { backgroundColor: colors.accent.surface }, pressed && styles.pressed]}>
       <View style={[styles.rank, isPodium && { backgroundColor: colors.accent.solid }]}>
         <ThemedText type="smallBold" style={{ color: isPodium ? colors.accent.onSolid : colors.text.secondary }}>
           {entry.rank}
@@ -35,7 +44,7 @@ export function LeaderboardRow({ entry }: { entry: LeaderboardEntryApiResponse }
       <ThemedText type="smallBold" style={{ color: colors.accent.text }}>
         {entry.xp.toLocaleString()} XP
       </ThemedText>
-    </View>
+    </Pressable>
   );
 }
 
@@ -54,6 +63,9 @@ const styles = StyleSheet.create({
     borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  pressed: {
+    opacity: 0.6,
   },
   names: {
     flex: 1,

@@ -9,6 +9,7 @@ import { ThemedView } from '@/components/ThemedView';
 import { Spacing } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
+import { useOpenUserProfile } from '@/hooks/use-open-user-profile';
 import type { InvitableFriendApiResponse } from '@/services/api/api.types';
 import { getInvitableFriends, getMySquad } from '@/services/api/squads.api';
 import { IconButton, SearchBar, UserListSection } from '@/ui-components';
@@ -22,6 +23,7 @@ import { InviteFriendButton } from './components/invite-friend-button';
  */
 export function SquadInvitePage() {
   const router = useRouter();
+  const openProfile = useOpenUserProfile();
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
@@ -73,6 +75,7 @@ export function SquadInvitePage() {
         ) : null}
 
         <UserListSection<InvitableFriendApiResponse>
+          onPressUser={openProfile}
           strings={{
             title: 'Invite to your squad',
             empty: search

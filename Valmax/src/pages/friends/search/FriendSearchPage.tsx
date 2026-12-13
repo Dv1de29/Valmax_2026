@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemedView } from '@/components/ThemedView';
 import { Spacing } from '@/constants/theme';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
+import { useOpenUserProfile } from '@/hooks/use-open-user-profile';
 import type { UserSearchResultApiResponse } from '@/services/api/api.types';
 import { getSuggestedFriends } from '@/services/api/friends.api';
 import { searchUsers } from '@/services/api/users.api';
@@ -28,6 +29,7 @@ const relationshipAction = (result: UserSearchResultApiResponse) => (
  */
 export function FriendSearchPage() {
   const router = useRouter();
+  const openProfile = useOpenUserProfile();
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
   const search = useDebouncedValue(query.trim(), 300);
@@ -57,6 +59,7 @@ export function FriendSearchPage() {
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.five }]}>
         {search ? (
           <UserListSection<UserSearchResultApiResponse>
+            onPressUser={openProfile}
             key="results"
             strings={{ title: 'Results', empty: `No one matches “${search}”.` }}
             showCount={false}
@@ -66,6 +69,7 @@ export function FriendSearchPage() {
           />
         ) : (
           <UserListSection<UserSearchResultApiResponse>
+            onPressUser={openProfile}
             key="suggestions"
             strings={{ title: 'Suggestions for you', empty: 'No suggestions right now.' }}
             showCount={false}

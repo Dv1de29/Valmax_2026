@@ -2,11 +2,12 @@ import { useRouter } from 'expo-router';
 import { UserPlus, X } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useTabBarScroll } from '@/components/tab-bar/TabBarCollapse';
 import { ThemedView } from '@/components/ThemedView';
 import { ScreenPadding, Spacing } from '@/constants/theme';
 import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
+import { useOpenUserProfile } from '@/hooks/use-open-user-profile';
 import { useSocketEvent } from '@/hooks/use-socket-event';
 import { ROUTES } from '@/navigation/routes';
 import type { FriendshipApiResponse, UserSearchResultApiResponse } from '@/services/api/api.types';
@@ -28,7 +29,6 @@ import {
 } from '@/ui-components';
 
 import { ActionRow } from './components/action-row';
-import { BeNibiruInstants } from './components/benibiru-instants';
 import { RelationshipButton } from './components/relationship-button';
 
 /** Accept / ✕ on an incoming request. */
@@ -71,16 +71,17 @@ function RequestActions({ request, actions, onAccepted }: {
   );
 }
 
-/** Friends tab: incoming requests, the friends list, suggestions, and the way into search. */
+/** Friends (Profile → My friends, pushed over the tabs): incoming requests, the friends list, suggestions, and the way into search. */
 export function FriendsPage() {
   const router = useRouter();
-  const { scrollProps, bottomSpace } = useTabBarScroll();
+  const openProfile = useOpenUserProfile();
+  const insets = useSafeAreaInsets();
   const [friendsKey, setFriendsKey] = useState(0);
   const [requestsKey, setRequestsKey] = useState(0);
   const [suggestionsKey, setSuggestionsKey] = useState(0);
   const openSearch = () => router.push(ROUTES.friendSearch);
 
-  // Coming back to the tab (e.g. from search, where requests may have been sent or accepted)
+  // Coming back to the screen (e.g. from search, where requests may have been sent or accepted)
   // reloads every list. Not on mount: each list loads itself then.
   const reloadLists = useCallback(() => {
     setFriendsKey((key) => key + 1);
@@ -93,15 +94,14 @@ export function FriendsPage() {
 
   return (
     <ThemedView style={styles.container}>
-      <ScreenHeader eyebrow="Your people" title="Friends" />
-      <ScrollView {...scrollProps} showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, { paddingBottom: Spacing.five + bottomSpace }]}>
+      <ScreenHeader eyebrow="Your people" title="Friends" showBack />
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, { paddingBottom: Spacing.five + insets.bottom }]}>
         <View style={styles.searchRow}>
           <SearchBar placeholder="Search friends" onPressBar={openSearch} />
         </View>
 
-        <BeNibiruInstants />
-
         <UserListSection<FriendshipApiResponse>
+          onPressUser={openProfile}
           strings={{ title: 'Friend requests', empty: 'No pending requests.' }}
           fetchPage={(page) => getIncomingRequests(page)}
           reloadKey={requestsKey}
@@ -116,6 +116,7 @@ export function FriendsPage() {
         />
 
         <UserListSection<FriendshipApiResponse>
+          onPressUser={openProfile}
           strings={{ title: 'Your friends', empty: 'No friends yet. Add someone to explore the festival together!' }}
           fetchPage={(page) => getFriends(page)}
           reloadKey={friendsKey}
@@ -124,6 +125,7 @@ export function FriendsPage() {
 
         {/* Random people you're not connected with yet; reshuffled each time you return to the tab. */}
         <UserListSection<UserSearchResultApiResponse>
+          onPressUser={openProfile}
           strings={{ title: 'Suggested for you', empty: 'No suggestions right now. You know everyone!' }}
           showCount={false}
           fetchPage={async () => asSinglePage(await getSuggestedFriends())}

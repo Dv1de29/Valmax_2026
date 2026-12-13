@@ -40,7 +40,7 @@ interface VariantColors {
 
 /**
  * Colors per variant, from the semantic tokens in `@/theme/colors`.
- * - `primary` / `accent`: the brand purple → magenta gradient (one per screen, ideally)
+ * - `primary` / `accent`: the brand Nibiru pink (one per screen, ideally)
  * - `pink`: solid pink, no gradient, like the Quests buttons (list-row actions)
  * - `secondary`: raised surface, for the second action
  * - `flat`: transparent with a hairline outline, lowest emphasis

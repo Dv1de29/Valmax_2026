@@ -43,6 +43,8 @@ export interface UserListSectionProps<T extends HasUser> {
   header?: ReactNode;
   /** Change it to reload from the first page (e.g. after another section changed the data). */
   reloadKey?: unknown;
+  /** Tapping a person (photo and names), e.g. to open their profile (`useOpenUserProfile`). */
+  onPressUser?: (user: T['user']) => void;
   /** Render nothing at all while the list is empty (e.g. no pending requests). */
   hideWhenEmpty?: boolean;
   /** Show "· {total}" after the title. Default true. */
@@ -71,6 +73,7 @@ export function UserListSection<T extends HasUser>({
   getNote,
   header,
   reloadKey,
+  onPressUser,
   hideWhenEmpty = false,
   showCount = true,
 }: UserListSectionProps<T>) {
@@ -189,6 +192,7 @@ export function UserListSection<T extends HasUser>({
                 subtitle={getSubtitle?.(item)}
                 note={getNote?.(item)}
                 action={renderAction?.(item, { removeItem: () => removeItem(item.user.id), reload: () => void reload() })}
+                onPress={onPressUser ? () => onPressUser(item.user) : undefined}
               />
             )}
             ItemSeparatorComponent={() => (

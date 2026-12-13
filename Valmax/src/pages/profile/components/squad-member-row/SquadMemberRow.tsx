@@ -13,25 +13,34 @@ export interface SquadMemberRowProps {
   isMe: boolean;
   /** Shows "Kick" (when I'm the leader and this isn't me). */
   onKick?: () => void;
+  /** Tapping the person (photo and names), e.g. to open their profile. */
+  onPress?: () => void;
 }
 
 /** A squad member: avatar, name, @username, and a Leader badge or a Kick button. */
-export function SquadMemberRow({ member, isMe, onKick }: SquadMemberRowProps) {
+export function SquadMemberRow({ member, isMe, onKick, onPress }: SquadMemberRowProps) {
   const colors = useColors();
   const { user } = member;
 
   return (
     <View style={styles.row}>
-      <Avatar name={user.displayName} imageUrl={user.avatarUrl} size={44} />
-      <View style={styles.text}>
-        <ThemedText type="smallBold" style={styles.name} numberOfLines={1}>
-          {user.displayName}
-          {isMe ? ' (you)' : ''}
-        </ThemedText>
-        <ThemedText type="small" themeColor="secondary" numberOfLines={1}>
-          @{user.username}
-        </ThemedText>
-      </View>
+      <Pressable
+        accessibilityRole={onPress ? 'button' : undefined}
+        accessibilityLabel={onPress ? `Open ${user.displayName}'s profile` : undefined}
+        disabled={!onPress}
+        onPress={onPress}
+        style={({ pressed }) => [styles.person, pressed && styles.pressed]}>
+        <Avatar name={user.displayName} imageUrl={user.avatarUrl} size={44} />
+        <View style={styles.text}>
+          <ThemedText type="smallBold" style={styles.name} numberOfLines={1}>
+            {user.displayName}
+            {isMe ? ' (you)' : ''}
+          </ThemedText>
+          <ThemedText type="small" themeColor="secondary" numberOfLines={1}>
+            @{user.username}
+          </ThemedText>
+        </View>
+      </Pressable>
 
       {member.leader ? (
         <View style={[styles.badge, { backgroundColor: colors.surface.top }]}>
@@ -65,6 +74,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.three,
     paddingVertical: Spacing.two,
+  },
+  person: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
   },
   text: {
     flex: 1,

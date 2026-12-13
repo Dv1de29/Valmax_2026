@@ -9,7 +9,7 @@ export interface LevelBadgeProps {
   size?: 'sm' | 'md';
 }
 
-/** "LVL 5" in a purple → magenta capsule. */
+/** "LVL 5" in a Nibiru-pink capsule. */
 export function LevelBadge({ level, size = 'md' }: LevelBadgeProps) {
   const colors = useColors();
   const small = size === 'sm';

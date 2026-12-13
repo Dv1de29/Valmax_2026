@@ -7,6 +7,7 @@ import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
 import { ScreenPadding, Spacing } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
+import { useOpenUserProfile } from '@/hooks/use-open-user-profile';
 import type { LeaderboardApiResponse, LeaderboardPeriodApi } from '@/services/api/api.types';
 import { Card, ElevatedButton, EmptyState, ScreenHeader, SegmentedControl } from '@/ui-components';
 
@@ -32,6 +33,7 @@ function myStanding(board: LeaderboardApiResponse): string {
 export function LeaderboardPage() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const openProfile = useOpenUserProfile();
   const [period, setPeriod] = useState<LeaderboardPeriodApi>('DAILY');
   const { state, reload } = useLeaderboard(period);
 
@@ -62,7 +64,7 @@ export function LeaderboardPage() {
       <FlatList
         data={board.entries}
         keyExtractor={(entry) => entry.user.id}
-        renderItem={({ item }) => <LeaderboardRow entry={item} />}
+        renderItem={({ item }) => <LeaderboardRow entry={item} onPress={() => openProfile(item.user)} />}
         contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + Spacing.five }]}
         ListHeaderComponent={
           <Card style={styles.me}>
