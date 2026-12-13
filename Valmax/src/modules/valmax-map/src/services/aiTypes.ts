@@ -105,6 +105,7 @@ export interface ConciergeResponse {
 }
 
 export interface ValmaxMapAi {
+  synthesizeSpeech?: (text: string) => Promise<string | null>;
   summarizeRestaurant: (request: RestaurantSummaryRequest) => Promise<RemoteReviewSummary>;
   askConcierge: (request: ConciergeRequest) => Promise<ConciergeResponse>;
 }
