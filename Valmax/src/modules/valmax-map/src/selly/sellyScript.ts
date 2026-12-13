@@ -58,7 +58,7 @@ export const SELLY_COPY = {
   badge: 'SELLY · FESTIVAL HOST',
   playing: 'BRIEFING-UL ZILEI',
   muted: 'PE MUT · DOAR SUBTITRARE',
-  blocked: 'ATINGE ▶ CA S-O AUZI PE SELLY',
+  blocked: 'ATINGE ▶ CA SĂ-L AUZI PE SELLY',
   listen: 'Ascultă briefing-ul',
   mute: 'Oprește sunetul',
   unmute: 'Pornește sunetul',

@@ -36,7 +36,7 @@
     </td>
     <td width="33%" valign="top">
       <b>🎙️ Selly Live</b><br>
-      A voice AI concierge powered by Gemini and ElevenLabs. She recommends food and stages, then draws your route.
+      A voice AI concierge powered by Gemini and ElevenLabs. He recommends food and stages, then draws your route.
     </td>
     <td width="33%" valign="top">
       <b>🖥️ Organizer Admin Panel</b><br>
@@ -135,7 +135,7 @@ flowchart LR
   <tr>
     <td width="50%" valign="top">
       <b>📶 Festival-Grade Signal Resilience</b><br>
-      When 4G or 5G drops, Selly's voice, her route planning and the review summaries switch to on-device versions. A <b>30-second circuit breaker</b> stops the app from waiting on a dead network.
+      When 4G or 5G drops, Selly's voice, his route planning and the review summaries switch to on-device versions. A <b>30-second circuit breaker</b> stops the app from waiting on a dead network.
     </td>
     <td width="50%" valign="top">
       <b>🛡️ Server-Side Anti-Cheat</b><br>
@@ -203,7 +203,7 @@ Brands can also buy the featured offer in the Shop and featured slots at the top
 | | Feature | What It Does |
 |:---:|---|---|
 | 🗺️ | **Festival Map** | The fog clears as you walk, and every landmark you reach earns XP. Tap any venue to see its quests. |
-| <img src="Valmax/src/modules/valmax-map/assets/selly/selly-avatar.png" width="36" alt="Selly"> | **Selly Live** | Ask Selly anything and she answers aloud in Romanian. Then she draws your walking route on the map. |
+| <img src="Valmax/src/modules/valmax-map/assets/selly/selly-avatar.png" width="36" alt="Selly"> | **Selly Live** | Ask Selly anything and he answers aloud in Romanian. Then he draws your walking route on the map. |
 | 🎯 | **Quests** | Featured, time-limited and secret quests keep the board fresh. Scan a QR code, or let booth staff confirm an activity. |
 | 🍔 | **Food** | Restaurant Mode shows eight vendors with live ratings. A Gemini summary tells you what attendees love and what to watch out for. |
 | 📸 | **BeNibiru** | A surprise two-minute prompt to snap a front-and-back photo for friends. Sharing it on social media earns bonus coins and XP. |
@@ -236,7 +236,7 @@ Brands can also buy the featured offer in the Shop and featured slots at the top
   <tr>
     <td width="50%" valign="top">
       <b>🧠 Grounded AI Concierge</b><br>
-      Selly only suggests real places from the festival data, with their real coordinates. She cannot invent a stop.
+      Selly only suggests real places from the festival data, with their real coordinates. He cannot invent a stop.
     </td>
     <td width="50%" valign="top">
       <b>🔄 Real-Time Sync</b><br>
@@ -362,7 +362,7 @@ On the same network, the app finds the backend and the AI proxy on the computer 
 |---|---|---|
 | `adminpanel/.env.local` | `GEMINI_API_KEY` | Powers Selly, review summaries and the admin assistant. It can also go in `backend/.env` as `app.gemini.api-key`. |
 | | `GEMINI_MODEL` | Overrides the default Gemini model. |
-| | `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` | Give Selly her ElevenLabs voice. Without them, she uses device speech. |
+| | `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` | Give Selly his ElevenLabs voice. Without them, he uses device speech. |
 | | `ELEVENLABS_MODEL_ID` | Overrides the voice model (default `eleven_multilingual_v2`). |
 | | `BACKEND_URL` | Backend address (default `http://localhost:8080`). |
 | | `ADMIN_MCP_EMAIL`, `ADMIN_MCP_PASSWORD` | Admin account the MCP server signs in with. |
