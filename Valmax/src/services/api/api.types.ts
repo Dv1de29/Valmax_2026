@@ -497,3 +497,62 @@ export type SocketEventApi =
   | { type: 'BATTLE_PROGRESS'; battle: PopBattleApiResponse }
   | { type: 'BATTLE_FINISHED'; battle: PopBattleApiResponse };
 
+
+/** Kinds of task on the quest board (backend `TaskType` JSON values the app can play). */
+export type QuestTypeApi = 'QR Code' | 'Activity' | 'Pop Battle';
+
+export type QuestDifficultyApi = 'EASY' | 'MEDIUM' | 'HARD';
+
+/** Where a quest stands for me (backend `QuestStatus`). */
+export type QuestStatusApi = 'AVAILABLE' | 'IN_PROGRESS' | 'COMPLETED' | 'LOCKED';
+
+/** Why a `LOCKED` quest can't be done now: it opens at `startsAt`, or today's battles are used up. */
+export type QuestLockReasonApi = 'UPCOMING' | 'DAILY_LIMIT';
+
+/** One quest on my board (backend `QuestResponse`). */
+export interface QuestApiResponse {
+  taskId: string;
+  type: QuestTypeApi;
+  /** `null` for a secret quest I haven't found yet. */
+  title: string | null;
+  /** `null` for an undiscovered secret quest (or when the task has none). */
+  description: string | null;
+  /** Where to look, for an undiscovered secret quest; otherwise `null`. */
+  hint: string | null;
+  points: number;
+  difficulty: QuestDifficultyApi | null;
+  estimatedMinutes: number | null;
+  featured: boolean;
+  secret: boolean;
+  /** Needs other players (pop battles, group tasks). */
+  social: boolean;
+  organizationName: string;
+  /** The presenting brand, when the task's organization is a sponsor. */
+  sponsorName: string | null;
+  locationName: string | null;
+  startsAt: string | null;
+  endsAt: string | null;
+  status: QuestStatusApi;
+  lockReason: QuestLockReasonApi | null;
+  /** My waiting attempt when `IN_PROGRESS` (an activity whose QR I've shown). */
+  sessionId: string | null;
+  /** What I got, when `COMPLETED`. */
+  xpEarned: number | null;
+  completedAt: string | null;
+  /** Pop battles only. */
+  targetTaps: number | null;
+  durationSeconds: number | null;
+}
+
+/** `GET /api/quests` (backend `QuestBoardResponse`). */
+export interface QuestBoardApiResponse {
+  /** Featured first, then what I can do, then locked, then done. */
+  quests: QuestApiResponse[];
+  /** One-time quests I've completed / on the board (pop battles repeat, so they don't count). */
+  completed: number;
+  total: number;
+  /** XP from all my completed task sessions, battles included. */
+  xpEarned: number;
+  /** Today's pop battles. */
+  battles: PopBattleAllowanceApiResponse;
+}

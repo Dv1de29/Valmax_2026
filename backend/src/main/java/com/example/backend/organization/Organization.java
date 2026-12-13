@@ -2,6 +2,8 @@ package com.example.backend.organization;
 
 import com.example.backend.common.persistence.BaseEntity;
 
+import org.hibernate.annotations.ColumnDefault;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
@@ -31,6 +33,11 @@ public class Organization extends BaseEntity {
     @Column(length = 500)
     private String description;
 
+    /** A brand presenting some tasks (shown as "Presented by …"), rather than the festival's own crew. */
+    @ColumnDefault("false")
+    @Column(nullable = false)
+    private boolean sponsor;
+
     protected Organization() {
         // for JPA
     }
@@ -53,5 +60,13 @@ public class Organization extends BaseEntity {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public boolean isSponsor() {
+        return sponsor;
+    }
+
+    public void setSponsor(boolean sponsor) {
+        this.sponsor = sponsor;
     }
 }

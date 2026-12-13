@@ -52,6 +52,7 @@ app/
                                     Explore Nibiru map card, festival line-up (Save set), squad card (→ Profile),
                                     rewards row (Daily spin → wheel, My prizes)
   (tabs)/map.tsx       /map       -> MapPage (festival map)
+  (tabs)/quests.tsx    /quests    -> QuestsPage: the player's quest log (always dark), see "Quests" below
   (tabs)/friends.tsx   /friends   -> FriendsPage
   (tabs)/shop.tsx      /shop      -> ShopPage: coins, category chips, sponsor offer, 2-column grid, buy sheet, voucher QR
   (tabs)/profile.tsx   /profile   -> ProfilePage
@@ -168,6 +169,13 @@ app/
 - Removing things (kick, and later unfriend, delete, …) is optimistic, as in `useMySquad.kick`: update the UI at once, call the API, put the old state back with an error on failure, then refetch to match the server. Never add timed delays before refetching: the backend commits before it responds, so the next GET already sees the change.
 - Invite screen `pages/profile/squad-invite/SquadInvitePage` (`/squad/invite`): search plus a paged `UserListSection` of `GET /api/squads/me/invitable` (your friends not in your squad) and an "n spots left" line. Rows with `canInvite` get `InviteFriendButton` (Invite → Invited, which sends an invite; they join by accepting). `ALREADY_INVITED` shows "Invited". `IN_SQUAD` shows no button, just a red note "Already in a squad" under the username (`UserRow` `note` with `tone: 'error'`, via `UserListSection` `getNote`).
 - Not in a squad: `MySquad` shows "No squad yet" in the squad-name style and two buttons side by side: **Create squad** (`CreateSquadSheet`, name 1-40 chars) and **Join with code** (`JoinSquadSheet`, code; case and a `VALMAX-` prefix are fine). Both are thin configs of `components/single-field-sheet/SingleFieldSheet` (one field + submit, resets on open, API field/code errors shown under the field) and call `useMySquad().create` / `.join`, which switch the card to the squad. Drawers use `BottomSheet` from `@/ui-components` (slides up over a scrim, stays above the keyboard, `showCloseButton` adds a ✕ left of the title). It also lists pending invites (`useMySquad().invites`, from `GET /api/squads/invites`) as `SquadInviteRow`s with ✕ (optimistic decline) and Accept, which joins and switches the card to the squad.
+
+## Quests
+
+- `pages/quests/QuestsPage` (Quests tab) shows `GET /api/quests` (`quests.api.ts` `getQuestBoard`): every playable task (QR, activity, pop battle) with my `status` (`AVAILABLE | IN_PROGRESS | COMPLETED | LOCKED` + `lockReason`), plus totals and today's battles. `use-quest-board.ts` loads it (and the wheel, for the daily row) on focus and again on the socket's `TASK_COMPLETED` / `BATTLE_FINISHED`; a quest that turned completed since the last load triggers `QuestCelebration`.
+- The screen splits the board in `sections()`: featured (`FeaturedQuest`), limited-time with live countdowns (`LimitedQuestCard`, `endsAt` set), daily (`DailyStrip`: spin + battle charges), the main list (`QuestCard`, expandable, with `QuestFilterBar` filters and a cycling sort), discover (`SecretQuestCard` for undiscovered secrets, `BattleQuestCard` for 1v1 battles) and the completed shelf. Each quest shows in exactly one section.
+- Actions never fake anything: they route to the existing flows (`quest-meta.ts` `primaryAction`): QR → scanner, activity → `ROUTES.activity` (QR for staff), battle → host / scan to join, daily spin → wheel.
+- Look: always dark like the map, from `colors.quest` (same in both modes): graphite panels, pink accent, sky-blue secondary, no purple, no gradients. Starfield and orbit lines are thin SVG, not glow.
 
 ## QR tasks
 

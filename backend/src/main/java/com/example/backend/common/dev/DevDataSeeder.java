@@ -94,6 +94,7 @@ public class DevDataSeeder implements ApplicationRunner {
     private final QrCodeTaskRepository qrTasks;
     private final ActivityTaskRepository activities;
     private final PopBattleTaskRepository popBattles;
+    private final DevQuestSeeder questSeeder;
     private final TaskTypeCheckFix taskTypeCheck;
     private final PasswordEncoder passwordEncoder;
 
@@ -107,6 +108,7 @@ public class DevDataSeeder implements ApplicationRunner {
             ActivityTaskRepository activities,
             PopBattleTaskRepository popBattles,
             TaskTypeCheckFix taskTypeCheck,
+            DevQuestSeeder questSeeder,
             PasswordEncoder passwordEncoder) {
         this.users = users;
         this.organizations = organizations;
@@ -117,6 +119,7 @@ public class DevDataSeeder implements ApplicationRunner {
         this.activities = activities;
         this.popBattles = popBattles;
         this.taskTypeCheck = taskTypeCheck;
+        this.questSeeder = questSeeder;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -132,6 +135,7 @@ public class DevDataSeeder implements ApplicationRunner {
         seedDemoQrTasks();
         seedDemoActivities();
         seedDemoPopBattles();
+        questSeeder.seed(ORGANIZATION_NAME);
     }
 
     /** Creates {@link #DEMO_QR_TASKS} for the organizers if missing, and logs their QR links. */
