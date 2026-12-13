@@ -57,6 +57,8 @@ public class ActivityTaskService {
         Instant now = clock.now();
         return activities.findByActiveTrueOrderByTitleAsc().stream()
                 .filter(task -> task.isAvailableAt(now))
+                // Secret ones are found, not listed (the quest board only hints at them).
+                .filter(task -> !task.isSecret())
                 .map(ActivityTaskResponse::from)
                 .toList();
     }

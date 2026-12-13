@@ -176,3 +176,20 @@
   border-color: var(--negative-solid);
 }
 
+
+/* Quest-board details of a task (featured, secret, sponsor, difficulty, time). */
+.questBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.questBadge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background-color: var(--surface-underground);
+  border: 1px solid var(--border-default);
+}

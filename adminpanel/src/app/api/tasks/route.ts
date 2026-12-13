@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { TASK_TYPES, type TaskRecord, type TaskType } from '@/types/task';
 import { getAdminSession, getBackendUrl } from '@/lib/adminSession';
+import { parseQuestFields } from '@/lib/questFields';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -117,6 +118,10 @@ export async function POST(request: Request) {
     }
 
     const active = typeof body?.active === 'boolean' ? body.active : true;
+    const quest = parseQuestFields(body ?? {});
+    if ('error' in quest) {
+      return NextResponse.json({ error: quest.error }, { status: 400 });
+    }
     const backendUrl = getBackendUrl();
 
     let res: Response;
@@ -138,6 +143,7 @@ export async function POST(request: Request) {
           startsAt: startsAtResult.value,
           endsAt: endsAtResult.value,
           active,
+          ...quest.value,
         }),
         cache: 'no-store',
       });
