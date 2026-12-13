@@ -282,7 +282,7 @@ app/
   - Leaving without cancelling is fine: the code expires.
 - **Opponent:** Home's Scan reads the battle QR (`parseTaskLink` kind `battleJoin`) and opens `JoinBattlePage` (`/battles/pop/join/<code>`). It joins once and replaces itself with the battle.
 - **Battle:** `PopBattlePage` (`/battles/pop/<battleId>`, swipe-back off). The logic is in `use-pop-battle.ts`:
-  - **Taps:** counted locally in a ref (`PopBubble` counts on `onPressIn`, with a Reanimated squash and a light haptic). **Never one request per tap.**
+  - **Taps:** counted locally in a ref (`PopBubble` counts on `onPressIn`: a drawn soap bubble (`BubbleArt`, SVG: clear body, pink → purple → cyan rim, glints) squashes, and a copy bursts outwards with droplets in 220 ms, restarted on every tap; only the squash with reduced motion; light haptic). **Never one request per tap.**
   - **Reporting:** the running total goes up every second, at once on reaching the target, and once more when time is up.
   - **Time:** phases (countdown → playing → deciding → finished) come from the server's `startsAt`/`endsAt` plus the offset from `serverNow`, not the phone's clock.
   - **Updates:** the opponent's bar and the result come from `BATTLE_PROGRESS`/`BATTLE_FINISHED`. Each report's response and a reload on reconnect, on foreground, and 2 s after the end cover missed events.
