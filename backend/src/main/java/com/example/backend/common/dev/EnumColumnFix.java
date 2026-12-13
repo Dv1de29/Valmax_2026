@@ -39,9 +39,11 @@ class EnumColumnFix implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
+        // Regular tables only: Hibernate's temporary helper tables (HTE_*) can't be altered.
         jdbc.query("""
-                select table_name, column_name from information_schema.columns
-                where lower(data_type) = 'enum' and lower(table_schema) = 'public'
+                select c.table_name, c.column_name from information_schema.columns c
+                join information_schema.tables t on t.table_schema = c.table_schema and t.table_name = c.table_name
+                where lower(c.data_type) = 'enum' and lower(c.table_schema) = 'public' and t.table_type = 'BASE TABLE'
                 """, row -> {
             String table = row.getString(1);
             String column = row.getString(2);
