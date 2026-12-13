@@ -107,6 +107,7 @@ export function ValmaxFestivalMap({
   const [sheet, setSheet] = useState<SheetTarget | null>(null);
   const [demoOpen, setDemoOpen] = useState(false);
   const [walkMode, setWalkMode] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(true);
 
   const start = useMemo<Point>(() => {
     const entrance = model.pinById[ENTRANCE_PIN_ID] ?? model.pins[0];
@@ -119,7 +120,8 @@ export function ValmaxFestivalMap({
     bottom: safeAreaInsets?.bottom ?? (Platform.OS === 'ios' ? 34 : 12),
   };
   // what the floating UI covers: the map can always be dragged out from under it
-  const hudClear = hudClearance(insets.top);
+  const hudClear = hudClearance(insets.top, filtersOpen);
+  const viewportTop = hudClearance(insets.top, true);
   const bottomClear = insets.bottom + bottomOverlay;
   const controlsBottom = bottomClear + 16;
 
@@ -256,6 +258,7 @@ export function ValmaxFestivalMap({
   const { variant, setVariant } = ctl;
   const toggleVariant = useCallback(() => setVariant(variant === 'night' ? 'day' : 'night'), [variant, setVariant]);
   const toggleWalk = useCallback(() => setWalkMode((w) => !w), []);
+  const toggleFilters = useCallback(() => setFiltersOpen((open) => !open), []);
 
   const onWalkToNextZone = useCallback(() => {
     const target = pickNextZone(model, getPosition(), ctl.unlockedPinIds, ctl.discoveredPinIds);
@@ -388,7 +391,7 @@ export function ValmaxFestivalMap({
         aspectRatio={model.aspectRatio}
         scale={scale}
         fit={fit}
-        insets={{ top: hudClear, bottom: bottomClear }}
+        insets={{ top: viewportTop, bottom: bottomClear }}
         homeTarget={homeTarget}
         onZoomEnd={onZoomEnd}
         onMapPress={walkMode && player.source === 'demo' ? onMapPress : undefined}
@@ -408,6 +411,8 @@ export function ValmaxFestivalMap({
         filters={filters}
         filter={ctl.filter}
         onFilter={ctl.setFilter}
+        filtersOpen={filtersOpen}
+        onToggleFilters={toggleFilters}
         walkMode={walkMode}
         onToggleWalk={toggleWalk}
         locationSource={player.source}
@@ -448,7 +453,7 @@ export function ValmaxFestivalMap({
       {showDemoControls ? (
         <DemoDrawer
           visible={demoOpen}
-          topInset={insets.top}
+          top={hudClear + 4}
           bottomInset={bottomClear}
           busyKey={ctl.busyKey}
           walkMode={walkMode}

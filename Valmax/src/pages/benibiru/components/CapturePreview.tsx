@@ -1,13 +1,16 @@
 import { Share2 } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
 
+import { useToast } from '@/components/toast/ToastProvider';
+import { BENIBIRU_COPY } from '@/constants/benibiru';
 import { Radius, Spacing, Type } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
 import type { MyInstant } from '@/store/benibiru/benibiru.types';
-import { GradientFill, PressableScale } from '@/ui-components';
+import { ConfirmDialog, GradientFill, PressableScale } from '@/ui-components';
 
 import { shareDualPhoto } from '../share-dual-photo';
+import type { ShareOutcome } from '../share-outcome';
 import { formatReward, useBeNibiruRewards } from '../use-benibiru-rewards';
 import { CaptureRewardRow } from './CaptureRewardRow';
 import { DualPhotoCard, type DualPhotoCardElement } from './DualPhotoCard';
@@ -20,9 +23,12 @@ type CapturePreviewProps = {
 
 export function CapturePreview({ instant, fresh, onDone }: CapturePreviewProps) {
   const colors = useColors();
+  const toast = useToast();
   const rewards = useBeNibiruRewards(instant);
   const card = useRef<DualPhotoCardElement>(null);
   const [sharing, setSharing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const shareRun = useRef<AbortController | null>(null);
   const autoClaimed = useRef(false);
   const { claimCapture, claimShare } = rewards;
   const captureClaimed = rewards.capture === 'claimed';
@@ -33,15 +39,40 @@ export function CapturePreview({ instant, fresh, onDone }: CapturePreviewProps) 
     if (fresh || !captureClaimed) void claimCapture();
   }, [fresh, captureClaimed, claimCapture]);
 
+  useEffect(() => () => shareRun.current?.abort(), []);
+
   const busy = sharing || rewards.share === 'pending';
+  const shareClaimed = rewards.share === 'claimed';
+
+  const toastCancelled = () =>
+    toast({ title: Platform.OS === 'android' ? BENIBIRU_COPY.shareCancelledAndroid : BENIBIRU_COPY.shareCancelled, tone: 'info' });
+
+  const settleShare = (outcome: ShareOutcome) => {
+    switch (outcome) {
+      case 'shared':
+        if (!shareClaimed) void claimShare();
+        return;
+      case 'cancelled':
+        toastCancelled();
+        return;
+      case 'confirm':
+        setConfirming(true);
+        return;
+      case 'failed':
+        toast({ title: 'Nu am putut deschide distribuirea', message: 'Încearcă din nou.', tone: 'info' });
+    }
+  };
   const shareBonus = `Bonus ${formatReward('SHARE')}`;
 
   const onShare = async () => {
     if (busy) return;
+    const run = new AbortController();
+    shareRun.current = run;
     setSharing(true);
-    const shared = await shareDualPhoto(card);
+    const outcome = await shareDualPhoto(card, run.signal);
+    if (run.signal.aborted) return;
     setSharing(false);
-    if (shared && rewards.share !== 'claimed') await claimShare();
+    settleShare(outcome);
   };
 
   return (
@@ -65,7 +96,7 @@ export function CapturePreview({ instant, fresh, onDone }: CapturePreviewProps) 
               <Text style={[Type.button, { color: colors.festival.onArt }]}>Distribuie pe Social Media</Text>
             </View>
             <View style={[styles.bonus, { backgroundColor: colors.festival.glass }]}>
-              <Text style={[styles.bonusText, { color: colors.festival.onArt }]}>{rewards.share === 'claimed' ? 'Bonus primit ✓' : shareBonus}</Text>
+              <Text style={[styles.bonusText, { color: colors.festival.onArt }]}>{shareClaimed ? 'Bonus primit ✓' : shareBonus}</Text>
             </View>
           </>
         )}
@@ -73,6 +104,21 @@ export function CapturePreview({ instant, fresh, onDone }: CapturePreviewProps) 
       <PressableScale onPress={onDone} style={styles.done} accessibilityRole="button">
         <Text style={[Type.button, { color: colors.festival.onArtMuted }]}>Gata</Text>
       </PressableScale>
+      <ConfirmDialog
+        visible={confirming}
+        title="Distribuie manual"
+        message="Am copiat textul postării. Postează poza pe o rețea socială, apoi confirmă ca să primești bonusul."
+        confirmLabel="Am distribuit"
+        cancelLabel="Anulează"
+        onConfirm={() => {
+          setConfirming(false);
+          if (!shareClaimed) void claimShare();
+        }}
+        onCancel={() => {
+          setConfirming(false);
+          toastCancelled();
+        }}
+      />
     </View>
   );
 }

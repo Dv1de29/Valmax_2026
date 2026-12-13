@@ -21,6 +21,8 @@ export interface ValmaxHudProps {
   filters: HudFilter[];
   filter: MapFilter;
   onFilter: (f: MapFilter) => void;
+  filtersOpen: boolean;
+  onToggleFilters: () => void;
   walkMode: boolean;
   onToggleWalk: () => void;
   locationSource: LocationSource;
@@ -35,12 +37,14 @@ export interface ValmaxHudProps {
 export const HUD_BAR_HEIGHT = 40;
 export const HUD_MARGIN = 6;
 export const HUD_SUBROW_HEIGHT = 24;
+export const HUD_CHIPS_HEIGHT = 30;
 /** Below this width (phones) the bar shows just the percentage, without the word DISCOVERED. */
 const WIDE_HUD_MIN_WIDTH = 480;
 
-/** Screen space the HUD can cover (bar + row under it): the map can always be dragged out from under it. */
-export function hudClearance(topInset: number): number {
-  return topInset + HUD_MARGIN + HUD_BAR_HEIGHT + HUD_MARGIN + HUD_SUBROW_HEIGHT + HUD_MARGIN;
+/** Screen space the HUD can cover (bar, filter chips while open, status row): the map can always be dragged out from under it. */
+export function hudClearance(topInset: number, filtersOpen: boolean): number {
+  const chips = filtersOpen ? HUD_CHIPS_HEIGHT + HUD_MARGIN : 0;
+  return topInset + HUD_MARGIN + HUD_BAR_HEIGHT + HUD_MARGIN + chips + HUD_SUBROW_HEIGHT + HUD_MARGIN;
 }
 const LINE_H = 3;
 
@@ -49,8 +53,7 @@ const LINE_H = 3;
  * Filters (chips open as a single row underneath), WALK and DEMO.
  */
 export const ValmaxHud = memo(function ValmaxHud(props: ValmaxHudProps) {
-  const { topInset, discoveredPercent, totalXp, variant, filters, filter, walkMode, locationSource } = props;
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const { topInset, discoveredPercent, totalXp, variant, filters, filter, filtersOpen, walkMode, locationSource } = props;
   const wide = useWindowDimensions().width >= WIDE_HUD_MIN_WIDTH;
   // real GPS (on site or anchored) moves the player unless Walk Mode overrides it
   const gpsDriven = !walkMode && locationSource !== 'demo';
@@ -85,8 +88,8 @@ export const ValmaxHud = memo(function ValmaxHud(props: ValmaxHudProps) {
           label="≡"
           active={filtersOpen}
           dot={filter !== 'ALL'}
-          onPress={() => setFiltersOpen((o) => !o)}
-          accessibilityLabel="Filters"
+          onPress={props.onToggleFilters}
+          accessibilityLabel={filtersOpen ? 'Hide filters' : 'Show filters'}
         />
         <HudButton
           label={gpsDriven ? 'GPS' : 'WALK'}
@@ -108,10 +111,7 @@ export const ValmaxHud = memo(function ValmaxHud(props: ValmaxHudProps) {
             return (
               <Pressable
                 key={f.key}
-                onPress={() => {
-                  props.onFilter(f.key);
-                  setFiltersOpen(false);
-                }}
+                onPress={() => props.onFilter(f.key)}
                 style={[styles.chip, active && { borderColor: c, backgroundColor: 'rgba(255, 255, 255, 0.08)', shadowColor: c, shadowOpacity: 0.8 }]}
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
@@ -123,7 +123,8 @@ export const ValmaxHud = memo(function ValmaxHud(props: ValmaxHudProps) {
             );
           })}
         </ScrollView>
-      ) : props.statusPill || walkMode ? (
+      ) : null}
+      {props.statusPill || walkMode ? (
         <View style={styles.subRow} pointerEvents="none">
           {props.statusPill ? (
             <View style={[styles.pill, { borderColor: props.statusPill.color }]}>
@@ -263,14 +264,14 @@ const styles = StyleSheet.create({
   btnDot: { position: 'absolute', top: 3, right: 3, width: 6, height: 6, borderRadius: 3 },
   track: { position: 'absolute', left: 0, right: 0, bottom: 0, height: LINE_H, backgroundColor: 'rgba(255, 255, 255, 0.08)' },
   fill: { height: LINE_H, overflow: 'hidden' },
-  chipScroll: { marginHorizontal: -8, flexGrow: 0 },
+  chipScroll: { marginHorizontal: -8, flexGrow: 0, height: HUD_CHIPS_HEIGHT },
   chips: { paddingHorizontal: 8, gap: 6 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 30,
+    height: HUD_CHIPS_HEIGHT,
     paddingHorizontal: 11,
-    borderRadius: 15,
+    borderRadius: HUD_CHIPS_HEIGHT / 2,
     borderWidth: 1,
     borderColor: VX.lineStrong,
     backgroundColor: VX.glassStrong,
@@ -281,7 +282,7 @@ const styles = StyleSheet.create({
   chipDot: { width: 7, height: 7, borderRadius: 4, marginRight: 6 },
   chipText: { color: VX.textDim, fontSize: 10.5, fontWeight: '900', letterSpacing: 1, fontFamily: FONT.body },
   chipCount: { color: VX.textMute, fontSize: 10, fontWeight: '800', marginLeft: 6, fontFamily: FONT.body },
-  subRow: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
+  subRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, height: HUD_SUBROW_HEIGHT },
   pill: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10, borderWidth: 1, backgroundColor: VX.glassStrong },
   pillText: { fontSize: 9.5, fontWeight: '900', letterSpacing: 1.2, fontFamily: FONT.body },
   hint: { flexShrink: 1, borderColor: 'rgba(0, 240, 255, 0.45)' },

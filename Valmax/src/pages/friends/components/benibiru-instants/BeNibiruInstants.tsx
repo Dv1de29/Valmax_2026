@@ -13,6 +13,7 @@ import { useAppSelector } from '@/store';
 import { selectFriendInstants, selectHasActiveInstant, selectViewedInstantIds } from '@/store/benibiru/benibiru.slice';
 import type { FriendInstant } from '@/store/benibiru/benibiru.types';
 import { PressableScale, SectionHeader } from '@/ui-components';
+import { orderInstants } from '@/utils/benibiru-instants';
 
 import { InstantBubble } from './InstantBubble';
 
@@ -25,10 +26,7 @@ export function BeNibiruInstants() {
   const viewedIds = useAppSelector(selectViewedInstantIds);
   const active = useAppSelector(selectHasActiveInstant);
 
-  const ordered = useMemo(
-    () => [...friends].sort((a, b) => Number(viewedIds.includes(a.id)) - Number(viewedIds.includes(b.id)) || b.takenAt - a.takenAt),
-    [friends, viewedIds],
-  );
+  const ordered = useMemo(() => orderInstants(friends, viewedIds), [friends, viewedIds]);
 
   const open = (instant: FriendInstant) => {
     if (viewedIds.includes(instant.id)) {

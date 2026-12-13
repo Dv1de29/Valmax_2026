@@ -1,4 +1,3 @@
-import * as Sharing from 'expo-sharing';
 import type { RefObject } from 'react';
 import { Share } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
@@ -6,17 +5,16 @@ import { captureRef } from 'react-native-view-shot';
 import { BENIBIRU_COPY } from '@/constants/benibiru';
 
 import type { DualPhotoCardElement } from './components/DualPhotoCard';
+import type { ShareOutcome } from './share-outcome';
 
-export async function shareDualPhoto(card: RefObject<DualPhotoCardElement | null>): Promise<boolean> {
+const toFileUrl = (path: string) => (path.startsWith('file://') ? path : `file://${path}`);
+
+export async function shareDualPhoto(card: RefObject<DualPhotoCardElement | null>, _signal: AbortSignal): Promise<ShareOutcome> {
   try {
-    if (card.current && (await Sharing.isAvailableAsync())) {
-      const uri = await captureRef(card, { format: 'jpg', quality: 0.92, result: 'tmpfile' });
-      await Sharing.shareAsync(uri, { mimeType: 'image/jpeg', UTI: 'public.jpeg', dialogTitle: 'Distribuie BeNibiru' });
-      return true;
-    }
-    const result = await Share.share({ message: BENIBIRU_COPY.shareMessage });
-    return result.action !== Share.dismissedAction;
+    const url = card.current ? toFileUrl(await captureRef(card, { format: 'jpg', quality: 0.92, result: 'tmpfile' })) : undefined;
+    const result = await Share.share(url ? { url, message: BENIBIRU_COPY.shareMessage } : { message: BENIBIRU_COPY.shareMessage });
+    return result.action === Share.sharedAction ? 'shared' : 'cancelled';
   } catch {
-    return false;
+    return 'failed';
   }
 }

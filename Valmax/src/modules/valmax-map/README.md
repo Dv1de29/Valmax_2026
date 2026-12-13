@@ -19,7 +19,7 @@ valmax-map-rn/
     │   ├── PinOverlay.tsx        markers that stay the same size on screen + rules that hide clutter
     │   ├── SecretDropsLayer.tsx  pulsing "?" radar pings drawn above the fog
     │   ├── VenueBottomSheet.tsx  venue / package sheet with quests, "Walk here (demo)" or the GPS distance
-    │   ├── ValmaxHud.tsx         one slim bar: VALMAX, % DISCOVERED line, XP, Day/Night, Filters (chip row), WALK, DEMO
+    │   ├── ValmaxHud.tsx         one slim bar: VALMAX, % DISCOVERED line, XP, Day/Night, Filters (chip row, open by default; ≡ hides / shows it), WALK, DEMO
     │   ├── UnlockBanner.tsx      GTA-style toast ("ZONE UNLOCKED // PLANET PARK  +250 XP")
     │   ├── DemoDrawer.tsx        organizer crowd-control drawer
     │   └── NeonButton.tsx
