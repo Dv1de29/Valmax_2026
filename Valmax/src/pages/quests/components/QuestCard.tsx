@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { ChevronDown, MapPin, Users } from 'lucide-react-native';
+import { ChevronDown, Clock, MapPin, Users } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
@@ -15,28 +15,29 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
 import type { QuestApiResponse } from '@/services/api/api.types';
 
-import { KIND, lockedLabel, primaryAction } from '../quest-meta';
+import { DIFFICULTY, formatMinutes, KIND, lockedLabel, primaryAction } from '../quest-meta';
 import { useHover } from '../use-hover';
+import { DifficultyPips } from './DifficultyPips';
 import { QuestButton } from './QuestButton';
-import { QuestMetaRow } from './QuestMetaRow';
 import { StatusPill } from './StatusPill';
 import { XpReward } from './XpReward';
 
-const ICON_TILE = 46;
+const ICON_TILE = 38;
 // Layout and entering animations stall half-way on web; animate on native only.
 const layoutAnimation = Platform.OS === 'web' ? undefined : LinearTransition.duration(220);
 const detailsEntering = Platform.OS === 'web' ? undefined : FadeIn.duration(220);
 
-/**
- * A quest in the main list. Collapsed: kind, title, difficulty/time and the reward. Tap to expand into the
- * description, where it is, who runs it and the action. In progress gets a pink edge; locked is dimmed.
- */
 interface QuestCardProps {
   quest: QuestApiResponse;
   /** Wraps the action's navigation, e.g. to close the map's sheet first and navigate once it's gone. */
   onAction?: (navigate: () => void) => void;
 }
 
+/**
+ * A quest as a compact white card: category and title next to a small icon, the reward on the right, a short
+ * description, then its status, difficulty and time. An activity in progress shows its two steps (started →
+ * confirmed by staff) as a thin bar. Tap to expand into where it is, who runs it and the action.
+ */
 export function QuestCard({ quest, onAction }: QuestCardProps) {
   const router = useRouter();
   const colors = useColors();
@@ -46,9 +47,13 @@ export function QuestCard({ quest, onAction }: QuestCardProps) {
   const { isHovered, hoverProps } = useHover();
   const turn = useSharedValue(0);
   const action = primaryAction(quest);
-  const Icon = KIND[quest.type].icon;
+  const kind = KIND[quest.type];
+  const Icon = kind.icon;
   const isLocked = quest.status === 'LOCKED';
   const isActive = quest.status === 'IN_PROGRESS';
+  const isDone = quest.status === 'COMPLETED';
+  const difficulty = quest.difficulty ? DIFFICULTY[quest.difficulty] : null;
+  const minutes = formatMinutes(quest.estimatedMinutes);
 
   useEffect(() => {
     turn.set(reduceMotion ? (isOpen ? 1 : 0) : withTiming(isOpen ? 1 : 0, { duration: 220 }));
@@ -58,50 +63,73 @@ export function QuestCard({ quest, onAction }: QuestCardProps) {
   return (
     <Animated.View
       layout={layoutAnimation}
-      style={[
-        styles.card,
-        { backgroundColor: q.panel, borderColor: isHovered || isOpen ? q.lineStrong : q.line },
-      ]}>
-      {isActive ? <View style={[styles.edge, { backgroundColor: q.pink }]} /> : null}
-
+      style={[styles.card, { backgroundColor: q.panel, borderColor: isHovered || isOpen ? q.lineStrong : q.line }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: isOpen }}
         accessibilityLabel={`${quest.title}, ${quest.points} XP`}
         onPress={() => setIsOpen((open) => !open)}
         {...hoverProps}
-        style={[styles.header, isLocked && styles.dimmed]}>
-        <View style={[styles.iconTile, { backgroundColor: isActive ? q.pinkSoft : q.skySoft }]}>
-          <Icon color={isActive ? q.pink : q.sky} size={22} strokeWidth={1.9} />
+        style={[styles.body, isLocked && styles.dimmed]}>
+        <View style={styles.top}>
+          <View style={[styles.iconTile, { backgroundColor: q.skySoft }]}>
+            <Icon color={q.sky} size={19} strokeWidth={2} />
+          </View>
+          <View style={styles.titles}>
+            <Text style={[styles.category, { color: q.textMuted }]}>{kind.label}</Text>
+            <Text style={[styles.title, { color: q.text }]} numberOfLines={isOpen ? undefined : 2}>
+              {quest.title}
+            </Text>
+          </View>
+          <XpReward
+            points={isDone ? (quest.xpEarned ?? quest.points) : quest.points}
+            size="sm"
+            color={isDone ? q.success : isLocked ? q.textMuted : undefined}
+          />
         </View>
 
-        <View style={styles.main}>
-          <Text style={[styles.title, { color: q.text }]} numberOfLines={isOpen ? undefined : 2}>
-            {quest.title}
+        {quest.description ? (
+          <Text style={[styles.description, { color: q.textMuted }]} numberOfLines={isOpen ? undefined : 2}>
+            {quest.description}
           </Text>
-          <QuestMetaRow quest={quest} />
-          {quest.sponsorName ? (
-            <View style={styles.sponsor}>
-              <View style={[styles.sponsorDot, { backgroundColor: q.sky }]} />
-              <Text style={[styles.sponsorText, { color: q.textMuted }]}>Presented by {quest.sponsorName}</Text>
+        ) : null}
+
+        {isActive && quest.type === 'Activity' ? (
+          <View style={styles.progress}>
+            <View style={styles.steps}>
+              <View style={[styles.step, { backgroundColor: q.pink }]} />
+              <View style={[styles.step, { backgroundColor: q.line }]} />
+            </View>
+            <Text style={[styles.progressText, { color: q.textMuted }]}>Started · waiting for staff to confirm</Text>
+          </View>
+        ) : null}
+
+        <View style={styles.footer}>
+          <StatusPill status={quest.status} label={isLocked ? lockedLabel(quest, Date.now()) : undefined} />
+          {difficulty ? (
+            <View style={styles.fact}>
+              <DifficultyPips level={difficulty.level} color={q.textMuted} />
+              <Text style={[styles.factText, { color: q.textMuted }]}>{difficulty.label}</Text>
             </View>
           ) : null}
-          {quest.status !== 'AVAILABLE' ? (
-            <StatusPill status={quest.status} label={isLocked ? lockedLabel(quest, Date.now()) : undefined} />
+          {minutes ? (
+            <View style={styles.fact}>
+              <Clock color={q.textMuted} size={12} strokeWidth={2.2} />
+              <Text style={[styles.factText, { color: q.textMuted }]}>{minutes}</Text>
+            </View>
           ) : null}
-        </View>
-
-        <View style={styles.side}>
-          <XpReward points={quest.points} size="sm" color={isLocked ? q.textMuted : undefined} />
-          <Animated.View style={chevron}>
+          <Animated.View style={[styles.chevron, chevron]}>
             <ChevronDown color={q.textFaint} size={18} />
           </Animated.View>
         </View>
+
+        {quest.sponsorName ? (
+          <Text style={[styles.sponsor, { color: q.textFaint }]}>Presented by {quest.sponsorName}</Text>
+        ) : null}
       </Pressable>
 
       {isOpen ? (
         <Animated.View entering={detailsEntering} style={[styles.details, { borderTopColor: q.line }]}>
-          {quest.description ? <Text style={[styles.description, { color: q.textMuted }]}>{quest.description}</Text> : null}
           <View style={styles.facts}>
             {quest.locationName ? <Fact icon={MapPin} text={quest.locationName} /> : null}
             {quest.social ? <Fact icon={Users} text="With friends" /> : null}
@@ -128,7 +156,7 @@ export function QuestCard({ quest, onAction }: QuestCardProps) {
 function Fact({ icon: Icon, text }: { icon: typeof MapPin; text: string }) {
   const colors = useColors();
   return (
-    <View style={[styles.fact, { backgroundColor: colors.quest.panelRaised }]}>
+    <View style={[styles.factChip, { backgroundColor: colors.quest.night }]}>
       <Icon color={colors.quest.textMuted} size={12} />
       <Text style={[styles.factText, { color: colors.quest.textMuted }]}>{text}</Text>
     </View>
@@ -137,72 +165,90 @@ function Fact({ icon: Icon, text }: { icon: typeof MapPin; text: string }) {
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: Radius.lg,
+    borderRadius: Radius.md,
     borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
   },
-  edge: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    bottom: 0,
-    width: 3,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: Spacing.three,
+  body: {
     padding: Spacing.three,
+    gap: Spacing.two + 2,
   },
   dimmed: {
     opacity: 0.6,
   },
+  top: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: Spacing.two + 4,
+  },
   iconTile: {
     width: ICON_TILE,
     height: ICON_TILE,
-    borderRadius: 14,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  main: {
+  titles: {
     flex: 1,
-    gap: 6,
+    gap: 1,
+  },
+  category: {
+    fontSize: 12,
+    fontWeight: '600',
   },
   title: {
     fontSize: 16,
     lineHeight: 21,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.2,
   },
-  sponsor: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  description: {
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  progress: {
     gap: 6,
   },
-  sponsorDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+  steps: {
+    flexDirection: 'row',
+    gap: 4,
   },
-  sponsorText: {
+  step: {
+    flex: 1,
+    height: 4,
+    borderRadius: 2,
+  },
+  progressText: {
     fontSize: 12,
     fontWeight: '600',
-    fontStyle: 'italic',
   },
-  side: {
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-    alignSelf: 'stretch',
+  footer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    columnGap: 12,
+    rowGap: 6,
+  },
+  fact: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  factText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  chevron: {
+    marginLeft: 'auto',
+  },
+  sponsor: {
+    fontSize: 12,
+    fontWeight: '600',
   },
   details: {
     borderTopWidth: StyleSheet.hairlineWidth,
     padding: Spacing.three,
-    paddingTop: Spacing.three,
     gap: Spacing.three,
-  },
-  description: {
-    fontSize: 14,
-    lineHeight: 20,
   },
   facts: {
     flexDirection: 'row',
@@ -210,17 +256,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.two,
   },
-  fact: {
+  factChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
     height: 26,
     paddingHorizontal: 10,
     borderRadius: 13,
-  },
-  factText: {
-    fontSize: 12,
-    fontWeight: '600',
   },
   runBy: {
     fontSize: 12,

@@ -227,6 +227,7 @@ app/
 - Actions never fake anything: they route to the existing flows (`quest-meta.ts` `primaryAction`): QR → scanner, activity → `ROUTES.activity` (QR for staff), battle → host / scan to join, daily spin → wheel.
 - Look: `colors.quest` (white cards on the light background, graphite in dark), pink accent, sky-blue secondary, no purple, no gradients. The starfield behind the header shows in dark mode only; orbit lines are thin SVG, not glow.
 - The same quests live on the map: each quest's `pinId` (its `MapLocation.pinId`) is a `nibiru_pins.json` pin id. Signed in, `MapPage` passes the map `renderPinQuests`, so a pin's sheet lists `PinQuests`: the Quests tab's own `QuestCard` / `SecretQuestCard`. Their `onAction` gets the map's `leave(go)`, which closes the sheet (a Modal) and navigates once it's gone. Quests without a pin (pop battles) aren't on the map.
+- The venue / package sheet (`VenueBottomSheet`) is drawn in solid colours from a `SheetPalette` (`sheetPalette.ts`; default: neutral dark). `MapPage` passes one built from `colors.quest`, so in light mode it's the app's light background with white cards, and graphite in dark: no gradients, glow, italics or all-caps there. Its own `TaskCard` (used without `renderPinQuests`, e.g. the demo session) follows the same palette.
 
 ## QR tasks
 

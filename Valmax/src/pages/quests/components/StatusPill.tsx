@@ -7,12 +7,12 @@ import { useColors } from '@/hooks/use-colors';
 import type { QuestStatusApi } from '@/services/api/api.types';
 
 interface StatusPillProps {
-  status: Exclude<QuestStatusApi, 'AVAILABLE'>;
+  status: QuestStatusApi;
   /** Overrides the default text, e.g. `Opens in 2h 10m` for a locked quest. */
   label?: string;
 }
 
-/** In progress (pulsing pink dot), completed (green check) or locked (padlock): a quest's state in one chip. */
+/** Available (blue dot), in progress (pulsing pink dot), completed (green check) or locked (padlock), in one chip. */
 export function StatusPill({ status, label }: StatusPillProps) {
   const colors = useColors();
   const q = colors.quest;
@@ -21,13 +21,16 @@ export function StatusPill({ status, label }: StatusPillProps) {
       ? { bg: q.successSoft, fg: q.success, text: 'Completed' }
       : status === 'IN_PROGRESS'
         ? { bg: q.pinkSoft, fg: q.pink, text: 'In progress' }
-        : { bg: q.panelRaised, fg: q.textMuted, text: 'Locked' };
+        : status === 'LOCKED'
+          ? { bg: q.line, fg: q.textMuted, text: 'Locked' }
+          : { bg: q.skySoft, fg: q.sky, text: 'Available' };
 
   return (
     <View style={[styles.pill, { backgroundColor: tone.bg }]}>
       {status === 'COMPLETED' ? <Check color={tone.fg} size={12} strokeWidth={3} /> : null}
       {status === 'LOCKED' ? <Lock color={tone.fg} size={11} strokeWidth={2.6} /> : null}
       {status === 'IN_PROGRESS' ? <PulseDot color={tone.fg} /> : null}
+      {status === 'AVAILABLE' ? <View style={[styles.dot, { backgroundColor: tone.fg }]} /> : null}
       <Text style={[styles.text, { color: tone.fg }]}>{label ?? tone.text}</Text>
     </View>
   );

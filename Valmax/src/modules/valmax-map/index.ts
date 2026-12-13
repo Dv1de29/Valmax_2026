@@ -20,6 +20,7 @@ export { FogOfWarLayer, type FogOfWarLayerProps } from './src/components/FogOfWa
 export { PinOverlay, isPinVisible, type PinOverlayProps } from './src/components/PinOverlay';
 export { SecretDropsLayer, type SecretDropsLayerProps } from './src/components/SecretDropsLayer';
 export { VenueBottomSheet, type VenueBottomSheetProps, type VenueSheetContent } from './src/components/VenueBottomSheet';
+export { DEFAULT_SHEET_PALETTE, type SheetPalette } from './src/components/sheetPalette';
 export { ValmaxHud, HUD_BAR_HEIGHT, HUD_MARGIN, type ValmaxHudProps, type HudFilter } from './src/components/ValmaxHud';
 export { PlayerDot, type PlayerDotProps } from './src/components/PlayerDot';
 export { UnlockBanner, type UnlockBannerProps } from './src/components/UnlockBanner';

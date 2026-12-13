@@ -9,9 +9,10 @@ import { useTabBarScroll } from '@/components/tab-bar/TabBarCollapse';
 import { ThemedView } from '@/components/ThemedView';
 import { BENIBIRU } from '@/constants/benibiru';
 import { Spacing } from '@/constants/theme';
+import { useColors } from '@/hooks/use-colors';
 import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
 import { useSocketEvent } from '@/hooks/use-socket-event';
-import { type FestivalTaskDto, type MapDemoActionGroup, type MapPin, ValmaxFestivalMap } from '@/modules/valmax-map';
+import { type FestivalTaskDto, type MapDemoActionGroup, type MapPin, type SheetPalette, ValmaxFestivalMap } from '@/modules/valmax-map';
 import { ROUTES } from '@/navigation/routes';
 import { useQuestBoard } from '@/pages/quests/use-quest-board';
 import { FestivalMapApi, parseMapTaskId } from '@/services/map/festival-map-api';
@@ -71,6 +72,28 @@ export function MapPage({ pushed = false }: MapPageProps) {
   useLoadOnFocus(refresh, { onMount: false });
   useSocketEvent(['TASK_COMPLETED', 'DROP_SPAWNED', 'DROP_COLLECTED'], refresh);
 
+  // The venue sheet in the app's own light / dark quest colours, so it matches the Quests tab.
+  const colors = useColors();
+  const sheetPalette = useMemo<SheetPalette>(() => {
+    const q = colors.quest;
+    return {
+      background: q.night,
+      surface: q.panel,
+      border: q.line,
+      text: q.text,
+      textMuted: q.textMuted,
+      textFaint: q.textFaint,
+      accent: q.pink,
+      onAccent: q.onPink,
+      accentSoft: q.pinkSoft,
+      info: q.sky,
+      infoSoft: q.skySoft,
+      success: q.success,
+      successSoft: q.successSoft,
+      scrim: colors.overlay.scrim,
+    };
+  }, [colors]);
+
   // The same quests as the Quests tab, on their pins (`pinId`), with the same cards.
   const { board } = useQuestBoard();
   const renderPinQuests = useCallback(
@@ -102,6 +125,7 @@ export function MapPage({ pushed = false }: MapPageProps) {
         active={focused}
         demoActions={demoActions}
         renderPinQuests={api ? renderPinQuests : undefined}
+        sheetPalette={sheetPalette}
       />
       {pushed ? (
         <View style={[styles.back, { top: insets.top + Spacing.two }]}>
