@@ -26,8 +26,8 @@ export const ROUTES = {
   developerTaskCodes: '/settings/developer/task-codes' as Href,
   /** Activities I can start (dev entry until tasks get their own screens). */
   developerActivities: '/settings/developer/activities' as Href,
-  /** Pop-battle variants to host (dev entry for now). */
-  developerPopBattles: '/settings/developer/pop-battles' as Href,
+  /** Daily and festival XP rankings (Profile → Leaderboard). */
+  leaderboard: '/leaderboard' as Href,
   beNibiruCapture: '/benibiru/capture' as Href,
   beNibiruInstant: (id: string) => `/benibiru/instant/${id}` as Href,
   spinWheel: '/spin-wheel' as Href,
@@ -38,6 +38,8 @@ export const ROUTES = {
   activityClaim: (code: string) => `/tasks/activity/claim/${code}` as Href,
   /** My activity's result (opened by the TASK_COMPLETED socket event). */
   activityResult: (sessionId: string) => `/tasks/activity/session/${sessionId}` as Href,
+  /** Pick a pop-battle variant to host (Profile → Games). */
+  popBattles: '/battles/pop' as Href,
   /** Host a pop battle of a variant: my join QR, waiting for an opponent. */
   popBattleHost: (taskId: string) => `/battles/pop/host/${taskId}` as Href,
   /** What a hosted battle's QR opens: join it. */

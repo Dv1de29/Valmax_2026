@@ -99,9 +99,10 @@ export class MockMapBackend implements ValmaxMapApi {
     if (drop.status !== 'ACTIVE') throw new ValmaxApiError(`Drop is ${drop.status}`, 409);
     const next: SecretDropDto = { ...drop, status: 'COLLECTED' };
     this.state.drops = this.state.drops.map((d) => (d.id === dropId ? next : d));
-    this.state.totalXp += next.rewardXp;
+    const xpAwarded = next.rewardXp * next.multiplier;
+    this.state.totalXp += xpAwarded;
     this.persist();
-    return this.respond({ drop: next, xpAwarded: next.rewardXp, totalXp: this.state.totalXp });
+    return this.respond({ drop: next, xpAwarded, totalXp: this.state.totalXp });
   }
 
   async resetMapState(): Promise<MapStateDto> {

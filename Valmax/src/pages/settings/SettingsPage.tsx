@@ -9,10 +9,7 @@ import { ScreenPadding, Spacing } from '@/constants/theme';
 import { ROUTES } from '@/navigation/routes';
 import { useAppDispatch } from '@/store';
 import { logOut } from '@/store/auth/auth.thunks';
-import { ScreenHeader } from '@/ui-components';
-
-import { SETTING_ROW_PADDING, SettingRow } from './components/setting-row';
-import { SettingsSection } from './components/settings-section';
+import { ScreenHeader, SETTING_ROW_PADDING, SettingRow, SettingsSection } from '@/ui-components';
 
 export function SettingsPage() {
   const router = useRouter();

@@ -1,0 +1,3439 @@
+{
+  "image": "nibiru_map_night.png",
+  "variants": [
+    "nibiru_map_night.png",
+    "nibiru_map_day.png"
+  ],
+  "width": 2400,
+  "height": 1500,
+  "origin": "top-left",
+  "source": "Harta oficiala 2026 (nibiru.net/en/map) + Legenda_1/Legenda_2",
+  "camera": {
+    "type": "orthographic",
+    "yawDeg": -30.0,
+    "tiltDeg": 46.0,
+    "orthoScale": 116.32
+  },
+  "pins": [
+    {
+      "id": "17",
+      "code": "17",
+      "officialName": "PIZZA MAFIA",
+      "name": "PIZZA MAFIA",
+      "category": "MUSIC SPOT",
+      "tier": "secondary",
+      "xPercent": 12.12,
+      "yPercent": 40.82,
+      "xPx": 290.9,
+      "yPx": 612.3,
+      "world": {
+        "x": -31.4,
+        "y": 23.0,
+        "z": 1.15
+      }
+    },
+    {
+      "id": "A",
+      "code": "A",
+      "officialName": "NIBIRU ARENA",
+      "name": "NIBIRU ARENA",
+      "category": "LOCATII NIBIRU",
+      "tier": "primary",
+      "xPercent": 57.53,
+      "yPercent": 56.7,
+      "xPx": 1380.8,
+      "yPx": 850.6,
+      "world": {
+        "x": 5.0,
+        "y": -19.6,
+        "z": 3.15
+      }
+    },
+    {
+      "id": "A_access",
+      "code": null,
+      "officialName": "ACCES VIP/UVIP/BACKSTAGE",
+      "name": "ACCES VIP/UVIP/BACKSTAGE",
+      "category": "HARTA",
+      "tier": "secondary",
+      "xPercent": 50.49,
+      "yPercent": 67.07,
+      "xPx": 1211.8,
+      "yPx": 1006.0,
+      "world": {
+        "x": -7.0,
+        "y": -24.0,
+        "z": 2.15
+      }
+    },
+    {
+      "id": "A_uvip",
+      "code": "A",
+      "officialName": "UVIP",
+      "name": "UVIP",
+      "category": "LOCATII NIBIRU",
+      "tier": "secondary",
+      "xPercent": 49.75,
+      "yPercent": 57.04,
+      "xPx": 1193.9,
+      "yPx": 855.6,
+      "world": {
+        "x": -2.4,
+        "y": -14.3,
+        "z": 1.95
+      }
+    },
+    {
+      "id": "A_vip",
+      "code": "A",
+      "officialName": "VIP",
+      "name": "VIP",
+      "category": "LOCATII NIBIRU",
+      "tier": "secondary",
+      "xPercent": 60.42,
+      "yPercent": 48.54,
+      "xPx": 1450.0,
+      "yPx": 728.1,
+      "world": {
+        "x": 12.8,
+        "y": -12.8,
+        "z": 1.95
+      }
+    },
+    {
+      "id": "B",
+      "code": "B",
+      "officialName": "NIBIRU CENTRAL STAGE",
+      "name": "NIBIRU CENTRAL STAGE",
+      "category": "LOCATII NIBIRU",
+      "tier": "primary",
+      "xPercent": 59.33,
+      "yPercent": 7.23,
+      "xPx": 1423.9,
+      "yPx": 108.4,
+      "world": {
+        "x": 32.7,
+        "y": 24.2,
+        "z": 3.15
+      }
+    },
+    {
+      "id": "C",
+      "code": "C",
+      "officialName": "BERARIA NIBIRU by URSUS",
+      "name": "BERARIA NIBIRU by URSUS",
+      "category": "LOCATII NIBIRU",
+      "tier": "primary",
+      "xPercent": 15.23,
+      "yPercent": 41.06,
+      "xPx": 365.4,
+      "yPx": 615.9,
+      "world": {
+        "x": -28.5,
+        "y": 20.8,
+        "z": 1.35
+      }
+    },
+    {
+      "id": "D",
+      "code": "D",
+      "officialName": "THE FOOL STAND-UP COMEDY",
+      "name": "THE FOOL STAND-UP COMEDY",
+      "category": "LOCATII NIBIRU",
+      "tier": "primary",
+      "xPercent": 60.09,
+      "yPercent": 37.78,
+      "xPx": 1442.1,
+      "yPx": 566.7,
+      "world": {
+        "x": 18.3,
+        "y": -2.5,
+        "z": 1.55
+      }
+    },
+    {
+      "id": "E",
+      "code": "E",
+      "officialName": "HYPE PLAY",
+      "name": "HYPE PLAY",
+      "category": "EXPERIENTE",
+      "tier": "primary",
+      "xPercent": 66.92,
+      "yPercent": 43.88,
+      "xPx": 1606.2,
+      "yPx": 658.1,
+      "world": {
+        "x": 22.0,
+        "y": -12.0,
+        "z": 1.55
+      }
+    },
+    {
+      "id": "E_dome",
+      "code": "E",
+      "officialName": "HYPE PLAY - geodesic dome",
+      "name": "HYPE PLAY - geodesic dome",
+      "category": "EXPERIENTE",
+      "tier": "secondary",
+      "xPercent": 61.46,
+      "yPercent": 41.36,
+      "xPx": 1474.9,
+      "yPx": 620.4,
+      "world": {
+        "x": 17.6,
+        "y": -6.9,
+        "z": 1.95
+      }
+    },
+    {
+      "id": "E_kart",
+      "code": "E",
+      "officialName": "HYPE PLAY - kart track",
+      "name": "HYPE PLAY - kart track",
+      "category": "EXPERIENTE",
+      "tier": "secondary",
+      "xPercent": 68.6,
+      "yPercent": 50.76,
+      "xPx": 1646.4,
+      "yPx": 761.4,
+      "world": {
+        "x": 20.5,
+        "y": -18.5,
+        "z": 0.75
+      }
+    },
+    {
+      "id": "F",
+      "code": "F",
+      "officialName": "PARC DE DISTRACTII",
+      "name": "PARC DE DISTRACTII",
+      "category": "EXPERIENTE",
+      "tier": "primary",
+      "xPercent": 19.43,
+      "yPercent": 29.43,
+      "xPx": 466.3,
+      "yPx": 441.4,
+      "world": {
+        "x": -18.7,
+        "y": 28.0,
+        "z": 2.35
+      }
+    },
+    {
+      "id": "G",
+      "code": "G",
+      "officialName": "MUZEUL PLANETELOR",
+      "name": "MUZEUL PLANETELOR",
+      "category": "EXPERIENTE",
+      "tier": "primary",
+      "xPercent": 40.73,
+      "yPercent": 51.71,
+      "xPx": 977.4,
+      "yPx": 775.6,
+      "world": {
+        "x": -8.8,
+        "y": -4.4,
+        "z": 2.15
+      }
+    },
+    {
+      "id": "H",
+      "code": "H",
+      "officialName": "ROATA PANORAMICA",
+      "name": "ROATA PANORAMICA",
+      "category": "EXPERIENTE",
+      "tier": "primary",
+      "xPercent": 24.32,
+      "yPercent": 39.4,
+      "xPx": 583.7,
+      "yPx": 591.0,
+      "world": {
+        "x": -19.4,
+        "y": 15.4,
+        "z": 3.15
+      }
+    },
+    {
+      "id": "I",
+      "code": "I",
+      "officialName": "NIBIRU SPACE THEATRE",
+      "name": "NIBIRU SPACE THEATRE",
+      "category": "EXPERIENTE",
+      "tier": "primary",
+      "xPercent": 57.31,
+      "yPercent": 31.09,
+      "xPx": 1375.4,
+      "yPx": 466.4,
+      "world": {
+        "x": 18.9,
+        "y": 5.0,
+        "z": 1.75
+      }
+    },
+    {
+      "id": "J",
+      "code": "J",
+      "officialName": "TIROLIANA LIDL",
+      "name": "TIROLIANA LIDL",
+      "category": "EXPERIENTE",
+      "tier": "primary",
+      "xPercent": 31.58,
+      "yPercent": 37.46,
+      "xPx": 758.0,
+      "yPx": 561.9,
+      "world": {
+        "x": -11.9,
+        "y": 11.5,
+        "z": 4.75
+      }
+    },
+    {
+      "id": "K",
+      "code": "K",
+      "officialName": "INTERNET CAFE: ARYO GAMING / NO NAME LOUNGE",
+      "name": "INTERNET CAFE: ARYO GAMING / NO NAME LOUNGE",
+      "category": "EXPERIENTE",
+      "tier": "primary",
+      "xPercent": 58.84,
+      "yPercent": 27.75,
+      "xPx": 1412.1,
+      "yPx": 416.2,
+      "world": {
+        "x": 22.4,
+        "y": 7.5,
+        "z": 1.35
+      }
+    },
+    {
+      "id": "L",
+      "code": "L",
+      "officialName": "EXPO REPTILE",
+      "name": "EXPO REPTILE",
+      "category": "EXPERIENTE",
+      "tier": "primary",
+      "xPercent": 28.02,
+      "yPercent": 47.43,
+      "xPx": 672.4,
+      "yPx": 711.4,
+      "world": {
+        "x": -19.0,
+        "y": 7.5,
+        "z": 1.45
+      }
+    },
+    {
+      "id": "M",
+      "code": "M",
+      "officialName": "SOUNDWAVES TATTOO",
+      "name": "SOUNDWAVES TATTOO",
+      "category": "EXPERIENTE",
+      "tier": "primary",
+      "xPercent": 63.17,
+      "yPercent": 25.93,
+      "xPx": 1516.1,
+      "yPx": 388.9,
+      "world": {
+        "x": 27.71,
+        "y": 6.63,
+        "z": 1.35
+      }
+    },
+    {
+      "id": "N",
+      "code": "N",
+      "officialName": "CODITE AFRO by NAZRA",
+      "name": "CODITE AFRO by NAZRA",
+      "category": "EXPERIENTE",
+      "tier": "primary",
+      "xPercent": 50.28,
+      "yPercent": 27.83,
+      "xPx": 1206.8,
+      "yPx": 417.5,
+      "world": {
+        "x": 13.74,
+        "y": 12.4,
+        "z": 1.35
+      }
+    },
+    {
+      "id": "O",
+      "code": "O",
+      "officialName": "TEREN DE BASKET by BT",
+      "name": "TEREN DE BASKET by BT",
+      "category": "SPORT",
+      "tier": "primary",
+      "xPercent": 32.83,
+      "yPercent": 33.89,
+      "xPx": 788.0,
+      "yPx": 508.3,
+      "world": {
+        "x": -6.7,
+        "y": 17.6,
+        "z": 0.75
+      }
+    },
+    {
+      "id": "P",
+      "code": "P",
+      "officialName": "TERENURI DE PADEL by LIDL",
+      "name": "TERENURI DE PADEL by LIDL",
+      "category": "SPORT",
+      "tier": "primary",
+      "xPercent": 35.74,
+      "yPercent": 32.13,
+      "xPx": 857.8,
+      "yPx": 481.9,
+      "world": {
+        "x": -2.85,
+        "y": 17.5,
+        "z": 0.75
+      }
+    },
+    {
+      "id": "P_A",
+      "code": "A",
+      "officialName": "URSUS COOLER",
+      "name": "URSUS COOLER",
+      "category": "PARTENERI",
+      "tier": "secondary",
+      "xPercent": 29.56,
+      "yPercent": 33.3,
+      "xPx": 709.4,
+      "yPx": 499.4,
+      "world": {
+        "x": -10.0,
+        "y": 19.5,
+        "z": 1.35
+      }
+    },
+    {
+      "id": "P_B",
+      "code": "B",
+      "officialName": "URSUS SPORTS BAR",
+      "name": "URSUS SPORTS BAR",
+      "category": "PARTENERI",
+      "tier": "secondary",
+      "xPercent": 32.67,
+      "yPercent": 30.31,
+      "xPx": 784.1,
+      "yPx": 454.6,
+      "world": {
+        "x": -5.3,
+        "y": 20.4,
+        "z": 1.35
+      }
+    },
+    {
+      "id": "P_C",
+      "code": "C",
+      "officialName": "URSUS REMIX",
+      "name": "URSUS REMIX",
+      "category": "PARTENERI",
+      "tier": "secondary",
+      "xPercent": 66.64,
+      "yPercent": 21.94,
+      "xPx": 1599.4,
+      "yPx": 329.2,
+      "world": {
+        "x": 33.4,
+        "y": 8.4,
+        "z": 1.15
+      }
+    },
+    {
+      "id": "P_D",
+      "code": "D",
+      "officialName": "LIDL",
+      "name": "LIDL",
+      "category": "PARTENERI",
+      "tier": "secondary",
+      "xPercent": 30.13,
+      "yPercent": 41.85,
+      "xPx": 723.0,
+      "yPx": 627.7,
+      "world": {
+        "x": -13.8,
+        "y": 11.6,
+        "z": 1.15
+      }
+    },
+    {
+      "id": "P_E",
+      "code": "E",
+      "officialName": "MAGAZIN LIDL",
+      "name": "MAGAZIN LIDL",
+      "category": "PARTENERI",
+      "tier": "secondary",
+      "xPercent": 67.37,
+      "yPercent": 10.69,
+      "xPx": 1616.9,
+      "yPx": 160.4,
+      "world": {
+        "x": 39.4,
+        "y": 17.1,
+        "z": 2.35
+      }
+    },
+    {
+      "id": "P_F",
+      "code": "F",
+      "officialName": "COCA COLA",
+      "name": "COCA COLA",
+      "category": "PARTENERI",
+      "tier": "secondary",
+      "xPercent": 21.73,
+      "yPercent": 48.03,
+      "xPx": 521.4,
+      "yPx": 720.5,
+      "world": {
+        "x": -25.6,
+        "y": 10.7,
+        "z": 1.35
+      }
+    },
+    {
+      "id": "P_G",
+      "code": "G",
+      "officialName": "GLO HILO JOIN THE CIRCLE",
+      "name": "GLO HILO JOIN THE CIRCLE",
+      "category": "PARTENERI",
+      "tier": "secondary",
+      "xPercent": 48.2,
+      "yPercent": 54.85,
+      "xPx": 1156.8,
+      "yPx": 822.8,
+      "world": {
+        "x": -2.4,
+        "y": -10.7,
+        "z": 1.15
+      }
+    },
+    {
+      "id": "P_H",
+      "code": "H",
+      "officialName": "BT",
+      "name": "BT",
+      "category": "PARTENERI",
+      "tier": "secondary",
+      "xPercent": 26.51,
+      "yPercent": 45.4,
+      "xPx": 636.4,
+      "yPx": 681.0,
+      "world": {
+        "x": -19.4,
+        "y": 10.3,
+        "z": 1.35
+      }
+    },
+    {
+      "id": "P_J",
+      "code": "J",
+      "officialName": "EMAG",
+      "name": "EMAG",
+      "category": "PARTENERI",
+      "tier": "secondary",
+      "xPercent": 24.42,
+      "yPercent": 38.89,
+      "xPx": 586.1,
+      "yPx": 583.3,
+      "world": {
+        "x": -18.0,
+        "y": 17.6,
+        "z": 1.15
+      }
+    },
+    {
+      "id": "P_K",
+      "code": "K",
+      "officialName": "ESSENCE",
+      "name": "ESSENCE",
+      "category": "PARTENERI",
+      "tier": "secondary",
+      "xPercent": 23.38,
+      "yPercent": 39.94,
+      "xPx": 561.1,
+      "yPx": 599.1,
+      "world": {
+        "x": -19.6,
+        "y": 17.25,
+        "z": 1.15
+      }
+    },
+    {
+      "id": "P_L",
+      "code": "L",
+      "officialName": "SPRITE",
+      "name": "SPRITE",
+      "category": "PARTENERI",
+      "tier": "secondary",
+      "xPercent": 26.46,
+      "yPercent": 39.57,
+      "xPx": 635.0,
+      "yPx": 593.5,
+      "world": {
+        "x": -16.3,
+        "y": 15.8,
+        "z": 1.15
+      }
+    },
+    {
+      "id": "P_M",
+      "code": "M",
+      "officialName": "BUMP APP",
+      "name": "BUMP APP",
+      "category": "PARTENERI",
+      "tier": "secondary",
+      "xPercent": 27.87,
+      "yPercent": 38.66,
+      "xPx": 669.0,
+      "yPx": 579.9,
+      "world": {
+        "x": -14.4,
+        "y": 15.8,
+        "z": 1.15
+      }
+    },
+    {
+      "id": "P_N",
+      "code": "N",
+      "officialName": "TAKIS",
+      "name": "TAKIS",
+      "category": "PARTENERI",
+      "tier": "secondary",
+      "xPercent": 29.29,
+      "yPercent": 37.75,
+      "xPx": 702.9,
+      "yPx": 566.3,
+      "world": {
+        "x": -12.5,
+        "y": 15.8,
+        "z": 1.15
+      }
+    },
+    {
+      "id": "P_O",
+      "code": "O",
+      "officialName": "BUMBU",
+      "name": "BUMBU",
+      "category": "PARTENERI",
+      "tier": "secondary",
+      "xPercent": 30.55,
+      "yPercent": 36.94,
+      "xPx": 733.3,
+      "yPx": 554.1,
+      "world": {
+        "x": -10.8,
+        "y": 15.8,
+        "z": 1.15
+      }
+    },
+    {
+      "id": "P_P",
+      "code": "P",
+      "officialName": "OPPO",
+      "name": "OPPO",
+      "category": "PARTENERI",
+      "tier": "secondary",
+      "xPercent": 31.68,
+      "yPercent": 36.33,
+      "xPx": 760.2,
+      "yPx": 544.9,
+      "world": {
+        "x": -9.35,
+        "y": 15.7,
+        "z": 1.15
+      }
+    },
+    {
+      "id": "P_Q",
+      "code": "Q",
+      "officialName": "VELO",
+      "name": "VELO",
+      "category": "PARTENERI",
+      "tier": "secondary",
+      "xPercent": 28.88,
+      "yPercent": 35.81,
+      "xPx": 693.0,
+      "yPx": 537.1,
+      "world": {
+        "x": -11.9,
+        "y": 17.8,
+        "z": 1.15
+      }
+    },
+    {
+      "id": "P_R",
+      "code": "R",
+      "officialName": "HEAD & SHOULDERS + OLD SPICE",
+      "name": "HEAD & SHOULDERS + OLD SPICE",
+      "category": "PARTENERI",
+      "tier": "secondary",
+      "xPercent": 30.38,
+      "yPercent": 35.07,
+      "xPx": 729.0,
+      "yPx": 526.0,
+      "world": {
+        "x": -10.0,
+        "y": 17.6,
+        "z": 1.15
+      }
+    },
+    {
+      "id": "P_S",
+      "code": "S",
+      "officialName": "JAGERMEISTER",
+      "name": "JAGERMEISTER",
+      "category": "PARTENERI",
+      "tier": "secondary",
+      "xPercent": 41.89,
+      "yPercent": 42.13,
+      "xPx": 1005.3,
+      "yPx": 632.0,
+      "world": {
+        "x": -2.1,
+        "y": 4.5,
+        "z": 1.15
+      }
+    },
+    {
+      "id": "P_T",
+      "code": "T",
+      "officialName": "STAY FIT",
+      "name": "STAY FIT",
+      "category": "PARTENERI",
+      "tier": "secondary",
+      "xPercent": 42.71,
+      "yPercent": 43.7,
+      "xPx": 1024.9,
+      "yPx": 655.6,
+      "world": {
+        "x": -2.1,
+        "y": 2.6,
+        "z": 1.15
+      }
+    },
+    {
+      "id": "P_U1",
+      "code": "U",
+      "officialName": "RED BULL",
+      "name": "RED BULL",
+      "category": "PARTENERI",
+      "tier": "secondary",
+      "xPercent": 22.48,
+      "yPercent": 36.29,
+      "xPx": 539.5,
+      "yPx": 544.4,
+      "world": {
+        "x": -18.7,
+        "y": 20.9,
+        "z": 1.35
+      }
+    },
+    {
+      "id": "P_U2",
+      "code": "U",
+      "officialName": "RED BULL",
+      "name": "RED BULL",
+      "category": "PARTENERI",
+      "tier": "secondary",
+      "xPercent": 44.38,
+      "yPercent": 46.93,
+      "xPx": 1065.2,
+      "yPx": 704.0,
+      "world": {
+        "x": -2.1,
+        "y": -1.3,
+        "z": 1.15
+      }
+    },
+    {
+      "id": "P_U3",
+      "code": "U",
+      "officialName": "RED BULL",
+      "name": "RED BULL",
+      "category": "PARTENERI",
+      "tier": "secondary",
+      "xPercent": 68.4,
+      "yPercent": 25.34,
+      "xPx": 1641.7,
+      "yPx": 380.1,
+      "world": {
+        "x": 33.4,
+        "y": 4.3,
+        "z": 1.15
+      }
+    },
+    {
+      "id": "P_V",
+      "code": "V",
+      "officialName": "KENT",
+      "name": "KENT",
+      "category": "PARTENERI",
+      "tier": "secondary",
+      "xPercent": 56.15,
+      "yPercent": 35.39,
+      "xPx": 1347.6,
+      "yPx": 530.8,
+      "world": {
+        "x": 15.9,
+        "y": 2.5,
+        "z": 0.95
+      }
+    },
+    {
+      "id": "P_W",
+      "code": "W",
+      "officialName": "'W' (partner letter not in legend)",
+      "name": "'W' (partner letter not in legend)",
+      "category": "PARTENERI",
+      "tier": "secondary",
+      "xPercent": 23.29,
+      "yPercent": 50.86,
+      "xPx": 559.1,
+      "yPx": 763.0,
+      "world": {
+        "x": -25.4,
+        "y": 7.4,
+        "z": 1.15
+      }
+    },
+    {
+      "id": "P_Y",
+      "code": "Y",
+      "officialName": "PROMOTORS",
+      "name": "PROMOTORS",
+      "category": "PARTENERI",
+      "tier": "secondary",
+      "xPercent": 53.15,
+      "yPercent": 23.3,
+      "xPx": 1275.5,
+      "yPx": 349.5,
+      "world": {
+        "x": 19.2,
+        "y": 15.2,
+        "z": 0.95
+      }
+    },
+    {
+      "id": "Q",
+      "code": "Q",
+      "officialName": "ROLLER RINK by ENERGY GAMES",
+      "name": "ROLLER RINK by ENERGY GAMES",
+      "category": "SPORT",
+      "tier": "primary",
+      "xPercent": 18.98,
+      "yPercent": 50.61,
+      "xPx": 455.6,
+      "yPx": 759.1,
+      "world": {
+        "x": -29.4,
+        "y": 10.5,
+        "z": 0.75
+      }
+    },
+    {
+      "id": "R",
+      "code": "R",
+      "officialName": "ECLIPSE MUSIC SPOT",
+      "name": "ECLIPSE MUSIC SPOT",
+      "category": "MUSIC SPOT",
+      "tier": "primary",
+      "xPercent": 44.74,
+      "yPercent": 29.71,
+      "xPx": 1073.8,
+      "yPx": 445.6,
+      "world": {
+        "x": 7.17,
+        "y": 13.92,
+        "z": 1.35
+      }
+    },
+    {
+      "id": "S",
+      "code": "S",
+      "officialName": "DOMENIILE MITROI",
+      "name": "DOMENIILE MITROI",
+      "category": "MUSIC SPOT",
+      "tier": "primary",
+      "xPercent": 27.95,
+      "yPercent": 25.61,
+      "xPx": 670.8,
+      "yPx": 384.2,
+      "world": {
+        "x": -7.6,
+        "y": 27.4,
+        "z": 1.35
+      }
+    },
+    {
+      "id": "T",
+      "code": "T",
+      "officialName": "THE BUS",
+      "name": "THE BUS",
+      "category": "MUSIC SPOT",
+      "tier": "primary",
+      "xPercent": 29.96,
+      "yPercent": 43.04,
+      "xPx": 719.1,
+      "yPx": 645.5,
+      "world": {
+        "x": -15.0,
+        "y": 9.9,
+        "z": 1.95
+      }
+    },
+    {
+      "id": "V",
+      "code": "V",
+      "officialName": "PIAȚETA NIBIRU",
+      "name": "PIAȚETA NIBIRU",
+      "category": "MUSIC SPOT",
+      "tier": "primary",
+      "xPercent": 54.39,
+      "yPercent": 32.94,
+      "xPx": 1305.4,
+      "yPx": 494.1,
+      "world": {
+        "x": 15.1,
+        "y": 5.2,
+        "z": 1.55
+      }
+    },
+    {
+      "id": "acces_E",
+      "code": null,
+      "officialName": "ACCES RAPID (Est)",
+      "name": "ACCES RAPID (Est)",
+      "category": "HARTA",
+      "tier": "primary",
+      "xPercent": 80.52,
+      "yPercent": 44.38,
+      "xPx": 1932.4,
+      "yPx": 665.7,
+      "world": {
+        "x": 34.6,
+        "y": -21.8,
+        "z": 3.15
+      }
+    },
+    {
+      "id": "acces_N",
+      "code": null,
+      "officialName": "ACCES RAPID (Nord)",
+      "name": "ACCES RAPID (Nord)",
+      "category": "HARTA",
+      "tier": "primary",
+      "xPercent": 3.6,
+      "yPercent": 36.59,
+      "xPx": 86.5,
+      "yPx": 548.8,
+      "world": {
+        "x": -38.8,
+        "y": 30.0,
+        "z": 3.15
+      }
+    },
+    {
+      "id": "atm_E",
+      "code": null,
+      "officialName": "ATM",
+      "name": "ATM",
+      "category": "FACILITATI",
+      "tier": "secondary",
+      "xPercent": 73.78,
+      "yPercent": 39.32,
+      "xPx": 1770.8,
+      "yPx": 589.8,
+      "world": {
+        "x": 31.5,
+        "y": -11.5,
+        "z": 1.15
+      }
+    },
+    {
+      "id": "atm_F",
+      "code": null,
+      "officialName": "ATM",
+      "name": "ATM",
+      "category": "FACILITATI",
+      "tier": "secondary",
+      "xPercent": 20.61,
+      "yPercent": 28.31,
+      "xPx": 494.7,
+      "yPx": 424.7,
+      "world": {
+        "x": -16.3,
+        "y": 29.4,
+        "z": 1.15
+      }
+    },
+    {
+      "id": "big_top",
+      "code": null,
+      "officialName": "Big Top (circus tent - no legend code)",
+      "name": "Big Top (circus tent - no legend code)",
+      "category": "HARTA",
+      "tier": "secondary",
+      "xPercent": 32.23,
+      "yPercent": 71.03,
+      "xPx": 773.4,
+      "yPx": 1065.4,
+      "world": {
+        "x": -28.3,
+        "y": -18.4,
+        "z": 3.75
+      }
+    },
+    {
+      "id": "bilete_E",
+      "code": null,
+      "officialName": "BILETE",
+      "name": "BILETE",
+      "category": "FACILITATI",
+      "tier": "secondary",
+      "xPercent": 79.28,
+      "yPercent": 49.14,
+      "xPx": 1902.7,
+      "yPx": 737.1,
+      "world": {
+        "x": 31.9,
+        "y": -23.6,
+        "z": 1.15
+      }
+    },
+    {
+      "id": "camping",
+      "code": null,
+      "officialName": "CAMPING",
+      "name": "CAMPING",
+      "category": "HARTA",
+      "tier": "secondary",
+      "xPercent": 12.47,
+      "yPercent": 13.21,
+      "xPx": 299.3,
+      "yPx": 198.2,
+      "world": {
+        "x": -16.5,
+        "y": 48.0,
+        "z": 0.95
+      }
+    },
+    {
+      "id": "epava",
+      "code": null,
+      "officialName": "Epava (shipwreck) - Marea Neagra",
+      "name": "Epava (shipwreck) - Marea Neagra",
+      "category": "HARTA",
+      "tier": "secondary",
+      "xPercent": 93.58,
+      "yPercent": 33.86,
+      "xPx": 2245.9,
+      "yPx": 507.9,
+      "world": {
+        "x": 54.51,
+        "y": -17.71,
+        "z": 0.75
+      }
+    },
+    {
+      "id": "fashion_street",
+      "code": null,
+      "officialName": "FASHION STREET (1-27)",
+      "name": "FASHION STREET (1-27)",
+      "category": "FASHION STREET",
+      "tier": "primary",
+      "xPercent": 47.75,
+      "yPercent": 27.3,
+      "xPx": 1146.0,
+      "yPx": 409.5,
+      "world": {
+        "x": 11.57,
+        "y": 14.54,
+        "z": 1.15
+      }
+    },
+    {
+      "id": "food_1_3",
+      "code": null,
+      "officialName": "FOOD CORNER (1-3)",
+      "name": "FOOD CORNER (1-3)",
+      "category": "FOOD CORNER",
+      "tier": "secondary",
+      "xPercent": 26.92,
+      "yPercent": 33.76,
+      "xPx": 646.0,
+      "yPx": 506.3,
+      "world": {
+        "x": -12.8,
+        "y": 20.8,
+        "z": 1.15
+      }
+    },
+    {
+      "id": "food_E",
+      "code": null,
+      "officialName": "East strip bars & partners",
+      "name": "East strip bars & partners",
+      "category": "CAFENEA / BAR",
+      "tier": "secondary",
+      "xPercent": 67.67,
+      "yPercent": 23.93,
+      "xPx": 1624.2,
+      "yPx": 359.0,
+      "world": {
+        "x": 33.4,
+        "y": 6.0,
+        "z": 1.15
+      }
+    },
+    {
+      "id": "food_N",
+      "code": null,
+      "officialName": "FOOD CORNER (4-13)",
+      "name": "FOOD CORNER (4-13)",
+      "category": "FOOD CORNER",
+      "tier": "primary",
+      "xPercent": 38.45,
+      "yPercent": 19.07,
+      "xPx": 922.7,
+      "yPx": 286.1,
+      "world": {
+        "x": 6.5,
+        "y": 27.4,
+        "z": 1.15
+      }
+    },
+    {
+      "id": "food_promenade",
+      "code": null,
+      "officialName": "FOOD CORNER (Nibiru Promenade, 18-48)",
+      "name": "FOOD CORNER (Nibiru Promenade, 18-48)",
+      "category": "FOOD CORNER",
+      "tier": "primary",
+      "xPercent": 48.33,
+      "yPercent": 20.7,
+      "xPx": 1159.9,
+      "yPx": 310.5,
+      "world": {
+        "x": 15.5,
+        "y": 20.0,
+        "z": 1.35
+      }
+    },
+    {
+      "id": "gara",
+      "code": null,
+      "officialName": "GARA COSTINESTI",
+      "name": "GARA COSTINESTI",
+      "category": "HARTA",
+      "tier": "secondary",
+      "xPercent": 17.7,
+      "yPercent": 91.26,
+      "xPx": 424.9,
+      "yPx": 1369.0,
+      "world": {
+        "x": -53.0,
+        "y": -27.4,
+        "z": 2.75
+      }
+    },
+    {
+      "id": "geo_park",
+      "code": null,
+      "officialName": "Park with X-paths (no legend code)",
+      "name": "Park with X-paths (no legend code)",
+      "category": "HARTA",
+      "tier": "secondary",
+      "xPercent": 48.4,
+      "yPercent": 41.88,
+      "xPx": 1161.6,
+      "yPx": 628.2,
+      "world": {
+        "x": 4.8,
+        "y": 1.3,
+        "z": 0.75
+      }
+    },
+    {
+      "id": "help_1",
+      "code": null,
+      "officialName": "HELP DESK",
+      "name": "HELP DESK",
+      "category": "FACILITATI",
+      "tier": "secondary",
+      "xPercent": 21.0,
+      "yPercent": 43.2,
+      "xPx": 504.1,
+      "yPx": 648.0,
+      "world": {
+        "x": -23.8,
+        "y": 15.5,
+        "z": 1.35
+      }
+    },
+    {
+      "id": "help_2",
+      "code": null,
+      "officialName": "HELP DESK",
+      "name": "HELP DESK",
+      "category": "FACILITATI",
+      "tier": "secondary",
+      "xPercent": 36.9,
+      "yPercent": 39.4,
+      "xPx": 885.6,
+      "yPx": 591.0,
+      "world": {
+        "x": -5.8,
+        "y": 9.7,
+        "z": 1.35
+      }
+    },
+    {
+      "id": "help_E",
+      "code": null,
+      "officialName": "HELP DESK",
+      "name": "HELP DESK",
+      "category": "FACILITATI",
+      "tier": "secondary",
+      "xPercent": 65.54,
+      "yPercent": 19.81,
+      "xPx": 1572.9,
+      "yPx": 297.1,
+      "world": {
+        "x": 33.3,
+        "y": 10.8,
+        "z": 1.35
+      }
+    },
+    {
+      "id": "lockers_N",
+      "code": null,
+      "officialName": "LOCKER - FANBOX (unconfirmed marker)",
+      "name": "LOCKER - FANBOX (unconfirmed marker)",
+      "category": "FACILITATI",
+      "tier": "secondary",
+      "xPercent": 9.44,
+      "yPercent": 36.81,
+      "xPx": 226.6,
+      "yPx": 552.1,
+      "world": {
+        "x": -32.0,
+        "y": 28.2,
+        "z": 1.15
+      }
+    },
+    {
+      "id": "mai_E",
+      "code": null,
+      "officialName": "MAI",
+      "name": "MAI",
+      "category": "FACILITATI",
+      "tier": "secondary",
+      "xPercent": 77.28,
+      "yPercent": 42.04,
+      "xPx": 1854.7,
+      "yPx": 630.6,
+      "world": {
+        "x": 33.6,
+        "y": -16.0,
+        "z": 1.15
+      }
+    },
+    {
+      "id": "mai_N",
+      "code": null,
+      "officialName": "MAI",
+      "name": "MAI",
+      "category": "FACILITATI",
+      "tier": "secondary",
+      "xPercent": 13.64,
+      "yPercent": 35.43,
+      "xPx": 327.4,
+      "yPx": 531.5,
+      "world": {
+        "x": -27.05,
+        "y": 27.0,
+        "z": 1.15
+      }
+    },
+    {
+      "id": "med_E1",
+      "code": null,
+      "officialName": "CARAVANA CU MEDICI (icon unconfirmed)",
+      "name": "CARAVANA CU MEDICI (icon unconfirmed)",
+      "category": "FACILITATI",
+      "tier": "secondary",
+      "xPercent": 72.69,
+      "yPercent": 34.53,
+      "xPx": 1744.5,
+      "yPx": 517.9,
+      "world": {
+        "x": 32.8,
+        "y": -6.7,
+        "z": 1.35
+      }
+    },
+    {
+      "id": "med_E2",
+      "code": null,
+      "officialName": "CARAVANA CU MEDICI (icon unconfirmed)",
+      "name": "CARAVANA CU MEDICI (icon unconfirmed)",
+      "category": "FACILITATI",
+      "tier": "secondary",
+      "xPercent": 75.52,
+      "yPercent": 39.99,
+      "xPx": 1812.6,
+      "yPx": 599.9,
+      "world": {
+        "x": 32.8,
+        "y": -13.3,
+        "z": 1.35
+      }
+    },
+    {
+      "id": "med_J",
+      "code": null,
+      "officialName": "CARAVANA CU MEDICI (icon unconfirmed)",
+      "name": "CARAVANA CU MEDICI (icon unconfirmed)",
+      "category": "FACILITATI",
+      "tier": "secondary",
+      "xPercent": 45.49,
+      "yPercent": 49.44,
+      "xPx": 1091.8,
+      "yPx": 741.6,
+      "world": {
+        "x": -2.4,
+        "y": -4.4,
+        "z": 1.35
+      }
+    },
+    {
+      "id": "med_N",
+      "code": null,
+      "officialName": "CARAVANA CU MEDICI (icon unconfirmed)",
+      "name": "CARAVANA CU MEDICI (icon unconfirmed)",
+      "category": "FACILITATI",
+      "tier": "secondary",
+      "xPercent": 53.62,
+      "yPercent": 9.47,
+      "xPx": 1286.8,
+      "yPx": 142.1,
+      "world": {
+        "x": 26.7,
+        "y": 27.1,
+        "z": 1.35
+      }
+    },
+    {
+      "id": "sexshop_1",
+      "code": null,
+      "officialName": "SEX SHOP by LOVE BEACH",
+      "name": "SEX SHOP by LOVE BEACH",
+      "category": "FACILITATI",
+      "tier": "secondary",
+      "xPercent": 61.41,
+      "yPercent": 33.66,
+      "xPx": 1473.8,
+      "yPx": 505.0,
+      "world": {
+        "x": 22.1,
+        "y": 1.0,
+        "z": 0.95
+      }
+    },
+    {
+      "id": "sexshop_2",
+      "code": null,
+      "officialName": "SEX SHOP by LOVE BEACH",
+      "name": "SEX SHOP by LOVE BEACH",
+      "category": "FACILITATI",
+      "tier": "secondary",
+      "xPercent": 64.87,
+      "yPercent": 16.44,
+      "xPx": 1556.9,
+      "yPx": 246.6,
+      "world": {
+        "x": 34.6,
+        "y": 14.6,
+        "z": 0.95
+      }
+    },
+    {
+      "id": "spital",
+      "code": null,
+      "officialName": "SPITAL",
+      "name": "SPITAL",
+      "category": "FACILITATI",
+      "tier": "primary",
+      "xPercent": 14.32,
+      "yPercent": 50.56,
+      "xPx": 343.6,
+      "yPx": 758.4,
+      "world": {
+        "x": -34.8,
+        "y": 12.0,
+        "z": 2.15
+      }
+    },
+    {
+      "id": "topup_E",
+      "code": null,
+      "officialName": "TOP-UP",
+      "name": "TOP-UP",
+      "category": "FACILITATI",
+      "tier": "secondary",
+      "xPercent": 72.06,
+      "yPercent": 36.01,
+      "xPx": 1729.5,
+      "yPx": 540.1,
+      "world": {
+        "x": 31.5,
+        "y": -7.5,
+        "z": 1.15
+      }
+    },
+    {
+      "id": "topup_J",
+      "code": null,
+      "officialName": "TOP-UP",
+      "name": "TOP-UP",
+      "category": "FACILITATI",
+      "tier": "secondary",
+      "xPercent": 45.5,
+      "yPercent": 47.76,
+      "xPx": 1092.1,
+      "yPx": 716.3,
+      "world": {
+        "x": -1.4,
+        "y": -2.7,
+        "z": 1.15
+      }
+    },
+    {
+      "id": "topup_N",
+      "code": null,
+      "officialName": "TOP-UP",
+      "name": "TOP-UP",
+      "category": "FACILITATI",
+      "tier": "secondary",
+      "xPercent": 12.66,
+      "yPercent": 30.77,
+      "xPx": 303.8,
+      "yPx": 461.5,
+      "world": {
+        "x": -25.6,
+        "y": 31.8,
+        "z": 1.15
+      }
+    },
+    {
+      "id": "topup_promN",
+      "code": null,
+      "officialName": "TOP-UP",
+      "name": "TOP-UP",
+      "category": "FACILITATI",
+      "tier": "secondary",
+      "xPercent": 49.7,
+      "yPercent": 11.97,
+      "xPx": 1192.7,
+      "yPx": 179.5,
+      "world": {
+        "x": 21.55,
+        "y": 27.3,
+        "z": 1.15
+      }
+    },
+    {
+      "id": "wc_A",
+      "code": null,
+      "officialName": "TOALETA",
+      "name": "TOALETA",
+      "category": "FACILITATI",
+      "tier": "secondary",
+      "xPercent": 59.59,
+      "yPercent": 45.25,
+      "xPx": 1430.2,
+      "yPx": 678.7,
+      "world": {
+        "x": 14.0,
+        "y": -8.8,
+        "z": 1.35
+      }
+    },
+    {
+      "id": "wc_C",
+      "code": null,
+      "officialName": "TOALETA",
+      "name": "TOALETA",
+      "category": "FACILITATI",
+      "tier": "secondary",
+      "xPercent": 9.83,
+      "yPercent": 43.09,
+      "xPx": 235.9,
+      "yPx": 646.3,
+      "world": {
+        "x": -35.0,
+        "y": 22.1,
+        "z": 1.35
+      }
+    },
+    {
+      "id": "wc_N",
+      "code": null,
+      "officialName": "TOALETA",
+      "name": "TOALETA",
+      "category": "FACILITATI",
+      "tier": "secondary",
+      "xPercent": 48.0,
+      "yPercent": 12.8,
+      "xPx": 1152.0,
+      "yPx": 192.0,
+      "world": {
+        "x": 19.3,
+        "y": 27.35,
+        "z": 1.35
+      }
+    },
+    {
+      "id": "wristband_HC",
+      "code": null,
+      "officialName": "Ridicare bratari (access map) - Str. Henri Coanda",
+      "name": "Ridicare bratari (access map) - Str. Henri Coanda",
+      "category": "HARTA",
+      "tier": "secondary",
+      "xPercent": 71.64,
+      "yPercent": 61.37,
+      "xPx": 1719.4,
+      "yPx": 920.5,
+      "world": {
+        "x": 17.6,
+        "y": -30.6,
+        "z": 1.55
+      }
+    },
+    {
+      "id": "zipline_NE",
+      "code": null,
+      "officialName": "Zipline line NE (no legend code)",
+      "name": "Zipline line NE (no legend code)",
+      "category": "HARTA",
+      "tier": "secondary",
+      "xPercent": 51.29,
+      "yPercent": 7.34,
+      "xPx": 1230.8,
+      "yPx": 110.1,
+      "world": {
+        "x": 23.5,
+        "y": 26.98,
+        "z": 5.15
+      }
+    }
+  ],
+  "stands": [
+    {
+      "section": "FOOD CORNER",
+      "code": "1",
+      "officialName": "AMERICAN ICE CREAM",
+      "marker": {
+        "src3jpegPx": [
+          362,
+          196
+        ],
+        "xPercent": 26.34,
+        "yPercent": 34.66,
+        "xPx": 632.2,
+        "yPx": 520.0,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "2",
+      "officialName": "EAT HERE DONUTS",
+      "marker": {
+        "src3jpegPx": [
+          372,
+          196
+        ],
+        "xPercent": 27.09,
+        "yPercent": 34.19,
+        "xPx": 650.1,
+        "yPx": 512.8,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "3",
+      "officialName": "FAMOUS WAFFLES",
+      "marker": {
+        "src3jpegPx": [
+          384,
+          191
+        ],
+        "xPercent": 27.77,
+        "yPercent": 33.2,
+        "xPx": 666.4,
+        "yPx": 498.0,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "4",
+      "officialName": "PIZZA VIBE",
+      "marker": {
+        "src3jpegPx": [
+          456,
+          134
+        ],
+        "xPercent": 30.68,
+        "yPercent": 25.04,
+        "xPx": 736.2,
+        "yPx": 375.6,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "5",
+      "officialName": "NIKOS GREEK TAVERNA",
+      "marker": {
+        "src3jpegPx": [
+          474,
+          134
+        ],
+        "xPercent": 32.02,
+        "yPercent": 24.18,
+        "xPx": 768.4,
+        "yPx": 362.7,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "6",
+      "officialName": "BURGR FACTORY",
+      "marker": {
+        "src3jpegPx": [
+          492,
+          134
+        ],
+        "xPercent": 33.36,
+        "yPercent": 23.32,
+        "xPx": 800.6,
+        "yPx": 349.8,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "7",
+      "officialName": "AUGUST RUMENIT",
+      "marker": {
+        "src3jpegPx": [
+          535,
+          135
+        ],
+        "xPercent": 36.6,
+        "yPercent": 21.35,
+        "xPx": 878.4,
+        "yPx": 320.3,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "8",
+      "officialName": "SPLENDID CHICKEN",
+      "marker": {
+        "src3jpegPx": [
+          553,
+          135
+        ],
+        "xPercent": 37.94,
+        "yPercent": 20.49,
+        "xPx": 910.6,
+        "yPx": 307.4,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "9",
+      "officialName": "CARTOFISSERIE",
+      "marker": {
+        "src3jpegPx": [
+          575,
+          135
+        ],
+        "xPercent": 39.58,
+        "yPercent": 19.44,
+        "xPx": 949.9,
+        "yPx": 291.6,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "10",
+      "officialName": "LA MICI",
+      "marker": {
+        "src3jpegPx": [
+          595,
+          135
+        ],
+        "xPercent": 41.07,
+        "yPercent": 18.48,
+        "xPx": 985.6,
+        "yPx": 277.3,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "11",
+      "officialName": "TREEVI & BAO HOUSE",
+      "marker": {
+        "src3jpegPx": [
+          621,
+          135
+        ],
+        "xPercent": 43.0,
+        "yPercent": 17.24,
+        "xPx": 1032.1,
+        "yPx": 258.6,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "12",
+      "officialName": "THE FOOD STORY",
+      "marker": {
+        "src3jpegPx": [
+          643,
+          135
+        ],
+        "xPercent": 44.64,
+        "yPercent": 16.19,
+        "xPx": 1071.4,
+        "yPx": 242.9,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "13",
+      "officialName": "SEA YOU NOODLES",
+      "marker": {
+        "src3jpegPx": [
+          664,
+          135
+        ],
+        "xPercent": 46.21,
+        "yPercent": 15.19,
+        "xPx": 1108.9,
+        "yPx": 227.8,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "14",
+      "officialName": "DOMINOS",
+      "marker": {
+        "src3jpegPx": [
+          468,
+          194
+        ],
+        "xPercent": 34.15,
+        "yPercent": 29.43,
+        "xPx": 819.6,
+        "yPx": 441.5,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "15",
+      "officialName": "TRENTA PIZZA",
+      "marker": {
+        "src3jpegPx": [
+          527,
+          187
+        ],
+        "xPercent": 38.24,
+        "yPercent": 26.04,
+        "xPx": 917.8,
+        "yPx": 390.5,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "16",
+      "officialName": "SHAORMERIA BANEASA",
+      "marker": {
+        "src3jpegPx": [
+          554,
+          192
+        ],
+        "xPercent": 40.47,
+        "yPercent": 25.16,
+        "xPx": 971.2,
+        "yPx": 377.4,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "17",
+      "officialName": "PIZZA MAFIA",
+      "marker": {
+        "src3jpegPx": [
+          478,
+          252
+        ],
+        "xPercent": 37.39,
+        "yPercent": 33.76,
+        "xPx": 897.3,
+        "yPx": 506.3,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "18",
+      "officialName": "BURGERINI",
+      "marker": {
+        "src3jpegPx": [
+          585,
+          234
+        ],
+        "xPercent": 44.58,
+        "yPercent": 27.15,
+        "xPx": 1069.9,
+        "yPx": 407.3,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "19",
+      "officialName": "DABO",
+      "marker": {
+        "src3jpegPx": [
+          599,
+          229
+        ],
+        "xPercent": 45.41,
+        "yPercent": 26.07,
+        "xPx": 1089.8,
+        "yPx": 391.1,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "20",
+      "officialName": "KFC",
+      "marker": {
+        "src3jpegPx": [
+          614,
+          241
+        ],
+        "xPercent": 47.04,
+        "yPercent": 26.35,
+        "xPx": 1128.9,
+        "yPx": 395.2,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "21",
+      "officialName": "TACO BELL",
+      "marker": {
+        "src3jpegPx": [
+          640,
+          237
+        ],
+        "xPercent": 48.8,
+        "yPercent": 24.77,
+        "xPx": 1171.3,
+        "yPx": 371.6,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "22",
+      "officialName": "CANNOLERIA",
+      "marker": {
+        "src3jpegPx": [
+          676,
+          222
+        ],
+        "xPercent": 50.84,
+        "yPercent": 21.81,
+        "xPx": 1220.1,
+        "yPx": 327.2,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "23",
+      "officialName": "MACARONI",
+      "marker": null
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "24",
+      "officialName": "REINA",
+      "marker": {
+        "src3jpegPx": [
+          704,
+          233
+        ],
+        "xPercent": 53.4,
+        "yPercent": 21.39,
+        "xPx": 1281.5,
+        "yPx": 320.8,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "25",
+      "officialName": "BULEVARD DONER",
+      "marker": {
+        "src3jpegPx": [
+          707,
+          249
+        ],
+        "xPercent": 54.31,
+        "yPercent": 22.57,
+        "xPx": 1303.4,
+        "yPx": 338.5,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "26",
+      "officialName": "TEXAS BBQ",
+      "marker": {
+        "src3jpegPx": [
+          722,
+          252
+        ],
+        "xPercent": 55.55,
+        "yPercent": 22.1,
+        "xPx": 1333.3,
+        "yPx": 331.5,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "27",
+      "officialName": "MEAT INC",
+      "marker": {
+        "src3jpegPx": [
+          737,
+          282
+        ],
+        "xPercent": 57.96,
+        "yPercent": 23.86,
+        "xPx": 1391.0,
+        "yPx": 358.0,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "28",
+      "officialName": "PANADRINO",
+      "marker": {
+        "src3jpegPx": [
+          747,
+          291
+        ],
+        "xPercent": 59.09,
+        "yPercent": 24.13,
+        "xPx": 1418.2,
+        "yPx": 362.0,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "29",
+      "officialName": "VAFE OBRAZNICE",
+      "marker": {
+        "src3jpegPx": [
+          722,
+          304
+        ],
+        "xPercent": 57.79,
+        "yPercent": 26.4,
+        "xPx": 1386.9,
+        "yPx": 396.0,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "30",
+      "officialName": "PURE VIBE",
+      "marker": {
+        "src3jpegPx": [
+          734,
+          301
+        ],
+        "xPercent": 58.55,
+        "yPercent": 25.58,
+        "xPx": 1405.3,
+        "yPx": 383.7,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "31",
+      "officialName": "POKKA CHURROS",
+      "marker": {
+        "src3jpegPx": [
+          756,
+          301
+        ],
+        "xPercent": 60.19,
+        "yPercent": 24.53,
+        "xPx": 1444.6,
+        "yPx": 367.9,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "32",
+      "officialName": "BUZZ OVER",
+      "marker": {
+        "src3jpegPx": [
+          739,
+          335
+        ],
+        "xPercent": 60.39,
+        "yPercent": 28.15,
+        "xPx": 1449.3,
+        "yPx": 422.3,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "33",
+      "officialName": "RUBY",
+      "marker": {
+        "src3jpegPx": [
+          739,
+          346
+        ],
+        "xPercent": 60.86,
+        "yPercent": 29.06,
+        "xPx": 1460.6,
+        "yPx": 436.0,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "34",
+      "officialName": "KRANZ",
+      "marker": {
+        "src3jpegPx": [
+          747,
+          328
+        ],
+        "xPercent": 60.68,
+        "yPercent": 27.19,
+        "xPx": 1456.3,
+        "yPx": 407.9,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "35",
+      "officialName": "LOTTO",
+      "marker": {
+        "src3jpegPx": [
+          761,
+          343
+        ],
+        "xPercent": 62.37,
+        "yPercent": 27.77,
+        "xPx": 1496.8,
+        "yPx": 416.5,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "36",
+      "officialName": "DOOZ",
+      "marker": {
+        "src3jpegPx": [
+          751,
+          368
+        ],
+        "xPercent": 62.7,
+        "yPercent": 30.31,
+        "xPx": 1504.8,
+        "yPx": 454.7,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "37",
+      "officialName": "VITIUM BURGERS",
+      "marker": {
+        "src3jpegPx": [
+          725,
+          372
+        ],
+        "xPercent": 60.93,
+        "yPercent": 31.89,
+        "xPx": 1462.4,
+        "yPx": 478.3,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "38",
+      "officialName": "BOUTIQUE SWEET",
+      "marker": {
+        "src3jpegPx": [
+          711,
+          379
+        ],
+        "xPercent": 60.19,
+        "yPercent": 33.13,
+        "xPx": 1444.6,
+        "yPx": 497.0,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "39",
+      "officialName": "LA BALCI",
+      "marker": {
+        "src3jpegPx": [
+          714,
+          390
+        ],
+        "xPercent": 60.89,
+        "yPercent": 33.9,
+        "xPx": 1461.3,
+        "yPx": 508.5,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "40",
+      "officialName": "GALACTIC POPCORN",
+      "marker": {
+        "src3jpegPx": [
+          332,
+          140
+        ],
+        "xPercent": 21.7,
+        "yPercent": 31.46,
+        "xPx": 520.9,
+        "yPx": 471.9,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "41",
+      "officialName": "JAPANOS",
+      "marker": {
+        "src3jpegPx": [
+          533,
+          292
+        ],
+        "xPercent": 43.2,
+        "yPercent": 34.44,
+        "xPx": 1036.8,
+        "yPx": 516.6,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "42",
+      "officialName": "GOLD BAKLAVA",
+      "marker": {
+        "src3jpegPx": [
+          539,
+          301
+        ],
+        "xPercent": 44.03,
+        "yPercent": 34.9,
+        "xPx": 1056.8,
+        "yPx": 523.4,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "43",
+      "officialName": "SOMBRERO",
+      "marker": {
+        "src3jpegPx": [
+          550,
+          296
+        ],
+        "xPercent": 44.64,
+        "yPercent": 33.96,
+        "xPx": 1071.3,
+        "yPx": 509.4,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "44",
+      "officialName": "IKARIA",
+      "marker": {
+        "src3jpegPx": [
+          606,
+          297
+        ],
+        "xPercent": 48.85,
+        "yPercent": 31.36,
+        "xPx": 1172.4,
+        "yPx": 470.5,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "45",
+      "officialName": "LE JAMBON",
+      "marker": {
+        "src3jpegPx": [
+          619,
+          296
+        ],
+        "xPercent": 49.78,
+        "yPercent": 30.66,
+        "xPx": 1194.6,
+        "yPx": 459.9,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "46",
+      "officialName": "TRANSALPINA",
+      "marker": {
+        "src3jpegPx": [
+          629,
+          296
+        ],
+        "xPercent": 50.52,
+        "yPercent": 30.18,
+        "xPx": 1212.5,
+        "yPx": 452.7,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "47",
+      "officialName": "KRUST",
+      "marker": {
+        "src3jpegPx": [
+          640,
+          300
+        ],
+        "xPercent": 51.51,
+        "yPercent": 29.99,
+        "xPx": 1236.3,
+        "yPx": 449.8,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FOOD CORNER",
+      "code": "48",
+      "officialName": "PLESCAVITA",
+      "marker": {
+        "src3jpegPx": [
+          519,
+          294
+        ],
+        "xPercent": 42.24,
+        "yPercent": 35.27,
+        "xPx": 1013.9,
+        "yPx": 529.1,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "CAFENEA / BAR",
+      "code": "49",
+      "officialName": "5 TO GO",
+      "marker": {
+        "src3jpegPx": [
+          567,
+          236
+        ],
+        "xPercent": 43.32,
+        "yPercent": 28.18,
+        "xPx": 1039.8,
+        "yPx": 422.7,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "CAFENEA / BAR",
+      "code": "50",
+      "officialName": "PICK UP COFFEE",
+      "marker": {
+        "src3jpegPx": [
+          722,
+          315
+        ],
+        "xPercent": 58.26,
+        "yPercent": 27.31,
+        "xPx": 1398.3,
+        "yPx": 409.7,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "CAFENEA / BAR",
+      "code": "51",
+      "officialName": "TANZ",
+      "marker": {
+        "src3jpegPx": [
+          642,
+          253
+        ],
+        "xPercent": 49.64,
+        "yPercent": 26.0,
+        "xPx": 1191.3,
+        "yPx": 390.0,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "CAFENEA / BAR",
+      "code": "52",
+      "officialName": "KAF",
+      "marker": {
+        "src3jpegPx": [
+          423,
+          197
+        ],
+        "xPercent": 30.93,
+        "yPercent": 31.83,
+        "xPx": 742.3,
+        "yPx": 477.5,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "CAFENEA / BAR",
+      "code": "53",
+      "officialName": "DAIANA DINES",
+      "marker": {
+        "src3jpegPx": [
+          657,
+          229
+        ],
+        "xPercent": 49.72,
+        "yPercent": 23.3,
+        "xPx": 1193.4,
+        "yPx": 349.5,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "CAFENEA / BAR",
+      "code": "54",
+      "officialName": "BOOK ZONE + CAFENEA",
+      "marker": {
+        "src3jpegPx": [
+          525,
+          207
+        ],
+        "xPercent": 38.95,
+        "yPercent": 27.79,
+        "xPx": 934.8,
+        "yPx": 416.8,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "CAFENEA / BAR",
+      "code": "55",
+      "officialName": "DOMENIILE OSTROV",
+      "marker": {
+        "src3jpegPx": [
+          552,
+          283
+        ],
+        "xPercent": 44.23,
+        "yPercent": 32.79,
+        "xPx": 1061.5,
+        "yPx": 491.8,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "CAFENEA / BAR",
+      "code": "56",
+      "officialName": "ALTOS BAR",
+      "marker": {
+        "src3jpegPx": [
+          567,
+          249
+        ],
+        "xPercent": 43.88,
+        "yPercent": 29.26,
+        "xPx": 1053.2,
+        "yPx": 438.8,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FASHION STREET",
+      "code": "1",
+      "officialName": "PORC",
+      "marker": {
+        "src3jpegPx": [
+          488,
+          198
+        ],
+        "xPercent": 35.81,
+        "yPercent": 28.81,
+        "xPx": 859.4,
+        "yPx": 432.1,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FASHION STREET",
+      "code": "2",
+      "officialName": "BOGAS",
+      "marker": {
+        "src3jpegPx": [
+          450,
+          254
+        ],
+        "xPercent": 35.39,
+        "yPercent": 35.26,
+        "xPx": 849.3,
+        "yPx": 528.9,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FASHION STREET",
+      "code": "3",
+      "officialName": "NEOVISTA",
+      "marker": {
+        "src3jpegPx": [
+          672,
+          240
+        ],
+        "xPercent": 51.31,
+        "yPercent": 23.49,
+        "xPx": 1231.5,
+        "yPx": 352.4,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FASHION STREET",
+      "code": "4",
+      "officialName": "MADE BY SOCIETY",
+      "marker": {
+        "src3jpegPx": [
+          764,
+          372
+        ],
+        "xPercent": 63.84,
+        "yPercent": 30.02,
+        "xPx": 1532.1,
+        "yPx": 450.3,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FASHION STREET",
+      "code": "5",
+      "officialName": "NORIEL",
+      "marker": {
+        "src3jpegPx": [
+          836,
+          384
+        ],
+        "xPercent": 69.71,
+        "yPercent": 27.57,
+        "xPx": 1673.1,
+        "yPx": 413.6,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FASHION STREET",
+      "code": "6",
+      "officialName": "YOUNG RICH WHITE",
+      "marker": {
+        "src3jpegPx": [
+          528,
+          280
+        ],
+        "xPercent": 42.31,
+        "yPercent": 33.68,
+        "xPx": 1015.5,
+        "yPx": 505.3,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FASHION STREET",
+      "code": "7",
+      "officialName": "ICE CONCEPT",
+      "marker": {
+        "src3jpegPx": [
+          541,
+          280
+        ],
+        "xPercent": 43.28,
+        "yPercent": 33.06,
+        "xPx": 1038.7,
+        "yPx": 495.9,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FASHION STREET",
+      "code": "8",
+      "officialName": "EAU DUBAI",
+      "marker": {
+        "src3jpegPx": [
+          562,
+          280
+        ],
+        "xPercent": 44.84,
+        "yPercent": 32.06,
+        "xPx": 1076.3,
+        "yPx": 480.9,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FASHION STREET",
+      "code": "9",
+      "officialName": "FLASH ART",
+      "marker": {
+        "src3jpegPx": [
+          569,
+          280
+        ],
+        "xPercent": 45.37,
+        "yPercent": 31.73,
+        "xPx": 1088.8,
+        "yPx": 475.9,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FASHION STREET",
+      "code": "10",
+      "officialName": "SECRET FASHION SOCIETY",
+      "marker": {
+        "src3jpegPx": [
+          577,
+          280
+        ],
+        "xPercent": 45.96,
+        "yPercent": 31.34,
+        "xPx": 1103.1,
+        "yPx": 470.1,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FASHION STREET",
+      "code": "11",
+      "officialName": "SIGNATURE BY G",
+      "marker": {
+        "src3jpegPx": [
+          585,
+          280
+        ],
+        "xPercent": 46.56,
+        "yPercent": 30.96,
+        "xPx": 1117.4,
+        "yPx": 464.4,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FASHION STREET",
+      "code": "12",
+      "officialName": "MODISH",
+      "marker": {
+        "src3jpegPx": [
+          594,
+          285
+        ],
+        "xPercent": 47.44,
+        "yPercent": 30.94,
+        "xPx": 1138.6,
+        "yPx": 464.2,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FASHION STREET",
+      "code": "13",
+      "officialName": "LAINER",
+      "marker": {
+        "src3jpegPx": [
+          601,
+          276
+        ],
+        "xPercent": 47.58,
+        "yPercent": 29.87,
+        "xPx": 1141.8,
+        "yPx": 448.0,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FASHION STREET",
+      "code": "14",
+      "officialName": "FDA",
+      "marker": {
+        "src3jpegPx": [
+          605,
+          285
+        ],
+        "xPercent": 48.26,
+        "yPercent": 30.42,
+        "xPx": 1158.2,
+        "yPx": 456.3,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FASHION STREET",
+      "code": "15",
+      "officialName": "PARTY SHOP",
+      "marker": {
+        "src3jpegPx": [
+          612,
+          276
+        ],
+        "xPercent": 48.39,
+        "yPercent": 29.34,
+        "xPx": 1161.5,
+        "yPx": 440.1,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FASHION STREET",
+      "code": "16",
+      "officialName": "URBAN BRANDS",
+      "marker": {
+        "src3jpegPx": [
+          619,
+          276
+        ],
+        "xPercent": 48.92,
+        "yPercent": 29.01,
+        "xPx": 1174.0,
+        "yPx": 435.1,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FASHION STREET",
+      "code": "17",
+      "officialName": "MAWS SHOP",
+      "marker": {
+        "src3jpegPx": [
+          624,
+          277
+        ],
+        "xPercent": 49.33,
+        "yPercent": 28.85,
+        "xPx": 1183.9,
+        "yPx": 432.7,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FASHION STREET",
+      "code": "18",
+      "officialName": "WAVES",
+      "marker": {
+        "src3jpegPx": [
+          646,
+          283
+        ],
+        "xPercent": 51.23,
+        "yPercent": 28.29,
+        "xPx": 1229.4,
+        "yPx": 424.4,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FASHION STREET",
+      "code": "19",
+      "officialName": "GIRL CODE",
+      "marker": {
+        "src3jpegPx": [
+          656,
+          283
+        ],
+        "xPercent": 51.97,
+        "yPercent": 27.82,
+        "xPx": 1247.3,
+        "yPx": 417.3,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FASHION STREET",
+      "code": "20",
+      "officialName": "HAMZA",
+      "marker": {
+        "src3jpegPx": [
+          655,
+          253
+        ],
+        "xPercent": 50.61,
+        "yPercent": 25.38,
+        "xPx": 1214.6,
+        "yPx": 380.7,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FASHION STREET",
+      "code": "21",
+      "officialName": "MINISO",
+      "marker": {
+        "src3jpegPx": [
+          623,
+          255
+        ],
+        "xPercent": 48.31,
+        "yPercent": 27.08,
+        "xPx": 1159.5,
+        "yPx": 406.1,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FASHION STREET",
+      "code": "22",
+      "officialName": "DAHLIA",
+      "marker": {
+        "src3jpegPx": [
+          614,
+          255
+        ],
+        "xPercent": 47.64,
+        "yPercent": 27.51,
+        "xPx": 1143.4,
+        "yPx": 412.6,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FASHION STREET",
+      "code": "23",
+      "officialName": "ART AREA",
+      "marker": {
+        "src3jpegPx": [
+          604,
+          255
+        ],
+        "xPercent": 46.9,
+        "yPercent": 27.98,
+        "xPx": 1125.5,
+        "yPx": 419.8,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FASHION STREET",
+      "code": "24",
+      "officialName": "SOUTHSIDE",
+      "marker": {
+        "src3jpegPx": [
+          595,
+          251
+        ],
+        "xPercent": 46.05,
+        "yPercent": 28.08,
+        "xPx": 1105.3,
+        "yPx": 421.2,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FASHION STREET",
+      "code": "25",
+      "officialName": "BARNER",
+      "marker": {
+        "src3jpegPx": [
+          582,
+          256
+        ],
+        "xPercent": 45.3,
+        "yPercent": 29.12,
+        "xPx": 1087.2,
+        "yPx": 436.8,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FASHION STREET",
+      "code": "26",
+      "officialName": "GRIM",
+      "marker": {
+        "src3jpegPx": [
+          582,
+          264
+        ],
+        "xPercent": 45.65,
+        "yPercent": 29.78,
+        "xPx": 1095.5,
+        "yPx": 446.7,
+        "inFrame": true
+      }
+    },
+    {
+      "section": "FASHION STREET",
+      "code": "27",
+      "officialName": "MINISO",
+      "marker": null
+    }
+  ],
+  "legend": {
+    "LOCATII NIBIRU": [
+      {
+        "code": "A",
+        "officialName": "NIBIRU ARENA"
+      },
+      {
+        "code": "B",
+        "officialName": "NIBIRU CENTRAL STAGE"
+      },
+      {
+        "code": "C",
+        "officialName": "BERARIA NIBIRU by URSUS"
+      },
+      {
+        "code": "D",
+        "officialName": "THE FOOL STAND-UP COMEDY"
+      }
+    ],
+    "EXPERIENTE": [
+      {
+        "code": "E",
+        "officialName": "HYPE PLAY"
+      },
+      {
+        "code": "F",
+        "officialName": "PARC DE DISTRACTII"
+      },
+      {
+        "code": "G",
+        "officialName": "MUZEUL PLANETELOR"
+      },
+      {
+        "code": "H",
+        "officialName": "ROATA PANORAMICA"
+      },
+      {
+        "code": "I",
+        "officialName": "NIBIRU SPACE THEATRE"
+      },
+      {
+        "code": "J",
+        "officialName": "TIROLIANA LIDL"
+      },
+      {
+        "code": "K",
+        "officialName": "INTERNET CAFE: ARYO GAMING / NO NAME LOUNGE"
+      },
+      {
+        "code": "L",
+        "officialName": "EXPO REPTILE"
+      },
+      {
+        "code": "M",
+        "officialName": "SOUNDWAVES TATTOO"
+      },
+      {
+        "code": "N",
+        "officialName": "CODITE AFRO by NAZRA"
+      }
+    ],
+    "SPORT": [
+      {
+        "code": "O",
+        "officialName": "TEREN DE BASKET by BT"
+      },
+      {
+        "code": "P",
+        "officialName": "TERENURI DE PADEL by LIDL"
+      },
+      {
+        "code": "Q",
+        "officialName": "ROLLER RINK by ENERGY GAMES"
+      }
+    ],
+    "MUSIC SPOT": [
+      {
+        "code": "R",
+        "officialName": "ECLIPSE MUSIC SPOT"
+      },
+      {
+        "code": "S",
+        "officialName": "DOMENIILE MITROI"
+      },
+      {
+        "code": "T",
+        "officialName": "THE BUS"
+      },
+      {
+        "code": "V",
+        "officialName": "PIAȚETA NIBIRU"
+      },
+      {
+        "code": "17",
+        "officialName": "PIZZA MAFIA"
+      }
+    ],
+    "FOOD CORNER": [
+      {
+        "code": "1",
+        "officialName": "AMERICAN ICE CREAM"
+      },
+      {
+        "code": "2",
+        "officialName": "EAT HERE DONUTS"
+      },
+      {
+        "code": "3",
+        "officialName": "FAMOUS WAFFLES"
+      },
+      {
+        "code": "4",
+        "officialName": "PIZZA VIBE"
+      },
+      {
+        "code": "5",
+        "officialName": "NIKOS GREEK TAVERNA"
+      },
+      {
+        "code": "6",
+        "officialName": "BURGR FACTORY"
+      },
+      {
+        "code": "7",
+        "officialName": "AUGUST RUMENIT"
+      },
+      {
+        "code": "8",
+        "officialName": "SPLENDID CHICKEN"
+      },
+      {
+        "code": "9",
+        "officialName": "CARTOFISSERIE"
+      },
+      {
+        "code": "10",
+        "officialName": "LA MICI"
+      },
+      {
+        "code": "11",
+        "officialName": "TREEVI & BAO HOUSE"
+      },
+      {
+        "code": "12",
+        "officialName": "THE FOOD STORY"
+      },
+      {
+        "code": "13",
+        "officialName": "SEA YOU NOODLES"
+      },
+      {
+        "code": "14",
+        "officialName": "DOMINOS"
+      },
+      {
+        "code": "15",
+        "officialName": "TRENTA PIZZA"
+      },
+      {
+        "code": "16",
+        "officialName": "SHAORMERIA BANEASA"
+      },
+      {
+        "code": "17",
+        "officialName": "PIZZA MAFIA"
+      },
+      {
+        "code": "18",
+        "officialName": "BURGERINI"
+      },
+      {
+        "code": "19",
+        "officialName": "DABO"
+      },
+      {
+        "code": "20",
+        "officialName": "KFC"
+      },
+      {
+        "code": "21",
+        "officialName": "TACO BELL"
+      },
+      {
+        "code": "22",
+        "officialName": "CANNOLERIA"
+      },
+      {
+        "code": "23",
+        "officialName": "MACARONI"
+      },
+      {
+        "code": "24",
+        "officialName": "REINA"
+      },
+      {
+        "code": "25",
+        "officialName": "BULEVARD DONER"
+      },
+      {
+        "code": "26",
+        "officialName": "TEXAS BBQ"
+      },
+      {
+        "code": "27",
+        "officialName": "MEAT INC"
+      },
+      {
+        "code": "28",
+        "officialName": "PANADRINO"
+      },
+      {
+        "code": "29",
+        "officialName": "VAFE OBRAZNICE"
+      },
+      {
+        "code": "30",
+        "officialName": "PURE VIBE"
+      },
+      {
+        "code": "31",
+        "officialName": "POKKA CHURROS"
+      },
+      {
+        "code": "32",
+        "officialName": "BUZZ OVER"
+      },
+      {
+        "code": "33",
+        "officialName": "RUBY"
+      },
+      {
+        "code": "34",
+        "officialName": "KRANZ"
+      },
+      {
+        "code": "35",
+        "officialName": "LOTTO"
+      },
+      {
+        "code": "36",
+        "officialName": "DOOZ"
+      },
+      {
+        "code": "37",
+        "officialName": "VITIUM BURGERS"
+      },
+      {
+        "code": "38",
+        "officialName": "BOUTIQUE SWEET"
+      },
+      {
+        "code": "39",
+        "officialName": "LA BALCI"
+      },
+      {
+        "code": "40",
+        "officialName": "GALACTIC POPCORN"
+      },
+      {
+        "code": "41",
+        "officialName": "JAPANOS"
+      },
+      {
+        "code": "42",
+        "officialName": "GOLD BAKLAVA"
+      },
+      {
+        "code": "43",
+        "officialName": "SOMBRERO"
+      },
+      {
+        "code": "44",
+        "officialName": "IKARIA"
+      },
+      {
+        "code": "45",
+        "officialName": "LE JAMBON"
+      },
+      {
+        "code": "46",
+        "officialName": "TRANSALPINA"
+      },
+      {
+        "code": "47",
+        "officialName": "KRUST"
+      },
+      {
+        "code": "48",
+        "officialName": "PLESCAVITA"
+      }
+    ],
+    "CAFENEA / BAR": [
+      {
+        "code": "49",
+        "officialName": "5 TO GO"
+      },
+      {
+        "code": "50",
+        "officialName": "PICK UP COFFEE"
+      },
+      {
+        "code": "51",
+        "officialName": "TANZ"
+      },
+      {
+        "code": "52",
+        "officialName": "KAF"
+      },
+      {
+        "code": "53",
+        "officialName": "DAIANA DINES"
+      },
+      {
+        "code": "54",
+        "officialName": "BOOK ZONE + CAFENEA"
+      },
+      {
+        "code": "55",
+        "officialName": "DOMENIILE OSTROV"
+      },
+      {
+        "code": "56",
+        "officialName": "ALTOS BAR"
+      }
+    ],
+    "FASHION STREET": [
+      {
+        "code": "1",
+        "officialName": "PORC"
+      },
+      {
+        "code": "2",
+        "officialName": "BOGAS"
+      },
+      {
+        "code": "3",
+        "officialName": "NEOVISTA"
+      },
+      {
+        "code": "4",
+        "officialName": "MADE BY SOCIETY"
+      },
+      {
+        "code": "5",
+        "officialName": "NORIEL"
+      },
+      {
+        "code": "6",
+        "officialName": "YOUNG RICH WHITE"
+      },
+      {
+        "code": "7",
+        "officialName": "ICE CONCEPT"
+      },
+      {
+        "code": "8",
+        "officialName": "EAU DUBAI"
+      },
+      {
+        "code": "9",
+        "officialName": "FLASH ART"
+      },
+      {
+        "code": "10",
+        "officialName": "SECRET FASHION SOCIETY"
+      },
+      {
+        "code": "11",
+        "officialName": "SIGNATURE BY G"
+      },
+      {
+        "code": "12",
+        "officialName": "MODISH"
+      },
+      {
+        "code": "13",
+        "officialName": "LAINER"
+      },
+      {
+        "code": "14",
+        "officialName": "FDA"
+      },
+      {
+        "code": "15",
+        "officialName": "PARTY SHOP"
+      },
+      {
+        "code": "16",
+        "officialName": "URBAN BRANDS"
+      },
+      {
+        "code": "17",
+        "officialName": "MAWS SHOP"
+      },
+      {
+        "code": "18",
+        "officialName": "WAVES"
+      },
+      {
+        "code": "19",
+        "officialName": "GIRL CODE"
+      },
+      {
+        "code": "20",
+        "officialName": "HAMZA"
+      },
+      {
+        "code": "21",
+        "officialName": "MINISO"
+      },
+      {
+        "code": "22",
+        "officialName": "DAHLIA"
+      },
+      {
+        "code": "23",
+        "officialName": "ART AREA"
+      },
+      {
+        "code": "24",
+        "officialName": "SOUTHSIDE"
+      },
+      {
+        "code": "25",
+        "officialName": "BARNER"
+      },
+      {
+        "code": "26",
+        "officialName": "GRIM"
+      },
+      {
+        "code": "27",
+        "officialName": "MINISO"
+      }
+    ],
+    "PARTENERI": [
+      {
+        "code": "A",
+        "officialName": "URSUS COOLER"
+      },
+      {
+        "code": "B",
+        "officialName": "URSUS SPORTS BAR"
+      },
+      {
+        "code": "C",
+        "officialName": "URSUS REMIX"
+      },
+      {
+        "code": "D",
+        "officialName": "LIDL"
+      },
+      {
+        "code": "E",
+        "officialName": "MAGAZIN LIDL"
+      },
+      {
+        "code": "F",
+        "officialName": "COCA COLA"
+      },
+      {
+        "code": "G",
+        "officialName": "GLO HILO JOIN THE CIRCLE"
+      },
+      {
+        "code": "H",
+        "officialName": "BT"
+      },
+      {
+        "code": "J",
+        "officialName": "EMAG"
+      },
+      {
+        "code": "K",
+        "officialName": "ESSENCE"
+      },
+      {
+        "code": "L",
+        "officialName": "SPRITE"
+      },
+      {
+        "code": "M",
+        "officialName": "BUMP APP"
+      },
+      {
+        "code": "N",
+        "officialName": "TAKIS"
+      },
+      {
+        "code": "O",
+        "officialName": "BUMBU"
+      },
+      {
+        "code": "P",
+        "officialName": "OPPO"
+      },
+      {
+        "code": "Q",
+        "officialName": "VELO"
+      },
+      {
+        "code": "R",
+        "officialName": "HEAD & SHOULDERS + OLD SPICE"
+      },
+      {
+        "code": "S",
+        "officialName": "JAGERMEISTER"
+      },
+      {
+        "code": "T",
+        "officialName": "STAY FIT"
+      },
+      {
+        "code": "U",
+        "officialName": "RED BULL"
+      },
+      {
+        "code": "V",
+        "officialName": "KENT"
+      },
+      {
+        "code": "Y",
+        "officialName": "PROMOTORS"
+      }
+    ],
+    "FACILITATI": [
+      {
+        "code": "icon",
+        "officialName": "BAR"
+      },
+      {
+        "code": "icon",
+        "officialName": "TOALETA"
+      },
+      {
+        "code": "icon",
+        "officialName": "BILETE"
+      },
+      {
+        "code": "icon",
+        "officialName": "CHECK-IN"
+      },
+      {
+        "code": "icon",
+        "officialName": "LOCKER - FANBOX"
+      },
+      {
+        "code": "icon",
+        "officialName": "SPITAL"
+      },
+      {
+        "code": "icon",
+        "officialName": "CARAVANA CU MEDICI"
+      },
+      {
+        "code": "icon",
+        "officialName": "SEX SHOP by LOVE BEACH"
+      },
+      {
+        "code": "icon",
+        "officialName": "TOP-UP"
+      },
+      {
+        "code": "icon",
+        "officialName": "HELP DESK"
+      },
+      {
+        "code": "icon",
+        "officialName": "SISTEM DE GARANTIE"
+      },
+      {
+        "code": "icon",
+        "officialName": "ATM"
+      },
+      {
+        "code": "icon",
+        "officialName": "MAI"
+      }
+    ]
+  },
+  "flags": [
+    "Map marker 'W' (pink partner letter, south of the Coca Cola booth at ~3.jpeg px 246,327) has no entry in the PARTENERI list (list skips I, W, X).",
+    "Facility icon drawn as a diamond in a circle (grey box by the NE zipline tower, two on the east strip, one on the J strip) does not match any legend icon exactly; mapped to 'CARAVANA CU MEDICI' (closest icon: + in a purple circle).",
+    "Legend icons CHECK-IN, SISTEM DE GARANTIE and LOCKER - FANBOX: no unambiguous marker found on the map crops; the three small cabinets by the north Acces Rapid are modelled as lockers (unconfirmed).",
+    "The two peach canopies at each Acces Rapid carry no icon on the map; modelled as entrance canopies without a legend name.",
+    "FOOD CORNER 23 and FASHION STREET 27 markers were not legible in the crops; FOOD CORNER 9 also appears near Zone C and 48 near the north entrance (possible duplicate markers).",
+    "Purple '1' and '2' markers beside K and M on the promenade could not be resolved to a legend section.",
+    "FASHION STREET lists MINISO twice (21 and 27) in the official legend.",
+    "PIZZA MAFIA is listed both as FOOD CORNER 17 and MUSIC SPOT 17; two '17' markers exist (by Zone C and south of the padel courts).",
+    "Big Top circus tent, geometric X-path park and the NE zipline line are drawn on the map but carry no legend code.",
+    "Legend files are PNG (Harta_reala.png, Legenda_1.png, Legenda_2.png), not .jpg."
+  ],
+  "skippedOutOfFrame": [
+    "heliport",
+    "parcare",
+    "statie_autobuz"
+  ]
+}

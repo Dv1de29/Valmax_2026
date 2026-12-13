@@ -43,22 +43,34 @@ public class AdminTaskService {
         this.users = users;
     }
 
+    /**
+     * Every task, newest first. Secret quests only for admins: players learn about them on the quest board,
+     * which keeps their titles hidden until found.
+     */
     @Transactional(readOnly = true)
-    public List<TaskResponse> listTasks(boolean includeInactive) {
+    public List<TaskResponse> listTasks(boolean includeInactive, boolean includeSecret) {
         return tasks.findAll(NEWEST_FIRST).stream()
                 .filter(task -> includeInactive || task.isActive())
+                .filter(task -> includeSecret || !task.isSecret())
                 .map(TaskResponse::from)
                 .toList();
     }
 
+    /** One task; a secret one is 404 for anyone but admins (see {@link #listTasks}). */
     @Transactional(readOnly = true)
-    public TaskResponse getTask(UUID taskId) {
-        return TaskResponse.from(findTask(taskId));
+    public TaskResponse getTask(UUID taskId, boolean includeSecret) {
+        Task task = findTask(taskId);
+        if (task.isSecret() && !includeSecret) {
+            throw new NotFoundException("Task", taskId);
+        }
+        return TaskResponse.from(task);
     }
 
     @Transactional
     public TaskResponse createTask(UUID creatorId, CreateTaskRequest request) {
-        Organization organization = resolveOrganization(creatorId, request.organizationId());
+        Organization organization = hasText(request.sponsorName())
+                ? sponsor(request.sponsorName())
+                : resolveOrganization(creatorId, request.organizationId());
         String title = request.title().trim();
         Task task = instantiateTask(request.type(), title, request.points(), organization);
 
@@ -76,6 +88,7 @@ public class AdminTaskService {
 
         applyWindow(task, request.startsAt(), request.endsAt());
         task.setActive(request.active() != null ? request.active() : true);
+        applyQuestFields(task, request.featured(), request.secret(), request.difficulty(), request.estimatedMinutes());
 
         return TaskResponse.from(tasks.save(task));
     }
@@ -113,6 +126,10 @@ public class AdminTaskService {
         if (request.active() != null) {
             task.setActive(request.active());
         }
+        if (hasText(request.sponsorName())) {
+            task.setOrganization(sponsor(request.sponsorName()));
+        }
+        applyQuestFields(task, request.featured(), request.secret(), request.difficulty(), request.estimatedMinutes());
 
         return TaskResponse.from(tasks.save(task));
     }
@@ -141,8 +158,47 @@ public class AdminTaskService {
             return creator.getOrganization();
         }
         return organizations.findByName(DEFAULT_ORGANIZATION_NAME)
-                .or(() -> organizations.findAll().stream().findFirst())
+                // Never fall back to a sponsor: their tasks are labelled "Presented by …".
+                .or(() -> organizations.findAll().stream().filter(organization -> !organization.isSponsor()).findFirst())
                 .orElseThrow(() -> new BadRequestException("No organization exists to own this task."));
+    }
+
+    /** The quest board's fields; {@code null} leaves a field as it is. */
+    private static void applyQuestFields(Task task, Boolean featured, Boolean secret, TaskDifficulty difficulty,
+            Integer estimatedMinutes) {
+        if (featured != null) {
+            task.setFeatured(featured);
+        }
+        if (secret != null) {
+            task.setSecret(secret);
+        }
+        if (difficulty != null) {
+            task.setDifficulty(difficulty);
+        }
+        if (estimatedMinutes != null) {
+            task.setEstimatedMinutes(estimatedMinutes);
+        }
+    }
+
+    /**
+     * The sponsor organization with that name, created as a sponsor if missing. An existing organization
+     * that isn't a sponsor (e.g. the organizers) is refused, so festival crews can't be relabelled by accident.
+     */
+    private Organization sponsor(String name) {
+        String trimmed = name.trim();
+        Organization organization = organizations.findByName(trimmed).orElseGet(() -> {
+            Organization created = new Organization(trimmed);
+            created.setSponsor(true);
+            return organizations.save(created);
+        });
+        if (!organization.isSponsor()) {
+            throw new BadRequestException("\"" + trimmed + "\" is an organizer, not a sponsor.");
+        }
+        return organization;
+    }
+
+    private static boolean hasText(String value) {
+        return value != null && !value.isBlank();
     }
 
     private static Task instantiateTask(TaskType type, String title, int points, Organization organization) {

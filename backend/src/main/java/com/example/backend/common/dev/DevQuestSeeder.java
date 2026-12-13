@@ -5,9 +5,11 @@ import java.time.Instant;
 import java.time.LocalTime;
 import java.time.ZonedDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import com.example.backend.common.time.FestivalClock;
+import com.example.backend.map.MapLocationRepository;
 import com.example.backend.organization.Organization;
 import com.example.backend.organization.OrganizationRepository;
 import com.example.backend.task.ActivityTaskRepository;
@@ -24,8 +26,9 @@ import org.springframework.stereotype.Component;
 /**
  * Fills the quest board for local dev (called by {@link DevDataSeeder} after its tasks exist): extra QR
  * quests covering every kind of card (limited-time, upcoming, secret, sponsored) and the board details
- * (featured, secret, difficulty, minutes) of all demo tasks. Re-applied on every start, and time windows
- * that ran out are moved forward, so the board always has something live. All names are fictional.
+ * (featured, secret, difficulty, minutes) of all demo tasks, and its own quests placed on their map pins
+ * (locations come from {@code MapLocationSync}). Re-applied on every start, and time windows that ran out are
+ * moved forward, so the board always has something live. Quest and sponsor names are fictional.
  */
 @Component
 class DevQuestSeeder {
@@ -38,9 +41,34 @@ class DevQuestSeeder {
     /** How a demo quest's time window is set. */
     enum Window { ALWAYS, ENDS_IN_3_HOURS, ENDS_IN_45_MINUTES, TONIGHT_AT_23 }
 
+    /**
+     * {@code pinId} is the map pin it happens at, set when the quest has no place yet; {@code null} leaves its
+     * place alone (tasks {@link DevDataSeeder} places, pop battles). {@code description}, when set, replaces the
+     * stored one (for quests that moved to a pin).
+     */
     record QuestDetails(String title, TaskDifficulty difficulty, int minutes, boolean featured, boolean secret,
-            Window window) {
+            Window window, String pinId, String description) {
+
+        QuestDetails(String title, TaskDifficulty difficulty, int minutes, boolean featured, boolean secret,
+                Window window, String pinId) {
+            this(title, difficulty, minutes, featured, secret, window, pinId, null);
+        }
     }
+
+    private static final String CONFETTI_DESCRIPTION =
+            "Be at the Nibiru Arena when the confetti cannons fire and scan the code on the barrier.";
+
+    /**
+     * Demo tasks renamed since older dev databases were seeded (old title → new), so they aren't duplicated. A
+     * renamed task also gets the new description and loses its old place, so the seeder puts it on its new pin.
+     */
+    static final Map<String, String> RENAMED = Map.of(
+            "Dance battle at the Beach Stage", DevDataSeeder.DANCE_BATTLE_TITLE,
+            "Dance battle at the Nibiru Arena", DevDataSeeder.DANCE_BATTLE_TITLE);
+
+    /** New descriptions of the renamed tasks, by new title. */
+    private static final Map<String, String> RENAMED_DESCRIPTIONS = Map.of(
+            DevDataSeeder.DANCE_BATTLE_TITLE, DevDataSeeder.DANCE_BATTLE_DESCRIPTION);
 
     /** A QR quest to create if missing; {@code sponsored} ones belong to {@link #SPONSOR_NAME}. */
     record NewQrQuest(String title, int points, String description, boolean sponsored) {
@@ -50,7 +78,7 @@ class DevQuestSeeder {
             new NewQrQuest("Golden hour at the Ferris wheel", 180,
                     "Ride the Ferris wheel at sunset and scan the code inside your gondola.", false),
             new NewQrQuest("Confetti cannon countdown", 120,
-                    "Be at the Beach Stage when the confetti cannons fire and scan the code on the barrier.", false),
+                    CONFETTI_DESCRIPTION, false),
             new NewQrQuest("Midnight stargazing", 200,
                     "Join the telescopes at the Museum of Planets and scan the code on the dome.", false),
             new NewQrQuest("The glowing mushroom", 250,
@@ -59,30 +87,46 @@ class DevQuestSeeder {
                     "Find the Nova Fizz cart, try a flavour and scan the code on the counter.", true));
 
     static final List<QuestDetails> DETAILS = List.of(
-            new QuestDetails("Dance battle at the Beach Stage", TaskDifficulty.HARD, 20, true, false, Window.ALWAYS),
-            new QuestDetails("Silent disco workshop", TaskDifficulty.MEDIUM, 20, false, false, Window.ALWAYS),
-            new QuestDetails("Find the hidden Valmax sign", TaskDifficulty.MEDIUM, 15, false, true, Window.ALWAYS),
-            new QuestDetails("Quick pop", TaskDifficulty.EASY, 1, false, false, Window.ALWAYS),
-            new QuestDetails("Pop marathon", TaskDifficulty.MEDIUM, 2, false, false, Window.ALWAYS),
-            new QuestDetails("Golden hour at the Ferris wheel", TaskDifficulty.MEDIUM, 15, false, false, Window.ENDS_IN_3_HOURS),
-            new QuestDetails("Confetti cannon countdown", TaskDifficulty.EASY, 5, false, false, Window.ENDS_IN_45_MINUTES),
-            new QuestDetails("Midnight stargazing", TaskDifficulty.EASY, 30, false, false, Window.TONIGHT_AT_23),
-            new QuestDetails("The glowing mushroom", TaskDifficulty.HARD, 30, false, true, Window.ALWAYS),
-            new QuestDetails("Nova Fizz tasting cart", TaskDifficulty.EASY, 5, false, false, Window.ALWAYS));
+            new QuestDetails(DevDataSeeder.DANCE_BATTLE_TITLE, TaskDifficulty.HARD, 20, true, false, Window.ALWAYS, null),
+            new QuestDetails("Silent disco workshop", TaskDifficulty.MEDIUM, 20, false, false, Window.ALWAYS, null),
+            new QuestDetails("Find the hidden Valmax sign", TaskDifficulty.MEDIUM, 15, false, true, Window.ALWAYS, null),
+            new QuestDetails("Quick pop", TaskDifficulty.EASY, 1, false, false, Window.ALWAYS, null),
+            new QuestDetails("Pop marathon", TaskDifficulty.MEDIUM, 2, false, false, Window.ALWAYS, null),
+            new QuestDetails("Golden hour at the Ferris wheel", TaskDifficulty.MEDIUM, 15, false, false, Window.ENDS_IN_3_HOURS, "H"),
+            new QuestDetails("Confetti cannon countdown", TaskDifficulty.EASY, 5, false, false, Window.ENDS_IN_45_MINUTES, "A",
+                    CONFETTI_DESCRIPTION),
+            new QuestDetails("Midnight stargazing", TaskDifficulty.EASY, 30, false, false, Window.TONIGHT_AT_23, "G"),
+            new QuestDetails("The glowing mushroom", TaskDifficulty.HARD, 30, false, true, Window.ALWAYS, "F"),
+            new QuestDetails("Nova Fizz tasting cart", TaskDifficulty.EASY, 5, false, false, Window.ALWAYS, "T"));
 
     private final OrganizationRepository organizations;
     private final QrCodeTaskRepository qrTasks;
     private final ActivityTaskRepository activities;
     private final PopBattleTaskRepository popBattles;
+    private final MapLocationRepository locations;
     private final FestivalClock clock;
 
     DevQuestSeeder(OrganizationRepository organizations, QrCodeTaskRepository qrTasks,
-            ActivityTaskRepository activities, PopBattleTaskRepository popBattles, FestivalClock clock) {
+            ActivityTaskRepository activities, PopBattleTaskRepository popBattles, MapLocationRepository locations,
+            FestivalClock clock) {
         this.organizations = organizations;
         this.qrTasks = qrTasks;
         this.activities = activities;
         this.popBattles = popBattles;
+        this.locations = locations;
         this.clock = clock;
+    }
+
+    /** Call before the demo tasks are seeded: gives renamed ones their new title (see {@link #RENAMED}). */
+    void renameOldTasks() {
+        RENAMED.forEach((oldTitle, newTitle) -> findTask(oldTitle).ifPresent(task -> {
+            if (findTask(newTitle).isEmpty()) {
+                task.setTitle(newTitle);
+                task.setDescription(RENAMED_DESCRIPTIONS.getOrDefault(newTitle, task.getDescription()));
+                task.setLocation(null);
+                log.info("Dev seed: renamed '{}' to '{}'", oldTitle, newTitle);
+            }
+        }));
     }
 
     /** Call inside the seeding transaction, after the organizers' organization and demo tasks exist. */
@@ -120,6 +164,12 @@ class DevQuestSeeder {
             task.setEstimatedMinutes(details.minutes());
             task.setFeatured(details.featured());
             task.setSecret(details.secret());
+            if (details.description() != null) {
+                task.setDescription(details.description());
+            }
+            if (details.pinId() != null && task.getLocation() == null) {
+                locations.findByPinId(details.pinId()).ifPresent(task::setLocation);
+            }
             applyWindow(task, details.window());
         });
     }

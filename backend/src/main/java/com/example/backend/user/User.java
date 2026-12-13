@@ -69,7 +69,7 @@ public class User extends BaseEntity {
     @Column(nullable = false)
     private int coins = STARTING_COINS;
 
-    /** Experience points. Level and wristband follow from it ({@link PlayerLevels}). Only grows, via {@link #addXp}. */
+    /** Experience points. Level and wristband follow from it ({@link PlayerLevels}). Only grows, via {@code XpService.award}. */
     @ColumnDefault("0")
     @Column(nullable = false)
     private int xp;
@@ -199,7 +199,7 @@ public class User extends BaseEntity {
         return xp;
     }
 
-    /** Awards XP (e.g. when a task is completed). */
+    /** Raises the total. Award XP through {@code leaderboard/XpService.award}, which also counts it for the day. */
     public void addXp(int amount) {
         if (amount < 0) {
             throw new IllegalArgumentException("XP can only be added, got " + amount);

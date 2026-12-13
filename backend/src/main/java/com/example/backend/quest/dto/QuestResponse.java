@@ -13,6 +13,7 @@ import com.example.backend.task.TaskType;
  * @param description    {@code null} for an undiscovered secret quest (or when the task has none)
  * @param hint           where to look, for an undiscovered secret quest; otherwise {@code null}
  * @param sponsorName    the presenting brand when the task's organization is a sponsor, else {@code null}
+ * @param pinId          the map pin it happens at ({@code MapLocation.pinCode}), or {@code null} if anywhere
  * @param social         needs other players (pop battles, group tasks)
  * @param lockReason     set only when {@code status} is {@code LOCKED}
  * @param sessionId      my waiting attempt when {@code IN_PROGRESS}
@@ -34,6 +35,7 @@ public record QuestResponse(
         String organizationName,
         String sponsorName,
         String locationName,
+        String pinId,
         Instant startsAt,
         Instant endsAt,
         QuestStatus status,

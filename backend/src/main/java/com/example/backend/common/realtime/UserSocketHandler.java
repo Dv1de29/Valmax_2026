@@ -112,6 +112,11 @@ public class UserSocketHandler extends TextWebSocketHandler {
     }
 
     /** How many sockets a user has open (tests, diagnostics). */
+    /** Sends {@code {type, ...fields}} to every signed-in app that is connected (e.g. a new hidden package). */
+    public void sendToEveryone(String type, Map<String, Object> fields) {
+        socketsByUser.keySet().forEach(userId -> sendToUser(userId, type, fields));
+    }
+
     public int openSockets(UUID userId) {
         Set<WebSocketSession> sockets = socketsByUser.get(userId);
         return sockets == null ? 0 : sockets.size();
