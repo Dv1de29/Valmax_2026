@@ -11,7 +11,7 @@ const BACKDROP_IMAGE = require("../../../../assets/images/home-backdrop.jpg");
 /**
  * Festival photo backdrop anchored to the top of Home's ScrollView so it scrolls naturally with
  * the cards. Keeps the twilight photo vivid and clear in both Dark and Light Theme while color-
- * grading it into Valmax's indigo-violet palette and dissolving smoothly into
+ * grading it with the Valmax brand colour and dissolving smoothly into
  * `colors.surface.background` below the map card.
  */
 export function HomeBackdrop() {
@@ -40,7 +40,7 @@ export function HomeBackdrop() {
         style={StyleSheet.absoluteFill}
       >
         <Defs>
-          {/* Subtle Valmax indigo-violet color-grade (keeps the photo clear in both themes) */}
+          {/* Subtle Valmax brand-colour grade (keeps the photo clear in both themes) */}
           <RadialGradient id={tintId} cx="50%" cy="22%" r="78%">
             <Stop offset="0" stopColor={colors.brand.gradientStart} stopOpacity={isDark ? 0.16 : 0.12} />
             <Stop offset="0.55" stopColor={colors.festival.night} stopOpacity={isDark ? 0.42 : 0.24} />
