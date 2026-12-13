@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   TASK_CATEGORIES,
   TASK_TYPES,
   type TaskCategory,
+  type TaskDraft,
   type TaskType,
 } from "@/types/task";
 import styles from "./TaskInserter.module.css";
@@ -49,10 +50,58 @@ function toUtcIsoOrNull(localDateTime: string): string | null {
   return parsed.toISOString();
 }
 
-export function TaskInserter() {
+function toLocalDateTimeInput(isoValue?: string): string {
+  if (!isoValue) return "";
+  const parsed = new Date(isoValue);
+  if (Number.isNaN(parsed.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())}T${pad(parsed.getHours())}:${pad(parsed.getMinutes())}`;
+}
+
+export interface IncomingTaskDraft {
+  version: number;
+  data: TaskDraft;
+}
+
+interface TaskInserterProps {
+  draftTask?: IncomingTaskDraft | null;
+  onTaskCreated?: () => void;
+}
+
+export function TaskInserter({ draftTask, onTaskCreated }: TaskInserterProps = {}) {
   const [form, setForm] = useState<TaskFormState>(INITIAL_FORM);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<FeedbackMessage | null>(null);
+
+  useEffect(() => {
+    if (!draftTask) return;
+    const d = draftTask.data;
+    setForm({
+      type: d.type ?? INITIAL_FORM.type,
+      category: d.category ?? INITIAL_FORM.category,
+      title: d.title ?? "",
+      description: d.description ?? "",
+      points: d.points !== undefined ? String(d.points) : INITIAL_FORM.points,
+      locationId: d.locationId ?? "",
+      minParticipants:
+        d.minParticipants !== undefined
+          ? String(d.minParticipants)
+          : INITIAL_FORM.minParticipants,
+      maxParticipants:
+        d.maxParticipants !== undefined
+          ? String(d.maxParticipants)
+          : d.minParticipants !== undefined
+            ? String(d.minParticipants)
+            : INITIAL_FORM.maxParticipants,
+      startsAt: toLocalDateTimeInput(d.startsAt),
+      endsAt: toLocalDateTimeInput(d.endsAt),
+      active: d.active ?? true,
+    });
+    setFeedback({
+      type: "success",
+      text: "AI populated the task fields below. Review or edit them, then click Insert Task to save.",
+    });
+  }, [draftTask]);
 
   const updateField = <K extends keyof TaskFormState>(
     key: K,
@@ -131,9 +180,10 @@ export function TaskInserter() {
       } else {
         setFeedback({
           type: "success",
-          text: `Inserted ${data.task.category} task ${data.task.id} (${data.task.type}).`,
+          text: `Inserted task "${data.task.title}" (${data.task.type}) — ID ${data.task.id}.`,
         });
         setForm(INITIAL_FORM);
+        onTaskCreated?.();
       }
     } catch {
       setFeedback({

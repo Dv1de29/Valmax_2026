@@ -29,3 +29,18 @@ export interface TaskRecord {
   updatedAt: string;
   version: number;
 }
+
+/** Draft values populated by the AI assistant into TaskInserter for manual admin review before saving. */
+export interface TaskDraft {
+  type?: TaskType;
+  category?: TaskCategory;
+  title?: string;
+  description?: string;
+  points?: number;
+  locationId?: string;
+  minParticipants?: number;
+  maxParticipants?: number;
+  startsAt?: string;
+  endsAt?: string;
+  active?: boolean;
+}
