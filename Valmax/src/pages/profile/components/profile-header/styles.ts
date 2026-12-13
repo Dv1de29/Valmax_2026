@@ -57,6 +57,22 @@ export const styles = StyleSheet.create({
     padding: Spacing.three,
     gap: Spacing.three,
   },
+  archetypeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two + 4,
+    paddingBottom: Spacing.three,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  archetypeAvatar: {
+    width: 42,
+    height: 42,
+    borderRadius: Radius.sm,
+  },
+  archetypeText: {
+    flex: 1,
+    gap: 1,
+  },
   statRow: {
     flexDirection: 'row',
     alignItems: 'center',

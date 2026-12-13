@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 import com.example.backend.organization.dto.OrganizationSummaryResponse;
+import com.example.backend.user.ProfileArchetype;
 import com.example.backend.user.User;
 import com.example.backend.user.UserRole;
 
@@ -22,6 +23,7 @@ public record UserResponse(
         String displayName,
         String avatarUrl,
         UserRole role,
+        ProfileArchetype profileType,
         OrganizationSummaryResponse organization,
         Instant createdAt) {
 
@@ -33,6 +35,7 @@ public record UserResponse(
                 user.getDisplayName(),
                 user.getAvatarUrl(),
                 user.getRole(),
+                user.getProfileType(),
                 OrganizationSummaryResponse.from(user.getOrganization()),
                 user.getCreatedAt());
     }

@@ -1,7 +1,12 @@
 import { Platform } from 'react-native';
 
-import type { PlayerProgressApiResponse, UserApiResponse, UserSearchResultApiResponse } from './api.types';
-import { deleteRequest, getRequest, putRequest } from './client';
+import type {
+  PlayerProgressApiResponse,
+  ProfileTypeApiResponse,
+  UserApiResponse,
+  UserSearchResultApiResponse,
+} from './api.types';
+import { deleteRequest, getRequest, postRequest, putRequest } from './client';
 
 /** A local image ready to upload, e.g. from the image picker after resizing. */
 export interface LocalImage {
@@ -15,9 +20,16 @@ export interface LocalImage {
 /** `GET /api/users/me` — the signed-in user's profile. */
 export const getMe = (): Promise<UserApiResponse> => getRequest<UserApiResponse>('/users/me');
 
-/** `GET /api/users/me/progress` — XP, level, wristband, coins, hype and the festival day (Home's hero). */
+/** `GET /api/users/me/progress` — XP, level, wristband, coins, hype, festival day and profileType. */
 export const getMyProgress = (): Promise<PlayerProgressApiResponse> =>
   getRequest<PlayerProgressApiResponse>('/users/me/progress');
+
+/** `POST /api/users/me/profile-type` — recomputes and persists the user's dynamic festival archetype. */
+export const syncMyProfileType = (discoveryPercent?: number | null): Promise<ProfileTypeApiResponse> =>
+  postRequest<ProfileTypeApiResponse>(
+    '/users/me/profile-type',
+    discoveryPercent !== undefined && discoveryPercent !== null ? { discoveryPercent } : {},
+  );
 
 /**
  * `GET /api/users/search` — other users whose username or name contains `query`

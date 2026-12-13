@@ -11,4 +11,6 @@ public interface SavedSetRepository extends JpaRepository<SavedSet, UUID> {
     List<SavedSet> findByUserId(UUID userId);
 
     Optional<SavedSet> findByUserIdAndArtistId(UUID userId, String artistId);
+
+    long countByUserId(UUID userId);
 }

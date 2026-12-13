@@ -113,6 +113,8 @@ export function HomePage() {
                   displayName={user?.displayName ?? ""}
                   discoveryPercent={discovery ? discovery.percent : null}
                   squadSize={home.squad?.members.length ?? 0}
+                  savedSets={home.lineup.filter((artist) => artist.saved).length}
+                  activePrizes={home.activePrizes}
                 />
               </Animated.View>
             ) : null}

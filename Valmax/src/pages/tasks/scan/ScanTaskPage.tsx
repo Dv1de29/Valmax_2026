@@ -2,15 +2,15 @@ import { type BarcodeScanningResult, CameraView, useCameraPermissions } from 'ex
 import { useRouter } from 'expo-router';
 import { X } from 'lucide-react-native';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Linking, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing, Type } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
 import { ROUTES } from '@/navigation/routes';
-import { ElevatedButton, IconButton } from '@/ui-components';
+import { IconButton, PressableScale } from '@/ui-components';
 import { parseTaskLink } from '@/utils/task-links';
 
 const FRAME_SIZE = 250;
@@ -71,21 +71,28 @@ export function ScanTaskPage() {
   }
 
   if (!permission.granted) {
+    const canAsk = permission.canAskAgain;
+    const actionLabel = canAsk ? 'Allow camera' : 'Open settings';
+    const onAction = () => void (canAsk ? requestPermission() : Linking.openSettings());
+
     return (
-      <ThemedView style={[styles.container, { paddingTop: insets.top + Spacing.two }]}>
-        <View style={styles.topBar}>{closeButton}</View>
+      <ThemedView style={styles.container}>
+        <View style={[styles.floatingTopBar, { top: insets.top + Spacing.two }]}>{closeButton}</View>
         <View style={styles.center}>
           <ThemedText type="subtitle" style={styles.centerText}>
             Scan task QR codes
           </ThemedText>
-          <ThemedText themeColor="secondary" style={styles.centerText}>
+          <ThemedText themeColor="secondary" style={[styles.centerText, styles.description]}>
             Valmax needs the camera to scan the QR codes that complete tasks.
           </ThemedText>
-          {permission.canAskAgain ? (
-            <ElevatedButton onPress={() => void requestPermission()}>Allow camera</ElevatedButton>
-          ) : (
-            <ElevatedButton onPress={() => void Linking.openSettings()}>Open settings</ElevatedButton>
-          )}
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel={actionLabel}
+            haptic
+            onPress={onAction}
+            style={[styles.permissionButton, { backgroundColor: colors.streak.solid }]}>
+            <Text style={[Type.button, { color: colors.streak.onSolid }]}>{actionLabel}</Text>
+          </PressableScale>
         </View>
       </ThemedView>
     );
@@ -125,6 +132,24 @@ const styles = StyleSheet.create({
   },
   centerText: {
     textAlign: 'center',
+  },
+  description: {
+    maxWidth: 300,
+  },
+  permissionButton: {
+    marginTop: Spacing.two,
+    height: 52,
+    paddingHorizontal: Spacing.five,
+    borderRadius: Radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  floatingTopBar: {
+    position: 'absolute',
+    left: Spacing.three,
+    right: Spacing.three,
+    flexDirection: 'row',
+    zIndex: 1,
   },
   overlay: {
     position: 'absolute',

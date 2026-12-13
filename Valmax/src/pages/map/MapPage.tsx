@@ -1,7 +1,7 @@
 import { useIsFocused, useRouter } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
-import { useCallback, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useBeNibiru } from '@/components/benibiru/benibiru-context';
@@ -72,6 +72,20 @@ export function MapPage({ pushed = false }: MapPageProps) {
   useLoadOnFocus(refresh, { onMount: false });
   useSocketEvent(['TASK_COMPLETED', 'DROP_SPAWNED', 'DROP_COLLECTED'], refresh);
 
+  // Defer mounting the heavy festival map by a frame so the tab switch & sliding navbar
+  // animation paint immediately without blocking the JS thread on first visit.
+  const [mapReady, setMapReady] = useState(false);
+  useEffect(() => {
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => setMapReady(true));
+    });
+    return () => {
+      cancelAnimationFrame(raf1);
+      if (raf2) cancelAnimationFrame(raf2);
+    };
+  }, []);
+
   // The venue sheet in the app's own light / dark quest colours, so it matches the Quests tab.
   const colors = useColors();
   const sheetPalette = useMemo<SheetPalette>(() => {
@@ -116,17 +130,23 @@ export function MapPage({ pushed = false }: MapPageProps) {
     <ThemedView style={styles.container}>
       {/* The map runs under the floating tab bar (it can be dragged clear of it), and its bottom sheet
           opens in a modal above the bar, padded for the system navigation bar. */}
-      <ValmaxFestivalMap
-        api={api}
-        onOpenTask={api ? openTask : undefined}
-        refreshSignal={refreshSignal}
-        safeAreaInsets={{ top, bottom: insets.bottom }}
-        bottomOverlay={tabBarOverlay}
-        active={focused}
-        demoActions={demoActions}
-        renderPinQuests={api ? renderPinQuests : undefined}
-        sheetPalette={sheetPalette}
-      />
+      {mapReady ? (
+        <ValmaxFestivalMap
+          api={api}
+          onOpenTask={api ? openTask : undefined}
+          refreshSignal={refreshSignal}
+          safeAreaInsets={{ top, bottom: insets.bottom }}
+          bottomOverlay={tabBarOverlay}
+          active={focused}
+          demoActions={demoActions}
+          renderPinQuests={api ? renderPinQuests : undefined}
+          sheetPalette={sheetPalette}
+        />
+      ) : (
+        <View style={[styles.placeholder, { backgroundColor: colors.festival.night }]}>
+          <ActivityIndicator color={colors.streak.solid} />
+        </View>
+      )}
       {pushed ? (
         <View style={[styles.back, { top: insets.top + Spacing.two }]}>
           <IconButton
@@ -145,6 +165,11 @@ export function MapPage({ pushed = false }: MapPageProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  placeholder: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   back: {
     position: 'absolute',

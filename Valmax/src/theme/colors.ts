@@ -411,8 +411,8 @@ const lightColors: SemanticColors = {
     bannerText: '#0B1A3D',
   },
   brand: {
-    gradientStart: '#8B45E8',
-    gradientEnd: '#EF65B2',
+    gradientStart: '#FC4F9A',
+    gradientEnd: '#FC4F9A',
     glass: 'rgba(255, 255, 255, 0.94)',
   },
 };
@@ -566,8 +566,8 @@ const darkColors: SemanticColors = {
     bannerText: '#0B1A3D',
   },
   brand: {
-    gradientStart: '#9B5CF0',
-    gradientEnd: '#E95DAA',
+    gradientStart: '#F4579F',
+    gradientEnd: '#F4579F',
     glass: 'rgba(25, 27, 35, 0.94)',
   },
 };
