@@ -8,11 +8,14 @@ import com.example.backend.map.MapLocation;
 import com.example.backend.organization.Organization;
 
 import org.hibernate.Hibernate;
+import org.hibernate.annotations.ColumnDefault;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.DiscriminatorColumn;
 import jakarta.persistence.DiscriminatorType;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Index;
 import jakarta.persistence.Inheritance;
@@ -81,6 +84,28 @@ public abstract class Task extends BaseEntity {
 
     @Column(nullable = false)
     private boolean active = true;
+
+    /** Shown big at the top of the quest board. */
+    @ColumnDefault("false")
+    @Column(nullable = false)
+    private boolean featured;
+
+    /**
+     * A hidden quest: players see only a hint (its location) until they complete it, so finding it
+     * is part of the quest. The quest board never sends its title or description before that.
+     */
+    @ColumnDefault("false")
+    @Column(nullable = false)
+    private boolean secret;
+
+    /** Organizers' rating; {@code null} when not rated. */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 10)
+    private TaskDifficulty difficulty;
+
+    /** Rough time to complete, in minutes; {@code null} when unknown. */
+    @Min(1)
+    private Integer estimatedMinutes;
 
     protected Task() {
         // for JPA
@@ -200,5 +225,37 @@ public abstract class Task extends BaseEntity {
 
     public void setActive(boolean active) {
         this.active = active;
+    }
+
+    public boolean isFeatured() {
+        return featured;
+    }
+
+    public void setFeatured(boolean featured) {
+        this.featured = featured;
+    }
+
+    public boolean isSecret() {
+        return secret;
+    }
+
+    public void setSecret(boolean secret) {
+        this.secret = secret;
+    }
+
+    public TaskDifficulty getDifficulty() {
+        return difficulty;
+    }
+
+    public void setDifficulty(TaskDifficulty difficulty) {
+        this.difficulty = difficulty;
+    }
+
+    public Integer getEstimatedMinutes() {
+        return estimatedMinutes;
+    }
+
+    public void setEstimatedMinutes(Integer estimatedMinutes) {
+        this.estimatedMinutes = estimatedMinutes;
     }
 }

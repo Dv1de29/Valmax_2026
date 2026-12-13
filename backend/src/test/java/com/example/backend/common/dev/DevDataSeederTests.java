@@ -80,7 +80,10 @@ class DevDataSeederTests {
                 .singleElement()
                 .satisfies(invite -> assertThat(invite.getSquad().getId()).isEqualTo(squad.getId()));
 
-        assertThat(organizations.count()).isEqualTo(1);
+        // The organizers plus the demo quest board's sponsor.
+        assertThat(organizations.count()).isEqualTo(2);
+        assertThat(organizations.findByName(DevQuestSeeder.SPONSOR_NAME)).get()
+                .satisfies(sponsor -> assertThat(sponsor.isSponsor()).isTrue());
         var organization = organizations.findByName(DevDataSeeder.ORGANIZATION_NAME).orElseThrow();
         DevDataSeeder.ORGANIZATION_MEMBERS.forEach(username ->
                 assertThat(users.findByUsername(username).orElseThrow())
