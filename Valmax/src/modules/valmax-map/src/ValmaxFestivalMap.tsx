@@ -13,6 +13,7 @@ import { SecretDropsLayer } from './components/SecretDropsLayer';
 import { UnlockBanner } from './components/UnlockBanner';
 import { UnlockRipple } from './components/UnlockRipple';
 import { ValmaxHud, hudClearance, type HudFilter } from './components/ValmaxHud';
+import type { SheetPalette } from './components/sheetPalette';
 import { VenueBottomSheet, type VenueSheetContent } from './components/VenueBottomSheet';
 import { ENTRANCE_PIN_ID, GPS, ZOOM } from './config';
 import { DEFAULT_MAP_MODEL, buildMapModel } from './data/pins';
@@ -57,6 +58,8 @@ export interface ValmaxFestivalMapProps {
    * sheet, then runs `go` once it's gone.
    */
   renderPinQuests?: (pin: MapPin, leave: (go: () => void) => void) => React.ReactNode;
+  /** Solid colours of the venue / package sheet, e.g. from the host app's light or dark theme. */
+  sheetPalette?: SheetPalette;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -82,6 +85,7 @@ export function ValmaxFestivalMap({
   refreshSignal,
   onDropPress,
   renderPinQuests,
+  sheetPalette,
   style,
 }: ValmaxFestivalMapProps) {
   const model = useMemo(() => (pinsFile ? buildMapModel(pinsFile) : DEFAULT_MAP_MODEL), [pinsFile]);
@@ -438,6 +442,7 @@ export function ValmaxFestivalMap({
         onOpenTask={openTask}
         leaveSheet={leaveSheet}
         renderPinQuests={renderPinQuests}
+        palette={sheetPalette}
       />
 
       {showDemoControls ? (
