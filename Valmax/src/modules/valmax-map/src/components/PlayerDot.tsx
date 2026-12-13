@@ -1,4 +1,4 @@
-import React, { memo, useEffect } from 'react';
+import React, { memo, useEffect, useId } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
@@ -10,6 +10,8 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
+import Svg, { Defs, Path, RadialGradient, Stop } from 'react-native-svg';
+import type { PlayerHeading } from '../hooks/usePlayerHeading';
 import { FONT, VX } from '../theme';
 import type { LocationSource } from '../types';
 import type { MapCamera } from './mapCamera';
@@ -23,16 +25,28 @@ export interface PlayerDotProps {
   /** Source image size (2400 × 1500) that `x` / `y` are measured in. */
   imageWidth: number;
   imageHeight: number;
+  heading: PlayerHeading;
   source: LocationSource;
 }
 
 const BOX = 84;
 const AVATAR = 20;
+const C = BOX / 2;
+const CONE_R = C - 2;
+const CONE_HALF_DEG = 30;
+const CHEVRON = { tip: 33, wing: 19, notch: 23, half: 9 };
+
+const point = (r: number, deg: number) => `${(C + r * Math.sin((deg * Math.PI) / 180)).toFixed(2)} ${(C - r * Math.cos((deg * Math.PI) / 180)).toFixed(2)}`;
+const CONE_PATH = `M ${C} ${C} L ${point(CONE_R, -CONE_HALF_DEG)} A ${CONE_R} ${CONE_R} 0 0 1 ${point(CONE_R, CONE_HALF_DEG)} Z`;
+const CHEVRON_PATH =
+  `M ${C} ${C - CHEVRON.tip} L ${C + CHEVRON.half} ${C - CHEVRON.wing} L ${C} ${C - CHEVRON.notch} ` +
+  `L ${C - CHEVRON.half} ${C - CHEVRON.wing} Z`;
 
 /** Vice City player marker: magenta-ringed cyan avatar with a pulsing radar ring. Never blocks taps. */
-export const PlayerDot = memo(function PlayerDot({ x, y, camera, imageWidth, imageHeight, source }: PlayerDotProps) {
+export const PlayerDot = memo(function PlayerDot({ x, y, camera, imageWidth, imageHeight, heading, source }: PlayerDotProps) {
   const { tx, ty, scale, frame } = camera;
   const pulse = useSharedValue(0);
+  const coneId = `vxCone${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
 
   useEffect(() => {
     pulse.value = withRepeat(withTiming(1, { duration: 1600, easing: Easing.out(Easing.quad) }), -1, false);
@@ -53,10 +67,28 @@ export const PlayerDot = memo(function PlayerDot({ x, y, camera, imageWidth, ima
     opacity: interpolate(pulse.value, [0, 0.15, 1], [0, 0.9, 0]),
     transform: [{ scale: interpolate(pulse.value, [0, 1], [0.3, 1]) }],
   }));
+  const aim = useAnimatedStyle(() => ({
+    opacity: heading.shown.value,
+    transform: [{ rotate: `${heading.angle.value}deg` }],
+  }));
 
   return (
     <Animated.View pointerEvents="none" style={[styles.box, place]}>
       <Animated.View style={[styles.ring, ring]} />
+      <Animated.View style={[styles.heading, aim]}>
+        <Svg width={BOX} height={BOX} viewBox={`0 0 ${BOX} ${BOX}`} pointerEvents="none">
+          <Defs>
+            <RadialGradient id={coneId} cx={C} cy={C} r={CONE_R} fx={C} fy={C} gradientUnits="userSpaceOnUse">
+              <Stop offset="0" stopColor={VX.cyan} stopOpacity={0.55} />
+              <Stop offset="0.45" stopColor={VX.cyan} stopOpacity={0.28} />
+              <Stop offset="1" stopColor={VX.cyan} stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Path d={CONE_PATH} fill={`url(#${coneId})`} />
+          <Path d={CHEVRON_PATH} fill="none" stroke={VX.cyan} strokeOpacity={0.35} strokeWidth={5} strokeLinejoin="round" />
+          <Path d={CHEVRON_PATH} fill={VX.cyan} stroke={VX.obsidian} strokeWidth={1.5} strokeLinejoin="round" />
+        </Svg>
+      </Animated.View>
       <View style={styles.halo} />
       <View style={styles.avatar}>
         <View style={styles.core} />
@@ -82,6 +114,7 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 0 },
   },
+  heading: { position: 'absolute', left: 0, top: 0, width: BOX, height: BOX },
   halo: {
     position: 'absolute',
     width: AVATAR + 16,

@@ -27,6 +27,7 @@ import {
 } from '@/ui-components';
 
 import { ActionRow } from './components/action-row';
+import { BeNibiruInstants } from './components/benibiru-instants';
 import { RelationshipButton } from './components/relationship-button';
 
 /** Accept / ✕ on an incoming request. */
@@ -94,6 +95,8 @@ export function FriendsPage() {
         <View style={styles.searchRow}>
           <SearchBar placeholder="Search friends" onPressBar={openSearch} />
         </View>
+
+        <BeNibiruInstants />
 
         <UserListSection<FriendshipApiResponse>
           strings={{ title: 'Friend requests', empty: 'No pending requests.' }}

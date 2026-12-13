@@ -14,12 +14,14 @@ import type {
   MapPin,
   MapStateDto,
   MapVariant,
+  MapVariantMode,
   PlayerFix,
   RevealCircle,
   RippleItem,
   SecretDropDto,
   VerificationProofDto,
 } from '../types';
+import { useDayNightVariant } from './useDayNightVariant';
 import { useExploration } from './useExploration';
 
 export type FocusRequest =
@@ -29,7 +31,7 @@ export type FocusRequest =
 export interface UseValmaxMapOptions {
   api?: ValmaxMapApi;
   model?: MapModel;
-  initialVariant?: MapVariant;
+  initialVariant?: MapVariantMode;
 }
 
 export interface ValmaxMapController {
@@ -52,7 +54,8 @@ export interface ValmaxMapController {
   drops: SecretDropDto[];
   activeDrops: SecretDropDto[];
   variant: MapVariant;
-  setVariant: (v: MapVariant) => void;
+  variantMode: MapVariantMode;
+  setVariant: (mode: MapVariantMode) => void;
   filter: MapFilter;
   setFilter: (f: MapFilter) => void;
   busyKey: string | null;
@@ -90,7 +93,7 @@ export function useValmaxMap(options: UseValmaxMapOptions = {}): ValmaxMapContro
   const [state, setState] = useState<MapStateDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [variant, setVariant] = useState<MapVariant>(options.initialVariant ?? 'night');
+  const { variant, mode: variantMode, setMode: setVariant } = useDayNightVariant(options.initialVariant);
   const [filter, setFilter] = useState<MapFilter>('ALL');
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [banners, setBanners] = useState<BannerItem[]>([]);
@@ -303,6 +306,7 @@ export function useValmaxMap(options: UseValmaxMapOptions = {}): ValmaxMapContro
       if (!mounted.current) return;
       setState(s);
       resetExploration();
+      setVariant('auto');
       reached.current.clear();
       lastPos.current = null;
       setFocusRequest({ kind: 'recenter', nonce: ++seq.current });
@@ -312,7 +316,7 @@ export function useValmaxMap(options: UseValmaxMapOptions = {}): ValmaxMapContro
     } finally {
       if (mounted.current) setBusyKey(null);
     }
-  }, [api, pushBanner, resetExploration]);
+  }, [api, pushBanner, resetExploration, setVariant]);
 
   return {
     model,
@@ -332,6 +336,7 @@ export function useValmaxMap(options: UseValmaxMapOptions = {}): ValmaxMapContro
     drops,
     activeDrops,
     variant,
+    variantMode,
     setVariant,
     filter,
     setFilter,

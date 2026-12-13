@@ -1,12 +1,15 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
-import { AppWindow, HardDrive, MapIcon, Palette, PartyPopper, QrCode, Server, Zap } from 'lucide-react-native';
+import { AppWindow, BellRing, HardDrive, MapIcon, Palette, PartyPopper, QrCode, RotateCcw, Server, Zap } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Platform, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useBeNibiru } from '@/components/benibiru/benibiru-context';
+import { useToast } from '@/components/toast/ToastProvider';
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
+import { BENIBIRU } from '@/constants/benibiru';
 import { Spacing } from '@/constants/theme';
 import { ROUTES } from '@/navigation/routes';
 import { ApiError } from '@/services/api/api-error';
@@ -34,6 +37,8 @@ export function DeveloperPage() {
   const dispatch = useAppDispatch();
   const isSignedIn = useAppSelector(selectIsSignedIn);
   const [openingTabs, setOpeningTabs] = useState(false);
+  const beNibiru = useBeNibiru();
+  const toast = useToast();
 
   // The tabs only exist once the signed-in guard has switched, so navigate after the session lands.
   useEffect(() => {
@@ -105,6 +110,25 @@ export function DeveloperPage() {
             />
           )}
         </SettingsSection>
+
+        {isSignedIn && (
+          <SettingsSection title="BeNibiru">
+            <SettingRow icon={(color, size) => <Zap color={color} size={size} />} label="Trigger BeNibiru Now" onPress={beNibiru.triggerNow} />
+            <SettingRow
+              icon={(color, size) => <BellRing color={color} size={size} />}
+              label={`Notify BeNibiru in ${BENIBIRU.demoNotifyMs / 1000}s`}
+              onPress={() => beNibiru.notifyIn(BENIBIRU.demoNotifyMs)}
+            />
+            <SettingRow
+              icon={(color, size) => <RotateCcw color={color} size={size} />}
+              label="Reset Demo Instants"
+              onPress={() => {
+                beNibiru.resetDemo();
+                toast({ title: 'Demo BeNibiru resetat', message: 'Ciclu nou, Instants necitite, recompensă disponibilă.', tone: 'success' });
+              }}
+            />
+          </SettingsSection>
+        )}
 
         <SettingsSection title="Design">
           <SettingRow

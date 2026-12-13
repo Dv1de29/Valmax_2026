@@ -497,3 +497,20 @@ export type SocketEventApi =
   | { type: 'BATTLE_PROGRESS'; battle: PopBattleApiResponse }
   | { type: 'BATTLE_FINISHED'; battle: PopBattleApiResponse };
 
+
+export type BeNibiruRewardTypeApi = 'CAPTURE' | 'SHARE';
+
+export interface ClaimBeNibiruRewardApiRequest {
+  type: BeNibiruRewardTypeApi;
+  cycleId: string;
+  captureId: string;
+}
+
+export interface BeNibiruRewardApiResponse {
+  type: BeNibiruRewardTypeApi;
+  coinsAwarded: number;
+  xpAwarded: number;
+  coins: number;
+  totalXp: number;
+  level: number;
+}

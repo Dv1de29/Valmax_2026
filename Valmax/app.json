@@ -35,6 +35,13 @@
       ],
       "expo-secure-store",
       [
+        "expo-notifications",
+        {
+          "color": "#55DDF5"
+        }
+      ],
+      "expo-sharing",
+      [
         "expo-location",
         {
           "locationWhenInUsePermission": "Valmax uses your location to clear the festival map as you walk around Nibiru."
@@ -43,7 +50,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Valmax uses the camera to scan task QR codes.",
+          "cameraPermission": "Valmax uses the camera to scan task QR codes and take your BeNibiru photos.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }

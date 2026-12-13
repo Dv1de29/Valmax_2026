@@ -27,6 +27,8 @@ export const ROUTES = {
   developerActivities: '/settings/developer/activities' as Href,
   /** Pop-battle variants to host (dev entry for now). */
   developerPopBattles: '/settings/developer/pop-battles' as Href,
+  beNibiruCapture: '/benibiru/capture' as Href,
+  beNibiruInstant: (id: string) => `/benibiru/instant/${id}` as Href,
   spinWheel: '/spin-wheel' as Href,
   prizes: '/prizes' as Href,
   /** Start an activity and show my QR for staff. */

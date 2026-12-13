@@ -144,7 +144,7 @@ Entity rules:
 
 ## Shop and coins
 
-- `User.coins` (`users.coins`, not null, column default 1000 = `User.STARTING_COINS`): every account starts with 1000 coins. Change it only through `User.spendCoins`, which refuses going below zero.
+- `User.coins` (`users.coins`, not null, column default 1000 = `User.STARTING_COINS`): every account starts with 1000 coins. Change it only through `User.spendCoins`, which refuses going below zero, and `User.addCoins` (positive amounts only).
 - `shop/ShopService` + `ShopController` (`/api/shop`):
   - `GET /api/shop` returns `{ coins, items }`, the featured sponsor offer first. Each item is `{ id, name, category, location, price, icon, featured, purchased, voucherCode }`, where `category` is `FOOD | DRINKS | MERCH | PERKS` and `icon` is `ShopIcon`.
   - `POST /api/shop/items/{id}/purchase` returns `{ coins, item }`. Errors: 404 for an unknown item, 409 `insufficient_coins` or `already_purchased`.
@@ -152,6 +152,16 @@ Entity rules:
 - **A purchase also lands in My prizes.** `ShopService` calls `PrizeService.issueVoucher(SHOP, …)`. This saves a `WonPrize` with source `SHOP` and the same code as the `Purchase`, valid until midnight 3 days later. Merch shows as a GIFT icon, the rest as a TICKET. So shop vouchers show a QR, expire and get redeemed by staff exactly like wheel prizes.
 - The catalog is a constant list in `ShopService`, like the wheel's slices. The stands are fictional test data.
 - Voucher codes come from `common/voucher/VoucherCodeGenerator` (`VMX-XXXX-XXXX`). Festival days and expiry come from `common/time/FestivalClock` (`Europe/Bucharest`).
+
+## BeNibiru rewards
+
+- `benibiru/BeNibiruService` + `BeNibiruController` (`/api/benibiru`):
+  - `POST /rewards { type, cycleId, captureId }` → 201 `{ type, coinsAwarded, xpAwarded, coins, totalXp, level }`. `type` is `BeNibiruRewardType`: `CAPTURE` (50 coins, 100 XP) or `SHARE` (100 coins, 150 XP); the amounts live in the enum. The ids are 1-64 chars.
+  - It pays through `User.addCoins` / `User.addXp` and saves a `BeNibiruReward` (`benibiru_rewards`, with the amounts paid).
+- **One reward of each type per user and cycle:** unique `(user_id, cycle_id, reward_type)`.
+  - A repeat gets 409 `reward_already_claimed`; two at once fail on the unique key or the user's version (409 `conflict`).
+  - Cycle and capture ids come from the app, so this stops UI farming but not a modified client. Server-issued cycles would close that.
+  - The photos stay on the device for now.
 
 ## Player progress, festival days and line-up
 

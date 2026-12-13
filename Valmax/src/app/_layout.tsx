@@ -8,6 +8,8 @@ import { Provider } from 'react-redux';
 import { PersistGate } from 'redux-persist/integration/react';
 
 import { AnimatedSplashOverlay } from '@/components/AnimatedIcon';
+import { BeNibiruProvider } from '@/components/benibiru/BeNibiruProvider';
+import { ToastProvider } from '@/components/toast/ToastProvider';
 import { useAppBootstrap } from '@/hooks/use-app-bootstrap';
 import { useTaskSocket } from '@/hooks/use-task-socket';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -74,36 +76,42 @@ function ThemedApp() {
                                   first, so a scanned link isn't lost)
           When the auth status flips, the guards swap groups and Expo Router navigates by itself.
           Nothing renders while the saved session is being checked (the splash covers it). */}
-      {authStatus !== 'unknown' && (
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Protected guard={!isSignedIn}>
-            <Stack.Screen name="(auth)" />
-          </Stack.Protected>
-          <Stack.Protected guard={isSignedIn}>
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="friends/search" />
-            <Stack.Screen name="squad/invite" />
-            <Stack.Screen name="settings/index" />
-            <Stack.Screen name="(modals)" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="tasks/scan" options={{ presentation: 'fullScreenModal' }} />
-            <Stack.Screen name="tasks/activity/[taskId]" />
-            <Stack.Screen name="tasks/activity/claim/[code]" />
-            <Stack.Screen name="tasks/activity/session/[sessionId]" />
-            <Stack.Screen name="battles/pop/host/[taskId]" />
-            <Stack.Screen name="battles/pop/join/[code]" />
-            <Stack.Screen name="battles/pop/[battleId]" options={{ gestureEnabled: false }} />
-          </Stack.Protected>
-          <Stack.Screen name="tasks/qr/[token]" />
-          <Stack.Protected guard={__DEV__}>
-            <Stack.Screen name="settings/developer/index" />
-            <Stack.Screen name="settings/developer/colors" />
-            <Stack.Screen name="settings/developer/map" />
-            <Stack.Screen name="settings/developer/task-codes" />
-            <Stack.Screen name="settings/developer/activities" />
-            <Stack.Screen name="settings/developer/pop-battles" />
-          </Stack.Protected>
-        </Stack>
-      )}
+      <ToastProvider>
+        <BeNibiruProvider enabled={isSignedIn}>
+          {authStatus !== 'unknown' && (
+            <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Protected guard={!isSignedIn}>
+                <Stack.Screen name="(auth)" />
+              </Stack.Protected>
+              <Stack.Protected guard={isSignedIn}>
+                <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="friends/search" />
+                <Stack.Screen name="squad/invite" />
+                <Stack.Screen name="settings/index" />
+                <Stack.Screen name="(modals)" options={{ presentation: 'modal' }} />
+                <Stack.Screen name="tasks/scan" options={{ presentation: 'fullScreenModal' }} />
+                <Stack.Screen name="tasks/activity/[taskId]" />
+                <Stack.Screen name="tasks/activity/claim/[code]" />
+                <Stack.Screen name="tasks/activity/session/[sessionId]" />
+                <Stack.Screen name="battles/pop/host/[taskId]" />
+                <Stack.Screen name="battles/pop/join/[code]" />
+                <Stack.Screen name="battles/pop/[battleId]" options={{ gestureEnabled: false }} />
+                <Stack.Screen name="benibiru/capture" options={{ presentation: 'fullScreenModal' }} />
+                <Stack.Screen name="benibiru/instant/[id]" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+              </Stack.Protected>
+              <Stack.Screen name="tasks/qr/[token]" />
+              <Stack.Protected guard={__DEV__}>
+                <Stack.Screen name="settings/developer/index" />
+                <Stack.Screen name="settings/developer/colors" />
+                <Stack.Screen name="settings/developer/map" />
+                <Stack.Screen name="settings/developer/task-codes" />
+                <Stack.Screen name="settings/developer/activities" />
+                <Stack.Screen name="settings/developer/pop-battles" />
+              </Stack.Protected>
+            </Stack>
+          )}
+        </BeNibiruProvider>
+      </ToastProvider>
       {/* Last, so the launch animation plays on top of everything. */}
       <AnimatedSplashOverlay />
     </ThemeProvider>

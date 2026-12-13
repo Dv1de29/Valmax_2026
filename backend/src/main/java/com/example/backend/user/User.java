@@ -156,6 +156,13 @@ public class User extends BaseEntity {
         this.coins -= amount;
     }
 
+    public void addCoins(int amount) {
+        if (amount < 0) {
+            throw new IllegalArgumentException("Coins can only be added, got " + amount);
+        }
+        this.coins += amount;
+    }
+
     /**
      * Makes the user an admin or takes it away. {@link UserRole#ORGANIZATION_MEMBER} isn't set
      * here: it follows {@link #setOrganization}.

@@ -26,7 +26,7 @@ import { SellySpotlight } from './selly/SellySpotlight';
 import { useSellyStage } from './selly/useSellyStage';
 import type { ValmaxMapApi } from './services/apiTypes';
 import { FONT, VX, categoryColor } from './theme';
-import type { MapPin, MapVariant, NibiruPinsFile, SecretDropDto, SheetTarget } from './types';
+import type { MapDemoActionGroup, MapPin, MapVariantMode, NibiruPinsFile, SecretDropDto, SheetTarget } from './types';
 import { metersBetweenPx } from './utils/gpsCalibration';
 
 export interface ValmaxFestivalMapProps {
@@ -34,11 +34,12 @@ export interface ValmaxFestivalMapProps {
   api?: ValmaxMapApi;
   /** Defaults to the bundled assets/nibiru_pins.json. */
   pinsFile?: NibiruPinsFile;
-  initialVariant?: MapVariant;
+  initialVariant?: MapVariantMode;
   /** auto (default): full-bleed cover on portrait phones, the whole festival below the HUD on wide screens. */
   fit?: MapFit;
   /** Show the DEMO pill + organizer crowd-control drawer. */
   showDemoControls?: boolean;
+  demoActions?: MapDemoActionGroup;
   /** Pass values from react-native-safe-area-context if you use it. */
   safeAreaInsets?: { top?: number; bottom?: number };
   /** Floating UI over the bottom of the map, above the safe area (e.g. a floating tab bar's height + gaps). */
@@ -56,9 +57,10 @@ const MARKER_HIT_PX = 22;
 export function ValmaxFestivalMap({
   api,
   pinsFile,
-  initialVariant = 'night',
+  initialVariant = 'auto',
   fit = 'auto',
   showDemoControls = true,
+  demoActions,
   safeAreaInsets,
   bottomOverlay = 0,
   active = true,
@@ -209,7 +211,8 @@ export function ValmaxFestivalMap({
   const onClaim = useCallback((id: string) => void claimTask(id), [claimTask]);
   const onComplete = useCallback((id: string) => void completeTask(id), [completeTask]);
   const closeSheet = useCallback(() => setSheet(null), []);
-  const toggleVariant = useCallback(() => ctl.setVariant(ctl.variant === 'night' ? 'day' : 'night'), [ctl]);
+  const { variant, setVariant } = ctl;
+  const toggleVariant = useCallback(() => setVariant(variant === 'night' ? 'day' : 'night'), [variant, setVariant]);
   const toggleWalk = useCallback(() => setWalkMode((w) => !w), []);
 
   const onWalkToNextZone = useCallback(() => {
@@ -259,6 +262,21 @@ export function ValmaxFestivalMap({
     [ctl.discoveredPercent, ctl.unlockedPinIds.size, model.pins.length, ctl.activeDrops.length, ctl.totalXp],
   );
 
+  const extraDemoActions = useMemo<MapDemoActionGroup | undefined>(
+    () =>
+      demoActions && {
+        title: demoActions.title,
+        actions: demoActions.actions.map((action) => ({
+          ...action,
+          onPress: () => {
+            setDemoOpen(false);
+            action.onPress();
+          },
+        })),
+      },
+    [demoActions],
+  );
+
   const onReplayBriefing = useCallback(() => {
     setDemoOpen(false);
     selly.current?.replayBriefing();
@@ -283,7 +301,7 @@ export function ValmaxFestivalMap({
       imageWidth={model.width}
       imageHeight={model.height}
       circles={ctl.revealCircles}
-      variant={ctl.variant}
+      variant={variant}
       cleared={ctl.mapComplete}
     />
   );
@@ -315,7 +333,7 @@ export function ValmaxFestivalMap({
       />
       {showDrops ? <SecretDropsLayer drops={ctl.activeDrops} camera={camera} selectedDropId={selectedDropId} onPressDrop={onPressDrop} /> : null}
       {stage.spotlight && stage.mainStage ? <SellySpotlight camera={camera} point={stage.mainStage} /> : null}
-      <PlayerDot x={player.x} y={player.y} camera={camera} imageWidth={model.width} imageHeight={model.height} source={player.source} />
+      <PlayerDot x={player.x} y={player.y} camera={camera} imageWidth={model.width} imageHeight={model.height} heading={player.heading} source={player.source} />
     </>
   );
 
@@ -343,7 +361,7 @@ export function ValmaxFestivalMap({
         topInset={insets.top}
         discoveredPercent={ctl.discoveredPercent}
         totalXp={ctl.totalXp}
-        variant={ctl.variant}
+        variant={variant}
         onToggleVariant={toggleVariant}
         filters={filters}
         filter={ctl.filter}
@@ -404,7 +422,11 @@ export function ValmaxFestivalMap({
           onUnlockAll={onUnlockAll}
           onReplayBriefing={onReplayBriefing}
           onTestReaction={onTestReaction}
+          variant={variant}
+          variantMode={ctl.variantMode}
+          onVariantMode={setVariant}
           onResetFog={onResetFog}
+          extraActions={extraDemoActions}
           onClose={closeDemo}
           stats={demoStats}
           apiMode={ctl.apiMode}

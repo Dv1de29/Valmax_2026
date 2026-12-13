@@ -230,6 +230,16 @@ export function mapToGps(xPercent: number, yPercent: number): LatLng {
   return pxToGps({ x: (xPercent / 100) * MAP_SIZE.width, y: (yPercent / 100) * MAP_SIZE.height });
 }
 
+const BEARING_STEP_M = 5;
+
+export function bearingToMapAngle(p: Point, bearingDeg: number): number {
+  const origin = inverse(p);
+  const r = bearingDeg * RAD;
+  const a = forward(origin);
+  const b = forward({ x: origin.x + BEARING_STEP_M * Math.sin(r), y: origin.y + BEARING_STEP_M * Math.cos(r) });
+  return Math.atan2(b.y - a.y, b.x - a.x) / RAD + 90;
+}
+
 /** Great-circle (haversine) distance in metres. */
 export function distanceMeters(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const dLat = (lat2 - lat1) * RAD;
