@@ -1,4 +1,4 @@
-import { CupSoda, Frame, type LucideIcon, Shirt, Ticket, UtensilsCrossed, Zap } from 'lucide-react-native';
+import { CupSoda, type LucideIcon, Shirt, UtensilsCrossed } from 'lucide-react-native';
 import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
@@ -12,10 +12,7 @@ import { SHOP_PHOTOS } from '../shop-photos';
 const ICONS: Record<ShopIconApi, LucideIcon> = {
   FOOD: UtensilsCrossed,
   DRINK: CupSoda,
-  FAST_LANE: Zap,
   SHIRT: Shirt,
-  QUEUE: Ticket,
-  FRAME: Frame,
 };
 
 /** Festival "bokeh": soft lights scattered over the sky, as fractions of the art box. */
@@ -36,8 +33,6 @@ function sky(colors: SemanticColors, category: ShopCategoryApi): [string, string
       return [art.drinksStart, art.drinksEnd];
     case 'MERCH':
       return [art.merchStart, art.merchEnd];
-    case 'PERKS':
-      return [art.perksStart, art.perksEnd];
   }
 }
 

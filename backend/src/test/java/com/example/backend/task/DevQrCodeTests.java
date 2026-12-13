@@ -32,7 +32,7 @@ class DevQrCodeTests {
     void anyUserGetsEveryQrTaskWithItsCode() throws Exception {
         // A plain festival-goer from the seed, not in any organization.
         String body = mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"sam_okafor@valmax.dev\",\"password\":\"" + DevDataSeeder.DEMO_PASSWORD + "\"}"))
+                        .content("{\"email\":\"sam.okafor@example.com\",\"password\":\"" + DevDataSeeder.DEV_PASSWORD + "\"}"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         String token = JsonPath.read(body, "$.accessToken");

@@ -48,15 +48,17 @@ public class MapDropService {
     private static final double MAP_ASPECT = 1.6;
 
     private final MapDropRepository drops;
+    private final DropSpotRepository spots;
     private final MapLocationRepository locations;
     private final UserRepository users;
     private final XpService xp;
     private final FestivalClock clock;
     private final ApplicationEventPublisher events;
 
-    public MapDropService(MapDropRepository drops, MapLocationRepository locations, UserRepository users, XpService xp,
-            FestivalClock clock, ApplicationEventPublisher events) {
+    public MapDropService(MapDropRepository drops, DropSpotRepository spots, MapLocationRepository locations,
+            UserRepository users, XpService xp, FestivalClock clock, ApplicationEventPublisher events) {
         this.drops = drops;
+        this.spots = spots;
         this.locations = locations;
         this.users = users;
         this.xp = xp;
@@ -129,8 +131,8 @@ public class MapDropService {
         double[] source = request.sourcePinId() == null ? null : locations.findByPinId(request.sourcePinId())
                 .map(location -> new double[] {location.getX() * 100, location.getY() * 100})
                 .orElse(null);
-        DropSpots.Spot spot = DropSpots.ALL.stream()
-                .filter(candidate -> !taken.contains(candidate.key()))
+        DropSpot spot = spots.findAllByOrderByPositionAsc().stream()
+                .filter(candidate -> !taken.contains(candidate.getKey()))
                 .max(Comparator.comparingDouble(candidate -> source == null ? 0 : distance(position(candidate), source)))
                 .orElseThrow(() -> new ConflictException("no_free_spot", "Every hiding spot already has a package."));
         double[] at = position(spot);
@@ -141,11 +143,11 @@ public class MapDropService {
         return response;
     }
 
-    /** Hides the seed packages ({@link DropSpots#SEED_KEYS}) that were never placed. Dev seed. */
+    /** Hides a package at each seed spot ({@link DropSpot#isSeed()}) that never had one. Dev seed. */
     @Transactional
     public void placeSeedDrops() {
-        for (DropSpots.Spot spot : DropSpots.ALL) {
-            if (DropSpots.SEED_KEYS.contains(spot.key()) && !drops.existsBySpotKeyAndReason(spot.key(), MapDrop.Reason.SEED)) {
+        for (DropSpot spot : spots.findAllByOrderByPositionAsc()) {
+            if (spot.isSeed() && !drops.existsBySpotKeyAndReason(spot.getKey(), MapDrop.Reason.SEED)) {
                 double[] at = position(spot);
                 drops.save(new MapDrop(spot, at[0], at[1], SEED_REWARD_XP, SEED_MULTIPLIER, MapDrop.Reason.SEED, null));
             }
@@ -153,11 +155,11 @@ public class MapDropService {
     }
 
     /** Where a spot is, in % of the map: its anchor pin plus the offset, or the fallback without the pin. */
-    private double[] position(DropSpots.Spot spot) {
-        return locations.findByPinId(spot.anchorPinId())
+    private double[] position(DropSpot spot) {
+        return locations.findByPinId(spot.getAnchorPinId())
                 .map(anchor -> new double[] {
-                        clamp(anchor.getX() * 100 + spot.dxPercent()), clamp(anchor.getY() * 100 + spot.dyPercent())})
-                .orElse(new double[] {spot.fallbackXPercent(), spot.fallbackYPercent()});
+                        clamp(anchor.getX() * 100 + spot.getDxPercent()), clamp(anchor.getY() * 100 + spot.getDyPercent())})
+                .orElse(new double[] {spot.getFallbackXPercent(), spot.getFallbackYPercent()});
     }
 
     private static double distance(double[] a, double[] b) {

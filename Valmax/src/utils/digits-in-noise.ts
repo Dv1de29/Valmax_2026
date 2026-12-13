@@ -14,10 +14,10 @@ export type DinDigit = (typeof DIN_DIGITS)[number];
 export type Triplet = readonly [DinDigit, DinDigit, DinDigit];
 
 export const DIN = {
-  /** Rounds per test (~2 minutes). */
-  rounds: 20,
-  /** The first rounds only find the level; the score averages from this round (1-based) on. */
-  scoredFromRound: 5,
+  /** Rounds per test (about a minute). */
+  rounds: 10,
+  /** The first rounds only find the level; the score averages from this round (1-based) on (rounds 4-10). */
+  scoredFromRound: 4,
   /** The first round's SNR: the voice as loud as the hiss, easy to hear. */
   startSnr: 0,
   stepDb: 2,

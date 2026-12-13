@@ -1,4 +1,4 @@
-import { type LucideIcon, Shirt, Sparkles, UtensilsCrossed } from 'lucide-react-native';
+import { type LucideIcon, Shirt, UtensilsCrossed } from 'lucide-react-native';
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { Radius, ScreenPadding, Spacing } from '@/constants/theme';
@@ -12,7 +12,6 @@ const CHIPS: { label: string; icon?: LucideIcon; value: ShopFilter }[] = [
   { label: 'All', value: null },
   { label: 'Food & Drinks', icon: UtensilsCrossed, value: ['FOOD', 'DRINKS'] },
   { label: 'Merch', icon: Shirt, value: ['MERCH'] },
-  { label: 'Experiences', icon: Sparkles, value: ['PERKS'] },
 ];
 
 /** Whether an item of `category` passes `filter`. */

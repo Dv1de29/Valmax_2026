@@ -18,7 +18,7 @@ type HearingTestProps = {
   onStop: () => void;
 };
 
-/** The test itself: "Round n of 20", "Listen…" while the sound plays, then the answer drawer. */
+/** The test itself: "Round n of 10", "Listen…" while the sound plays, then the answer drawer. */
 export function HearingTest({ status, round, onAnswer, onStop }: HearingTestProps) {
   const colors = useColors();
   const isAnswering = status === 'answering';

@@ -47,48 +47,49 @@ class DevDataSeederTests {
 
     @Test
     @Transactional
-    void seedsAccountsStoreStaffAndTheDemoSquadOnceWithTheDevPassword() {
+    void seedsAccountsOrganizationsAndTheSquadOnceWithTheDevPassword() {
         // Already ran on startup; running again must not duplicate anything.
         seeder.run(new DefaultApplicationArguments());
 
-        assertThat(users.count()).isEqualTo(13);
-        assertThat(DevDataSeeder.PROFILES).hasSize(13);
-        DevDataSeeder.PROFILES.forEach(profile -> {
+        // 10 players + admin + staff, and 2 members for each of the 2 organizations.
+        assertThat(DevDataSeeder.PLAYERS).hasSize(10);
+        assertThat(DevDataSeeder.allProfiles()).hasSize(16);
+        assertThat(users.count()).isEqualTo(16);
+        DevDataSeeder.allProfiles().forEach(profile -> {
             var user = users.findByEmail(profile.email()).orElseThrow();
             assertThat(user.getUsername()).isEqualTo(profile.username());
-            // Organization members' role comes from the organization (checked below).
-            if (!DevDataSeeder.ORGANIZATION_MEMBERS.contains(profile.username())) {
-                assertThat(user.getRole()).isEqualTo(profile.role());
-            }
-            assertThat(passwordEncoder.matches(DevDataSeeder.DEMO_PASSWORD, user.getPasswordHash())).isTrue();
+            assertThat(passwordEncoder.matches(DevDataSeeder.DEV_PASSWORD, user.getPasswordHash())).isTrue();
         });
-        assertThat(users.findByEmail(DevDataSeeder.ADMIN_EMAIL))
-                .isPresent()
-                .get()
-                .extracting(u -> u.getRole())
-                .isEqualTo(UserRole.ADMIN);
+        DevDataSeeder.PLAYERS.forEach(player -> assertThat(player.email()).endsWith("@example.com"));
+        assertThat(users.findByEmail(DevDataSeeder.ADMIN_EMAIL)).get().extracting(User::getRole).isEqualTo(UserRole.ADMIN);
+        assertThat(users.findByEmail(DevDataSeeder.STAFF_EMAIL)).get().extracting(User::getRole).isEqualTo(UserRole.ADMIN);
+
+        assertThat(organizations.count()).isEqualTo(2);
+        assertThat(organizations.findByName(DevDataSeeder.SPONSOR_NAME)).get()
+                .satisfies(sponsor -> assertThat(sponsor.isSponsor()).isTrue());
+        DevDataSeeder.ORGANIZATIONS.forEach(seed -> {
+            var organization = organizations.findByName(seed.name()).orElseThrow();
+            assertThat(seed.members()).hasSize(2);
+            seed.members().forEach(member -> {
+                assertThat(member.email()).endsWith("@" + seed.domain());
+                assertThat(users.findByUsername(member.username()).orElseThrow())
+                        .satisfies(user -> assertThat(user.isMemberOf(organization)).isTrue())
+                        .extracting(User::getRole).isEqualTo(UserRole.ORGANIZATION_MEMBER);
+            });
+        });
+        assertThat(DevDataSeeder.SeedOrganization.domainOf("Valmax Festival")).isEqualTo("valmaxfestival.com");
 
         assertThat(squads.count()).isEqualTo(1);
-        var demo = users.findByEmail(DevDataSeeder.DEMO_EMAIL).orElseThrow();
-        var squad = squadMembers.findByUserId(demo.getId()).orElseThrow().getSquad();
-        assertThat(squad.getName()).isEqualTo(DevDataSeeder.DEMO_SQUAD_NAME);
-        assertThat(squad.isLeader(demo.getId())).isTrue();
-        assertThat(squad.getMembers()).hasSize(1 + DevDataSeeder.DEMO_SQUAD_MEMBERS.size());
+        var leader = users.findByUsername(DevDataSeeder.MAIN_PLAYER).orElseThrow();
+        var squad = squadMembers.findByUserId(leader.getId()).orElseThrow().getSquad();
+        assertThat(squad.getName()).isEqualTo(DevDataSeeder.SQUAD_NAME);
+        assertThat(squad.isLeader(leader.getId())).isTrue();
+        assertThat(squad.getMembers()).hasSize(1 + DevDataSeeder.SQUAD_MEMBERS.size());
+        assertThat(leader.getOrganization()).isNull();
 
-        var invitee = users.findByUsername(DevDataSeeder.DEMO_INVITEE).orElseThrow();
+        var invitee = users.findByUsername(DevDataSeeder.SQUAD_INVITEE).orElseThrow();
         assertThat(squadInvites.findPendingFor(invitee.getId()))
                 .singleElement()
                 .satisfies(invite -> assertThat(invite.getSquad().getId()).isEqualTo(squad.getId()));
-
-        // The organizers plus the demo quest board's sponsor.
-        assertThat(organizations.count()).isEqualTo(2);
-        assertThat(organizations.findByName(DevQuestSeeder.SPONSOR_NAME)).get()
-                .satisfies(sponsor -> assertThat(sponsor.isSponsor()).isTrue());
-        var organization = organizations.findByName(DevDataSeeder.ORGANIZATION_NAME).orElseThrow();
-        DevDataSeeder.ORGANIZATION_MEMBERS.forEach(username ->
-                assertThat(users.findByUsername(username).orElseThrow())
-                        .satisfies(member -> assertThat(member.isMemberOf(organization)).isTrue())
-                        .extracting(User::getRole).isEqualTo(UserRole.ORGANIZATION_MEMBER));
-        assertThat(demo.getOrganization()).isNull();
     }
 }
