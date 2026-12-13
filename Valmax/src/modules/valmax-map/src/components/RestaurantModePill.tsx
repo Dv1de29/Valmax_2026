@@ -13,7 +13,7 @@ export function RestaurantModePill({ count, bottom, onPress }: RestaurantModePil
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { bottom }]}>
       <Pressable onPress={onPress} style={({ pressed }) => [styles.pill, pressed && styles.pressed]} accessibilityRole="button">
-        <UtensilsCrossed size={16} color={VX.white} strokeWidth={2.5} />
+        <UtensilsCrossed size={16} color={VX.obsidian} strokeWidth={2.5} />
         <Text style={styles.label}>Toate restaurantele ({count})</Text>
       </Pressable>
     </View>
@@ -36,6 +36,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 0 },
     elevation: 10,
   },
-  label: { color: VX.white, fontSize: 14, fontWeight: '900', letterSpacing: 0.3, fontFamily: FONT.body },
+  label: { color: VX.obsidian, fontSize: 14, fontWeight: '900', letterSpacing: 0.3, fontFamily: FONT.body },
   pressed: { opacity: 0.85 },
 });

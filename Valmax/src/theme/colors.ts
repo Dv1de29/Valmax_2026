@@ -4,9 +4,9 @@
  * Components read colors by role (`colors.surface.background`, `colors.text.primary`)
  * instead of raw hex values, so the palette can change without touching components.
  *
- * Valmax design language: a premium dark festival universe. Deep night backgrounds, layered
- * violet-tinted surfaces, and neon used as an accent (purple, magenta, cyan, warm sunset), never as
- * the whole design. Light mode keeps the same hues on soft lilac-white surfaces.
+ * Valmax design language: a premium festival app. Light mode (the reference) is white cards on a soft
+ * light background; dark mode is neutral graphite. One accent, Nibiru pink (#FC4F9A), with sky blue as
+ * the secondary one; no purple. Artwork (map, line-up) keeps its own night colours in both modes.
  */
 
 export type ColorMode = 'light' | 'dark';
@@ -250,7 +250,7 @@ export interface SemanticColors {
   };
 
   /**
-   * The one brand gradient (purple → pink). Only for primary actions, XP progress and special
+   * The brand colour (Nibiru pink at both stops: a solid fill). Only for primary actions, XP progress and special
    * rewards; every other surface is solid.
    */
   brand: {
@@ -265,10 +265,10 @@ const lightColors: SemanticColors = {
   text: {
     primary: '#191724',
     secondary: '#696779',
-    tertiary: '#8C8A9B',
+    tertiary: '#727085',
     disabled: '#B9B7C6',
     inverted: '#FFFFFF',
-    interactive: '#7234CF',
+    interactive: '#D6327A',
   },
   surface: {
     top: '#FFFFFF',
@@ -278,7 +278,7 @@ const lightColors: SemanticColors = {
     skeleton: '#ECEAF4',
   },
   cta: {
-    primary: '#8B45E8',
+    primary: '#FC4F9A',
     secondary: '#F0EFF7',
   },
   shadow: {
@@ -291,12 +291,12 @@ const lightColors: SemanticColors = {
     subtle: '#F2F1F7',
     strong: '#DCD9E6',
     stronger: '#A9A6B8',
-    accent: '#8B45E8',
+    accent: '#FC4F9A',
   },
   accent: {
-    surface: '#F3ECFD',
-    solid: '#8B45E8',
-    text: '#7234CF',
+    surface: '#FFE8F2',
+    solid: '#FC4F9A',
+    text: '#D6327A',
     onSolid: '#FFFFFF',
   },
   positive: {
@@ -362,15 +362,15 @@ const lightColors: SemanticColors = {
     background: '#FFFFFF',
   },
   wheel: {
-    sliceA: '#EFE4FD',
+    sliceA: '#FFE8F2',
     sliceB: '#FFFFFF',
-    rim: '#8B45E8',
-    icon: '#7234CF',
+    rim: '#FC4F9A',
+    icon: '#D6327A',
     iconHighlight: '#E0559F',
   },
   festival: {
     night: '#0D0B1C',
-    glow: '#A855F7',
+    glow: '#FC4F9A',
     neon: '#F4519E',
     cyan: '#55DDF5',
     sunset: '#FF9B64',
@@ -387,7 +387,7 @@ const lightColors: SemanticColors = {
     lineStrong: '#DCD9E6',
     text: '#191724',
     textMuted: '#696779',
-    textFaint: '#9A98A8',
+    textFaint: '#747286',
     pink: '#FC4F9A',
     pinkSoft: '#FFE8F2',
     sky: '#1A9BD7',
@@ -400,7 +400,7 @@ const lightColors: SemanticColors = {
     foodStart: '#FFB36B',
     foodEnd: '#E8574A',
     drinksStart: '#FF8BC2',
-    drinksEnd: '#B547E0',
+    drinksEnd: '#FC4F9A',
     merchStart: '#1B2A5C',
     merchEnd: '#2F86D9',
     banner: '#46C8FC',
@@ -413,15 +413,15 @@ const lightColors: SemanticColors = {
   },
 };
 
-/** Sophisticated neutral dark: graphite surfaces, purple and pink only as accents. */
+/** Sophisticated neutral dark: graphite surfaces, Nibiru pink and sky blue only as accents. */
 const darkColors: SemanticColors = {
   text: {
     primary: '#F7F7FA',
     secondary: '#A7A9B5',
-    tertiary: '#7E8190',
+    tertiary: '#858897',
     disabled: '#555866',
     inverted: '#101116',
-    interactive: '#C6A4FA',
+    interactive: '#FF7DB5',
   },
   surface: {
     top: '#191B23',
@@ -431,7 +431,7 @@ const darkColors: SemanticColors = {
     skeleton: '#22252F',
   },
   cta: {
-    primary: '#A066F0',
+    primary: '#FC4F9A',
     secondary: '#22252F',
   },
   shadow: {
@@ -444,12 +444,12 @@ const darkColors: SemanticColors = {
     subtle: '#1D1F28',
     strong: '#30333F',
     stronger: '#454959',
-    accent: '#A066F0',
+    accent: '#FC4F9A',
   },
   accent: {
-    surface: '#2A2438',
-    solid: '#A066F0',
-    text: '#C6A4FA',
+    surface: '#3A1D2C',
+    solid: '#FC4F9A',
+    text: '#FF7DB5',
     onSolid: '#FFFFFF',
   },
   positive: {
@@ -515,15 +515,15 @@ const darkColors: SemanticColors = {
     background: '#FFFFFF',
   },
   wheel: {
-    sliceA: '#2A2438',
+    sliceA: '#33202C',
     sliceB: '#22252F',
-    rim: '#A066F0',
-    icon: '#C6A4FA',
+    rim: '#FC4F9A',
+    icon: '#FF7DB5',
     iconHighlight: '#EF65B2',
   },
   festival: {
     night: '#0D0B1C',
-    glow: '#A855F7',
+    glow: '#FC4F9A',
     neon: '#F4519E',
     cyan: '#55DDF5',
     sunset: '#FF9B64',
@@ -540,7 +540,7 @@ const darkColors: SemanticColors = {
     lineStrong: 'rgba(255, 255, 255, 0.14)',
     text: '#F4F6FA',
     textMuted: '#A0A8B8',
-    textFaint: '#626B7D',
+    textFaint: '#7C8597',
     pink: '#FC4F9A',
     pinkSoft: 'rgba(252, 79, 154, 0.14)',
     sky: '#46C8FC',
@@ -553,7 +553,7 @@ const darkColors: SemanticColors = {
     foodStart: '#FFB36B',
     foodEnd: '#E8574A',
     drinksStart: '#FF8BC2',
-    drinksEnd: '#B547E0',
+    drinksEnd: '#FC4F9A',
     merchStart: '#1B2A5C',
     merchEnd: '#2F86D9',
     banner: '#46C8FC',

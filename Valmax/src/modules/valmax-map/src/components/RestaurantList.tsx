@@ -5,7 +5,7 @@ import type { RestaurantInsight } from '../hooks/useRestaurantReviews';
 import { VX } from '../theme';
 import { formatPriceLevel, formatRating, reviewCountLabel } from '../utils/restaurantFormat';
 import { RestaurantSheetHeader } from './RestaurantSheetHeader';
-import type { SheetPalette } from './sheetPalette';
+import { sheetAccentTones, type SheetPalette } from './sheetPalette';
 
 type SortKey = 'rating' | 'price' | 'reviews';
 
@@ -32,12 +32,13 @@ type RestaurantListProps = {
 export function RestaurantList({ insights, palette, onOpen, onShowOnMap, onClose }: RestaurantListProps) {
   const [sort, setSort] = useState<SortKey>('rating');
   const sorted = useMemo(() => [...insights].sort(COMPARE[sort]), [insights, sort]);
+  const tone = sheetAccentTones(palette);
 
   return (
     <ScrollView style={styles.flex} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       <RestaurantSheetHeader
         palette={palette}
-        eyebrow="RESTAURANT MODE"
+        eyebrow="MOD RESTAURANTE"
         title="Toate restaurantele"
         meta={`${insights.length} locuri de mâncare în festival`}
         onClose={onClose}
@@ -53,7 +54,7 @@ export function RestaurantList({ insights, palette, onOpen, onShowOnMap, onClose
               style={[styles.sort, { borderColor: active ? VX.coral : palette.border, backgroundColor: active ? VX.coral : palette.surface }]}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}>
-              <Text style={[styles.sortText, { color: active ? VX.white : palette.textMuted }]}>{label}</Text>
+              <Text style={[styles.sortText, { color: active ? VX.obsidian : palette.textMuted }]}>{label}</Text>
             </Pressable>
           );
         })}
@@ -67,7 +68,7 @@ export function RestaurantList({ insights, palette, onOpen, onShowOnMap, onClose
           accessibilityRole="button"
           accessibilityLabel={`${restaurant.name}, ${formatRating(stats.average)} stele, ${reviewCountLabel(stats.count)}`}>
           <View style={[styles.tile, { backgroundColor: VX.coralSoft }]}>
-            <UtensilsCrossed size={18} color={VX.coral} strokeWidth={2.4} />
+            <UtensilsCrossed size={18} color={tone.coral} strokeWidth={2.4} />
           </View>
           <View style={styles.info}>
             <Text style={[styles.name, { color: palette.text }]} numberOfLines={1}>
@@ -88,7 +89,7 @@ export function RestaurantList({ insights, palette, onOpen, onShowOnMap, onClose
             style={({ pressed }) => [styles.mapButton, { borderColor: palette.border }, pressed && styles.pressed]}
             accessibilityRole="button"
             accessibilityLabel={`Arată ${restaurant.name} pe hartă`}>
-            <MapPin size={16} color={VX.coral} />
+            <MapPin size={16} color={tone.coral} />
           </Pressable>
           <ChevronRight size={18} color={palette.textFaint} />
         </Pressable>

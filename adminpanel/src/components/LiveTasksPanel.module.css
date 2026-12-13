@@ -66,12 +66,19 @@
 }
 
 .list {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
-  max-height: 360px;
+  max-height: clamp(320px, 52vh, 560px);
   overflow-y: auto;
   padding-right: 4px;
+  align-content: start;
+}
+
+@media (min-width: 992px) {
+  .list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .row {
@@ -116,27 +123,31 @@
 }
 
 .taskTitle {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--text-primary);
+  overflow-wrap: anywhere;
 }
 
 .taskDesc {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--text-secondary);
-  line-height: 1.4;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .rowFooter {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 4px;
+  margin-top: auto;
+  padding-top: 4px;
 }
 
 .meta {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-tertiary);
 }
 
@@ -176,8 +187,6 @@
   border-color: var(--negative-solid);
 }
 
-
-/* Quest-board details of a task (featured, secret, sponsor, difficulty, time). */
 .questBadges {
   display: flex;
   flex-wrap: wrap;

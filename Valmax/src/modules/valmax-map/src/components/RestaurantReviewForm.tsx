@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { RESTAURANTS_UI } from '../config';
 import { VX } from '../theme';
 import { StarPicker } from './RestaurantStars';
-import type { SheetPalette } from './sheetPalette';
+import { sheetAccentTones, type SheetPalette } from './sheetPalette';
 
 type RestaurantReviewFormProps = {
   palette: SheetPalette;
@@ -15,6 +15,7 @@ export function RestaurantReviewForm({ palette, onSubmit, onFocusInput }: Restau
   const [rating, setRating] = useState(0);
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const tone = sheetAccentTones(palette);
 
   const submit = () => {
     if (rating === 0) {
@@ -56,7 +57,7 @@ export function RestaurantReviewForm({ palette, onSubmit, onFocusInput }: Restau
         style={[styles.input, { color: palette.text, borderColor: palette.border, backgroundColor: palette.background }]}
         accessibilityLabel="Textul recenziei"
       />
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <Text style={[styles.error, { color: tone.coral }]}>{error}</Text> : null}
       <Pressable onPress={submit} style={({ pressed }) => [styles.button, pressed && styles.pressed]} accessibilityRole="button">
         <Text style={styles.buttonText}>Publică recenzia</Text>
       </Pressable>
@@ -68,8 +69,8 @@ const styles = StyleSheet.create({
   card: { borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, padding: 16, gap: 12 },
   title: { fontSize: 17, fontWeight: '700' },
   input: { minHeight: 96, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, textAlignVertical: 'top' },
-  error: { color: VX.coral, fontSize: 13, fontWeight: '600' },
+  error: { fontSize: 13, fontWeight: '600' },
   button: { height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: VX.coral },
-  buttonText: { color: VX.white, fontSize: 15, fontWeight: '800' },
+  buttonText: { color: VX.obsidian, fontSize: 15, fontWeight: '800' },
   pressed: { opacity: 0.85 },
 });

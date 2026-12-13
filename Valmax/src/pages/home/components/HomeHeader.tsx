@@ -31,6 +31,7 @@ export function HomeHeader({ name, avatarUrl, coins }: HomeHeaderProps) {
   const colors = useColors();
   const shadow = useHomeShadow("subtle");
   const firstName = name.split(" ")[0] || "there";
+  const textShadow = [styles.textShadow, { textShadowColor: colors.festival.glass }];
 
   return (
     <View style={styles.row}>
@@ -55,13 +56,13 @@ export function HomeHeader({ name, avatarUrl, coins }: HomeHeaderProps) {
 
       <View style={styles.greeting}>
         <Text
-          style={[Type.label, styles.textShadow, { color: colors.festival.onArtMuted }]}
+          style={[Type.label, textShadow, { color: colors.festival.onArtMuted }]}
           numberOfLines={1}
         >
           {greeting()}
         </Text>
         <Text
-          style={[Type.heading, styles.textShadow, { color: colors.festival.onArt }]}
+          style={[Type.heading, textShadow, { color: colors.festival.onArt }]}
           numberOfLines={1}
         >
           {firstName}
@@ -111,7 +112,6 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   textShadow: {
-    textShadowColor: "rgba(13, 11, 28, 0.55)",
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 6,
   },

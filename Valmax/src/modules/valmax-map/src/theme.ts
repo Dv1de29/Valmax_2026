@@ -24,6 +24,8 @@ export const VX = {
   coralSoft: 'rgba(255, 122, 89, 0.16)',
   star: '#FFB547',
   violetSoft: 'rgba(168, 85, 247, 0.14)',
+  coralDeep: '#C2412D',
+  violetDeep: '#7C3AED',
 } as const;
 
 export const FONT = {

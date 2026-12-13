@@ -82,7 +82,7 @@
   text-align: left;
   padding: 6px 11px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--accent-text);
   background-color: color-mix(in srgb, var(--accent-surface) 65%, var(--surface-underground));
@@ -105,7 +105,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-height: 290px;
+  max-height: clamp(200px, 38vh, 440px);
   overflow-y: auto;
   padding-right: 4px;
 }
@@ -113,7 +113,7 @@
 .bubble {
   padding: 10px 13px;
   border-radius: 12px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.48;
   white-space: pre-wrap;
 }
@@ -134,7 +134,7 @@
 }
 
 .bubbleText {
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .toolBadgeRow {
@@ -200,14 +200,15 @@
   background-color: color-mix(in srgb, var(--surface-underground) 88%, var(--surface-top));
   color: var(--text-primary);
   border-radius: 999px;
+  min-width: 0;
   padding: 10px 15px;
-  font-size: 13px;
+  font-size: 14px;
   outline: none;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .input::placeholder {
-  color: var(--border-stronger);
+  color: var(--text-tertiary);
 }
 
 .input:focus {

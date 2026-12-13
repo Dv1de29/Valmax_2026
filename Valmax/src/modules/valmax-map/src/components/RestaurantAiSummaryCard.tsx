@@ -5,7 +5,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 import type { DisplaySummary } from '../hooks/useRemoteReviewSummary';
 import { VX } from '../theme';
 import { reviewCountLabel } from '../utils/restaurantFormat';
-import type { SheetPalette } from './sheetPalette';
+import { sheetAccentTones, type SheetPalette } from './sheetPalette';
 
 export type SummaryStatus = 'ready' | 'loading' | 'updating';
 
@@ -31,13 +31,14 @@ export function RestaurantAiSummaryCard({ summary, status, palette }: Restaurant
 
   const fade = useAnimatedStyle(() => ({ opacity: shown.value }));
   const gemini = summary.source === 'gemini';
+  const tone = sheetAccentTones(palette);
 
   return (
     <View style={[styles.card, { backgroundColor: palette.surface, borderColor: VX.violet }]}>
       <View style={styles.head}>
         <View style={[styles.badge, { backgroundColor: VX.violetSoft }]}>
-          <Sparkles size={14} color={VX.violet} strokeWidth={2.4} />
-          <Text style={[styles.badgeText, { color: VX.violet }]}>Rezumat AI din recenzii</Text>
+          <Sparkles size={14} color={tone.violet} strokeWidth={2.4} />
+          <Text style={[styles.badgeText, { color: tone.violet }]}>Rezumat AI din recenzii</Text>
         </View>
         <Text style={[styles.basedOn, { color: palette.textMuted }]}>Bazat pe {reviewCountLabel(summary.basedOn)}</Text>
       </View>
@@ -58,7 +59,7 @@ export function RestaurantAiSummaryCard({ summary, status, palette }: Restaurant
                     styles.chip,
                     { backgroundColor: chip.tone === 'positive' ? palette.successSoft : chip.tone === 'negative' ? VX.coralSoft : palette.infoSoft },
                   ]}>
-                  <Text style={[styles.chipText, { color: chip.tone === 'positive' ? palette.success : chip.tone === 'negative' ? VX.coral : palette.info }]}>
+                  <Text style={[styles.chipText, { color: chip.tone === 'positive' ? palette.success : chip.tone === 'negative' ? tone.coral : palette.info }]}>
                     {chip.icon} {chip.label}
                   </Text>
                 </View>
@@ -66,7 +67,7 @@ export function RestaurantAiSummaryCard({ summary, status, palette }: Restaurant
             </View>
           ) : null}
           <View style={[styles.source, { backgroundColor: gemini ? VX.violetSoft : palette.background, borderColor: palette.border }]}>
-            <Text style={[styles.sourceText, { color: gemini ? VX.violet : palette.textMuted }]}>{gemini ? '✨ Gemini AI' : '⚡ AI Offline'}</Text>
+            <Text style={[styles.sourceText, { color: gemini ? tone.violet : palette.textMuted }]}>{gemini ? '✨ Gemini AI' : '⚡ AI Offline'}</Text>
           </View>
         </Animated.View>
       )}

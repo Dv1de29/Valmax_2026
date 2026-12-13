@@ -42,9 +42,9 @@ export function AdminWorkspace({ initialUser }: AdminWorkspaceProps) {
         <section className={styles.heroHeader}>
           <div className={styles.festivalBadge}>
             <span className={styles.festivalBadgeDot} aria-hidden="true" />
-            <span>BP!F VI · FESTIVAL CONTROL ROOM</span>
+            <span>NIBIRU · FESTIVAL CONTROL ROOM</span>
           </div>
-          <h1 className={styles.heroTitle}>BP!F VI Admin</h1>
+          <h1 className={styles.heroTitle}>NIBIRU Admin</h1>
           <p className={styles.heroSubtitle}>
             {adminUser
               ? 'Ask the AI Assistant to pre-fill task fields for review, then click Insert Task to publish.'

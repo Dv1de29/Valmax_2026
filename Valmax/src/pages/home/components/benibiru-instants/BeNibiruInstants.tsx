@@ -46,7 +46,7 @@ export function BeNibiruInstants() {
         accessibilityRole="button">
         {active ? <CircleCheck color={colors.positive.text} size={18} /> : <Zap color={colors.accent.onSolid} fill={colors.accent.onSolid} size={18} />}
         <Text style={[Type.button, styles.statusText, { color: active ? colors.positive.text : colors.accent.onSolid }]} numberOfLines={1}>
-          {active ? 'BeNibiru-ul tău e activ pentru prieteni' : 'Fă BeNibiru'}
+          {active ? 'BeNibiru-ul tău e activ pentru prieteni' : 'BeNibiru'}
         </Text>
         <ChevronRight color={active ? colors.positive.text : colors.accent.onSolid} size={18} />
       </PressableScale>

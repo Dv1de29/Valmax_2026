@@ -7,7 +7,7 @@ const QUESTS: Record<string, Seed[]> = {
   A: [
     ['CHECK_IN', 'Check in at Nibiru Arena', 'Scan the Arena gate code to log your first main-stage visit.', 150],
     ['PHOTO', 'Squad photo at the LED wall', 'Snap your crew with the Arena LED wall glowing behind you.', 200],
-    ['WATCH_SET', 'Watch a headliner set', 'Stay for a full headliner set in front of the main stage.', 300],
+    ['WATCH_SET', 'Watch a headliner set', 'Stay for a full headliner set in front of Nibiru Arena.', 300],
   ],
   B: [
     ['CHECK_IN', 'Check in at Central Stage', 'Scan in at Nibiru Central Stage.', 150],
