@@ -4,50 +4,66 @@ import { Platform } from 'react-native';
 import { Easing, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { HEADING } from '../config';
 import type { Point } from '../logic/geometry';
+import type { LocationSource } from '../types';
 import { bearingToMapAngle } from '../utils/gpsCalibration';
+import { DEG, blendUnit, normalizeDegrees, shortestTurn, vectorToMapAngle, type Vector } from '../utils/headingMath';
+
+export { shortestTurn };
 
 export interface PlayerHeading {
   angle: SharedValue<number>;
   shown: SharedValue<number>;
 }
 
+export type HeadingSource = 'move' | 'compass' | 'none';
+
+export interface HeadingInfo {
+  source: HeadingSource;
+  degrees: number | null;
+}
+
 export interface HeadingTracker {
   heading: PlayerHeading;
   track: (p: Point, jump?: boolean) => void;
+  getInfo: () => HeadingInfo;
 }
 
-const DEG = 180 / Math.PI;
-
-export function shortestTurn(from: number, to: number): number {
-  return ((((to - from) % 360) + 540) % 360) - 180;
-}
-
-function normalize(deg: number): number {
-  return ((deg % 360) + 360) % 360;
-}
-
-export function usePlayerHeading(compass: boolean): HeadingTracker {
+export function usePlayerHeading(source: LocationSource): HeadingTracker {
   const angle = useSharedValue(0);
   const shown = useSharedValue(0);
   const aim = useRef<number | null>(null);
+  const info = useRef<HeadingInfo>({ source: 'none', degrees: null });
   const at = useRef<Point | null>(null);
   const from = useRef<Point | null>(null);
+  const moveVector = useRef<Vector | null>(null);
+  const compassVector = useRef<Vector | null>(null);
   const movedAt = useRef(0);
-  const bearing = useRef<number | null>(null);
+  const compassAt = useRef(0);
+  const sourceRef = useRef(source);
+
+  useEffect(() => {
+    sourceRef.current = source;
+    moveVector.current = null;
+    compassVector.current = null;
+    from.current = at.current;
+  }, [source]);
 
   const turnTo = useCallback(
-    (deg: number, duration: number) => {
+    (degrees: number, duration: number, origin: Exclude<HeadingSource, 'none'>, deadband: number) => {
+      const target = normalizeDegrees(degrees);
       const current = aim.current;
+      const switching = info.current.source !== 'none' && info.current.source !== origin;
+      info.current = { source: origin, degrees: target };
       if (current === null) {
-        aim.current = normalize(deg);
-        angle.value = aim.current;
+        aim.current = target;
+        angle.value = target;
         shown.value = withTiming(1, { duration: HEADING.fadeInMs });
         return;
       }
-      const delta = shortestTurn(current, deg);
-      if (Math.abs(delta) < HEADING.minTurnDeg) return;
+      const delta = shortestTurn(current, target);
+      if (!switching && Math.abs(delta) < deadband) return;
       aim.current = current + delta;
-      angle.value = withTiming(aim.current, { duration, easing: Easing.out(Easing.quad) });
+      angle.value = withTiming(aim.current, { duration: switching ? HEADING.handoffMs : duration, easing: Easing.out(Easing.cubic) });
     },
     [angle, shown],
   );
@@ -60,29 +76,36 @@ export function usePlayerHeading(compass: boolean): HeadingTracker {
         from.current = p;
         return;
       }
+      const live = sourceRef.current !== 'demo';
       const dx = p.x - start.x;
       const dy = p.y - start.y;
-      if (Math.hypot(dx, dy) < HEADING.minMovePx) return;
+      const distance = Math.hypot(dx, dy);
+      if (distance < (live ? HEADING.minMovePxLive : HEADING.minMovePxDemo)) return;
       from.current = p;
       movedAt.current = Date.now();
-      turnTo(Math.atan2(dy, dx) * DEG + 90, HEADING.moveTurnMs);
+      const direction = blendUnit(moveVector.current, { x: dx / distance, y: dy / distance }, live ? HEADING.moveSmoothingLive : 1);
+      moveVector.current = direction;
+      turnTo(vectorToMapAngle(direction.x, direction.y), HEADING.moveTurnMs, 'move', HEADING.moveDeadbandDeg);
     },
     [turnTo],
   );
 
+  const compass = source !== 'demo' && Platform.OS !== 'web';
+
   useEffect(() => {
-    if (!compass || Platform.OS === 'web') return;
+    if (!compass) return;
     let cancelled = false;
     let subscription: Location.LocationSubscription | null = null;
-    bearing.current = null;
     const onHeading = ({ trueHeading, magHeading }: Location.LocationHeadingObject) => {
-      const raw = trueHeading >= 0 ? trueHeading : magHeading;
-      const prev = bearing.current;
-      const smooth = prev === null ? raw : normalize(prev + HEADING.compassSmoothing * shortestTurn(prev, raw));
-      bearing.current = smooth;
+      const radians = (trueHeading >= 0 ? trueHeading : magHeading) / DEG;
+      const smoothed = blendUnit(compassVector.current, { x: Math.sin(radians), y: Math.cos(radians) }, HEADING.compassSmoothing);
+      compassVector.current = smoothed;
+      const now = Date.now();
       const p = at.current;
-      if (!p || Date.now() - movedAt.current < HEADING.stillMs) return;
-      turnTo(bearingToMapAngle(p, smooth), HEADING.compassTurnMs);
+      if (!p || now - movedAt.current < HEADING.stillMs || now - compassAt.current < HEADING.compassIntervalMs) return;
+      compassAt.current = now;
+      const bearing = normalizeDegrees(Math.atan2(smoothed.x, smoothed.y) * DEG);
+      turnTo(bearingToMapAngle(p, bearing), HEADING.compassTurnMs, 'compass', HEADING.compassDeadbandDeg);
     };
     Location.watchHeadingAsync(onHeading)
       .then((s) => {
@@ -96,6 +119,7 @@ export function usePlayerHeading(compass: boolean): HeadingTracker {
     };
   }, [compass, turnTo]);
 
+  const getInfo = useCallback(() => info.current, []);
   const heading = useMemo(() => ({ angle, shown }), [angle, shown]);
-  return { heading, track };
+  return { heading, track, getInfo };
 }

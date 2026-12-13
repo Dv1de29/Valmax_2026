@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { ChevronRight, Mail, Settings, SlidersHorizontal, Trophy, UserRound, Zap } from 'lucide-react-native';
+import { ChevronRight, Mail, Settings, SlidersHorizontal, Sparkles, Trophy, UserRound, Zap } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -73,6 +73,7 @@ export function ProfilePage() {
               imageUrl={user.avatarUrl}
               progress={progress}
               onPressPhoto={avatar.onPressPhoto}
+              onPressArchetype={() => router.push(ROUTES.archetypes)}
               isUploading={avatar.isUploading}
             />
           )}
@@ -84,6 +85,16 @@ export function ProfilePage() {
 
           {user && (
             <SquadSection myUserId={user.id} />
+          )}
+
+          {user && (
+            <SettingsSection title="Archetypes">
+              <SettingRow
+                icon={(color, size) => <Sparkles color={color} size={size} />}
+                label="All festival archetypes"
+                onPress={() => router.push(ROUTES.archetypes)}
+              />
+            </SettingsSection>
           )}
 
           {user && (

@@ -24,6 +24,21 @@ export interface HealthApiResponse {
 /** `ORGANIZATION_MEMBER`: the account works for an organization (festival staff, sponsor, …). */
 export type UserRoleApi = 'USER' | 'ORGANIZATION_MEMBER' | 'ADMIN';
 
+/** Persisted dynamic festival archetype (backend `ProfileArchetype`). */
+export type ProfileArchetypeApi =
+  | 'ROOKIE'
+  | 'NIGHT_SCOUT'
+  | 'DROP_HUNTER'
+  | 'SQUAD_CAPTAIN'
+  | 'ROCKSTAR'
+  | 'PARTY_SOUL'
+  | 'MAINSTAGE_LEGEND';
+
+/** `POST /api/users/me/profile-type` */
+export interface ProfileTypeApiResponse {
+  profileType: ProfileArchetypeApi;
+}
+
 /** An organization embedded in other responses (backend `OrganizationSummaryResponse`). */
 export interface OrganizationSummaryApiResponse {
   id: string;
@@ -39,6 +54,7 @@ export interface UserApiResponse {
   /** Path like `/api/files/avatars/x.jpg` (or a full URL); pass it through `resolveFileUrl`. */
   avatarUrl: string | null;
   role: UserRoleApi;
+  profileType?: ProfileArchetypeApi;
   /** Who they work for; `null` for regular festival-goers. */
   organization: OrganizationSummaryApiResponse | null;
   createdAt: string;
@@ -311,6 +327,7 @@ export interface PlayerProgressApiResponse {
   /** Today's festival day (1-based), or `null` before or after the festival. */
   festivalDay: number | null;
   festivalDays: number;
+  profileType?: ProfileArchetypeApi;
 }
 
 /** One set in the line-up (backend `LineupArtistResponse`). Dates are ISO-8601. */

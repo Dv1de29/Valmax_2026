@@ -96,6 +96,7 @@ function ThemedApp() {
                 <Stack.Screen name="squad/invite" />
                 <Stack.Screen name="leaderboard" />
                 <Stack.Screen name="my-lineup" />
+                <Stack.Screen name="archetypes" />
                 <Stack.Screen name="settings/index" />
                 <Stack.Screen name="(modals)" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="tasks/scan" options={{ presentation: 'fullScreenModal' }} />

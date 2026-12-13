@@ -343,6 +343,12 @@ export function ValmaxFestivalMap({
     [player.anchored, player.gpsStatus, player.anchorScale],
   );
   const onReanchor = useCallback(() => void setAnchored(true), [setAnchored]);
+  const { getDiagnostics, getHeading, gpsStatus, source: locationSource } = player;
+  const liveMode = walkMode ? 'WALK' : locationSource === 'anchor' ? 'ANCHOR' : locationSource === 'gps' ? 'GPS' : `GPS ${gpsStatus.toUpperCase()}`;
+  const getLiveStatus = useCallback(() => {
+    const p = getPosition();
+    return { mode: liveMode, x: p.x, y: p.y, ticks: getDiagnostics().ticks, heading: getHeading() };
+  }, [liveMode, getPosition, getDiagnostics, getHeading]);
   const { spawnBottleneckDrop } = ctl.actions;
   const toggleDemo = useCallback(() => setDemoOpen((v) => !v), []);
   const closeDemo = useCallback(() => setDemoOpen(false), []);
@@ -547,6 +553,7 @@ export function ValmaxFestivalMap({
           onAnchorScale={setAnchorScale}
           onReanchor={onReanchor}
           getGpsDiagnostics={player.getDiagnostics}
+          getLiveStatus={getLiveStatus}
           canAutoWalk={player.source === 'demo' && hasLockedZone}
           onSpawnBottleneck={onSpawnBottleneck}
           onWalkToNextZone={onWalkToNextZone}

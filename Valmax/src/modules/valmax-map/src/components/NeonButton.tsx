@@ -1,7 +1,8 @@
-import React, { useId, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import React from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { FONT, VX } from '../theme';
+
+const SHOP_PINK = '#F4579F';
 
 export type NeonButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'success';
 
@@ -15,14 +16,11 @@ export interface NeonButtonProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** GTA-style button: magenta→amber gradient for primary actions, neon outlines for the rest. */
+/** GTA-style button: solid shop pink for primary actions, neon outlines for the rest. */
 export function NeonButton({ label, onPress, variant = 'primary', disabled, loading, compact, style }: NeonButtonProps) {
-  const [w, setW] = useState(0);
-  const gid = `vxBtn${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const outline = variant === 'secondary' ? VX.cyan : variant === 'danger' ? VX.danger : variant === 'success' ? VX.success : VX.lineStrong;
   const filled = variant === 'primary';
   const h = compact ? 36 : 48;
-  const onLayout = (e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width);
 
   return (
     <Pressable
@@ -30,33 +28,26 @@ export function NeonButton({ label, onPress, variant = 'primary', disabled, load
       disabled={disabled || loading}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!(disabled || loading), busy: !!loading }}
-      onLayout={onLayout}
       style={({ pressed }) => [
         styles.base,
-        { height: h, borderColor: filled ? 'transparent' : outline, shadowColor: filled ? VX.magenta : outline },
+        {
+          height: h,
+          backgroundColor: filled ? SHOP_PINK : 'rgba(255, 255, 255, 0.04)',
+          borderColor: filled ? 'transparent' : outline,
+          shadowColor: filled ? SHOP_PINK : outline,
+        },
         filled ? styles.filledShadow : null,
         (disabled || loading) && styles.disabled,
         pressed && styles.pressed,
         style,
       ]}
     >
-      {filled && w > 0 ? (
-        <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
-          <Defs>
-            <LinearGradient id={gid} x1="0" y1="0" x2="1" y2="0">
-              <Stop offset="0" stopColor={VX.magenta} />
-              <Stop offset="1" stopColor={VX.amber} />
-            </LinearGradient>
-          </Defs>
-          <Rect x="0" y="0" width={w} height={h} rx={10} fill={`url(#${gid})`} />
-        </Svg>
-      ) : null}
       <View style={styles.row}>
-        {loading ? <ActivityIndicator size="small" color={filled ? VX.obsidian : outline} style={styles.spinner} /> : null}
+        {loading ? <ActivityIndicator size="small" color={filled ? '#FFFFFF' : outline} style={styles.spinner} /> : null}
         <Text
           numberOfLines={1}
           adjustsFontSizeToFit
-          style={[styles.label, compact && styles.labelCompact, { color: filled ? VX.obsidian : variant === 'ghost' ? VX.text : outline }]}
+          style={[styles.label, compact && styles.labelCompact, { color: filled ? '#FFFFFF' : variant === 'ghost' ? VX.text : outline }]}
         >
           {label}
         </Text>

@@ -1,4 +1,5 @@
-import { Tabs } from 'expo-router/js-tabs';
+import { type BottomTabBarProps, Tabs } from 'expo-router/js-tabs';
+import { useCallback } from 'react';
 
 import { useColors } from '@/hooks/use-colors';
 import { TABS } from '@/navigation/tabs';
@@ -15,11 +16,12 @@ import { TabBarCollapseProvider } from './tab-bar/TabBarCollapse';
  */
 export function AppTabs() {
   const colors = useColors();
+  const renderTabBar = useCallback((props: BottomTabBarProps) => <FloatingTabBar {...props} />, []);
 
   return (
     <TabBarCollapseProvider>
       <Tabs
-        tabBar={(props) => <FloatingTabBar {...props} />}
+        tabBar={renderTabBar}
         screenOptions={{
           headerShown: false,
           sceneStyle: { backgroundColor: colors.surface.background },

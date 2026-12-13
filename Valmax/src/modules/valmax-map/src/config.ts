@@ -92,24 +92,24 @@ export interface GpsProfile {
 /** Real festival GPS: strict, high-accuracy readings only. */
 export const GPS_ONSITE: GpsProfile = {
   accuracy: 'navigation',
-  timeIntervalMs: 2000,
-  distanceIntervalM: 3,
-  maxAccuracyM: 25,
+  timeIntervalMs: 1000,
+  distanceIntervalM: 1,
+  maxAccuracyM: 35,
   smoothing: 0.4,
-  glideMs: 400,
+  glideMs: 350,
 };
 
 /**
  * "Anchor GPS here" (indoor demo): fused High accuracy every 0.5 s with no distance filter, only obvious spikes
- * (> 150 m) dropped, and no smoothing, so every indoor step shows up at once.
+ * (> 150 m) dropped, and light smoothing, so indoor steps show up quickly without the multiplied noise.
  */
 export const GPS_ANCHOR: GpsProfile = {
   accuracy: 'high',
   timeIntervalMs: 500,
   distanceIntervalM: 0,
   maxAccuracyM: 150,
-  smoothing: 1,
-  glideMs: 350,
+  smoothing: 0.5,
+  glideMs: 300,
 };
 
 /** Live GPS tracking. Calibration lives in utils/gpsCalibration.ts. */
@@ -150,14 +150,21 @@ export const DAY_NIGHT = {
 } as const;
 
 export const HEADING = {
-  minMovePx: 8,
-  minTurnDeg: 1.5,
-  stillMs: 2500,
-  compassSmoothing: 0.2,
+  minMovePxDemo: 8,
+  minMovePxLive: 18,
+  moveSmoothingLive: 0.6,
+  moveDeadbandDeg: 1.5,
+  stillMs: 2000,
+  compassSmoothing: 0.12,
+  compassDeadbandDeg: 6,
+  compassIntervalMs: 120,
   moveTurnMs: 260,
-  compassTurnMs: 220,
+  compassTurnMs: 240,
+  handoffMs: 600,
   fadeInMs: 400,
 } as const;
+
+export const WALK_PAN_MIN_DISTANCE = 12;
 
 export const RESTAURANT_FILTER = 'RESTAURANTE';
 

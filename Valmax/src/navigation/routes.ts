@@ -34,6 +34,8 @@ export const ROUTES = {
   myLineup: '/my-lineup' as Href,
   /** Daily and festival XP rankings (Profile → Leaderboard). */
   leaderboard: '/leaderboard' as Href,
+  /** All 7 festival archetypes, active status, and unlock requirements (Profile → Archetypes). */
+  archetypes: '/archetypes' as Href,
   beNibiruCapture: '/benibiru/capture' as Href,
   beNibiruInstant: (id: string) => `/benibiru/instant/${id}` as Href,
   spinWheel: '/spin-wheel' as Href,
