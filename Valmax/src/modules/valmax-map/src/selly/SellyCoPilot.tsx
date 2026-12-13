@@ -15,6 +15,7 @@ export interface SellyCoPilotProps {
   top: number;
   speaking: boolean;
   bubble: SellyBubble | null;
+  label?: string;
   onPress: () => void;
 }
 
@@ -24,7 +25,7 @@ const AVATAR = 46;
 const BUBBLE_LEFT = LEFT + BUTTON + 12;
 const SHIFT_MS = 220;
 
-export const SellyCoPilot = memo(function SellyCoPilot({ top, speaking, bubble, onPress }: SellyCoPilotProps) {
+export const SellyCoPilot = memo(function SellyCoPilot({ top, speaking, bubble, label = SELLY_COPY.open, onPress }: SellyCoPilotProps) {
   const { width } = useWindowDimensions();
   const burst = useSharedValue(0);
   const burstId = bubble?.id;
@@ -57,7 +58,7 @@ export const SellyCoPilot = memo(function SellyCoPilot({ top, speaking, bubble, 
           onPress={onPress}
           hitSlop={6}
           accessibilityRole="button"
-          accessibilityLabel={SELLY_COPY.open}
+          accessibilityLabel={label}
           style={({ pressed }) => [styles.button, { borderColor: color, shadowColor: color }, pressed && styles.pressed]}
         >
           <SellyPortrait size={AVATAR} speaking={speaking} />

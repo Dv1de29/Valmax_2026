@@ -12,6 +12,7 @@ import {
   type AspectLexicon,
   type ReviewAspect,
 } from './reviewLexicon';
+import { foldText as fold } from './textFold';
 
 export type { ReviewAspect };
 
@@ -60,7 +61,6 @@ const MAX_CHIPS = 4;
 const QUICK_MINUTES = 5;
 const SLOW_MINUTES = 15;
 
-const FOLD: Record<string, string> = { ă: 'a', â: 'a', î: 'i', ș: 's', ş: 's', ț: 't', ţ: 't', é: 'e', è: 'e', á: 'a', í: 'i', ó: 'o', ú: 'u', ü: 'u', ö: 'o' };
 
 const POSITIVE_PHRASE: Record<ReviewAspect, (strength: number) => string> = {
   food: (strength) => (strength >= 0.75 ? 'mâncare foarte bună' : 'mâncare bună'),
@@ -112,9 +112,6 @@ const NEGATIVE_CHIP: Record<ReviewAspect, Omit<SummaryChip, 'aspect' | 'tone'>> 
   stock: { icon: '⚠', label: 'Se termină devreme' },
 };
 
-function fold(text: string): string {
-  return text.toLowerCase().replace(/[ăâîșşțţéèáíóúüö]/g, (char) => FOLD[char] ?? char);
-}
 
 function tokenize(clause: string): string[] {
   return clause.split(/[^a-z0-9]+/).filter(Boolean);

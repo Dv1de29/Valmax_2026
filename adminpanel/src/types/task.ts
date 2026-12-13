@@ -61,7 +61,6 @@ export interface TaskRecord {
   estimatedMinutes: number | null;
   /** The organization's name when it's a sponsor, else null. */
   sponsorName: string | null;
-  organizationName: string;
   createdAt: string;
   updatedAt: string;
   version: number;

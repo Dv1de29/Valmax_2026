@@ -29,7 +29,13 @@ import { pickNextZone } from './logic/reveal';
 import type { SellyReaction } from './selly/sellyAssets';
 import { SellyHost, type SellyHostHandle } from './selly/SellyHost';
 import { SellySpotlight } from './selly/SellySpotlight';
+import { buildConciergeContext } from './selly/conciergeContext';
+import { SellyLiveSheet } from './selly/SellyLiveSheet';
+import { SellyPlanPill, SellyRouteBeacons, SellyRouteLine } from './selly/SellyRoute';
+import { useSellyLive } from './selly/useSellyLive';
+import { useSellyPlan } from './selly/useSellyPlan';
 import { useSellyStage } from './selly/useSellyStage';
+import type { ConciergeStop, HostConciergeContext, ValmaxMapAi } from './services/aiTypes';
 import type { ValmaxMapApi } from './services/apiTypes';
 import { FONT, VX, categoryColor } from './theme';
 import type { FestivalTaskDto, MapDemoActionGroup, MapPin, MapVariantMode, NibiruPinsFile, SecretDropDto, SheetTarget } from './types';
@@ -65,6 +71,8 @@ export interface ValmaxFestivalMapProps {
   renderPinQuests?: (pin: MapPin, leave: (go: () => void) => void) => React.ReactNode;
   /** Solid colours of the venue / package sheet, e.g. from the host app's light or dark theme. */
   sheetPalette?: SheetPalette;
+  ai?: ValmaxMapAi;
+  hostContext?: HostConciergeContext;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -92,6 +100,8 @@ export function ValmaxFestivalMap({
   onDropPress,
   renderPinQuests,
   sheetPalette,
+  ai,
+  hostContext,
   style,
 }: ValmaxFestivalMapProps) {
   const model = useMemo(() => (pinsFile ? buildMapModel(pinsFile) : DEFAULT_MAP_MODEL), [pinsFile]);
@@ -312,6 +322,47 @@ export function ValmaxFestivalMap({
     [player.anchored, player.gpsStatus, player.anchorScale],
   );
   const onReanchor = useCallback(() => void setAnchored(true), [setAnchored]);
+  const getConciergeContext = useCallback(
+    () =>
+      buildConciergeContext({
+        model,
+        insights: restaurantInsights,
+        drops: ctl.drops,
+        tasks: ctl.tasks,
+        player: getPosition(),
+        discoveredPercent: ctl.discoveredPercent,
+        xp: ctl.totalXp,
+        host: hostContext,
+        now: Date.now(),
+      }),
+    [model, restaurantInsights, ctl.drops, ctl.tasks, getPosition, ctl.discoveredPercent, ctl.totalXp, hostContext],
+  );
+  const silenceSellyClips = useCallback(() => selly.current?.silence(), []);
+  const sellyLive = useSellyLive({ ai, getContext: getConciergeContext, onSpeak: silenceSellyClips });
+  const [sellyOpen, setSellyOpen] = useState(false);
+  const planOrigin = useCallback(() => homeTarget(), [homeTarget]);
+  const sellyPlan = useSellyPlan(viewport, planOrigin);
+  const { stopSpeaking } = sellyLive;
+  const { present: presentPlan } = sellyPlan;
+  const openSellyLive = useCallback(() => setSellyOpen(true), []);
+  const closeSellyLive = useCallback(() => {
+    setSellyOpen(false);
+    stopSpeaking();
+  }, [stopSpeaking]);
+  const showSellyPlan = useCallback(
+    (stops: ConciergeStop[]) => {
+      setSellyOpen(false);
+      presentPlan(stops);
+    },
+    [presentPlan],
+  );
+  const focusSellyStop = useCallback(
+    (stops: ConciergeStop[], index: number) => {
+      setSellyOpen(false);
+      presentPlan(stops, index);
+    },
+    [presentPlan],
+  );
   const { getDiagnostics, getHeading, gpsStatus, source: locationSource } = player;
   const liveMode = walkMode ? 'WALK' : locationSource === 'anchor' ? 'ANCHOR' : locationSource === 'gps' ? 'GPS' : `GPS ${gpsStatus.toUpperCase()}`;
   const getLiveStatus = useCallback(() => {
@@ -390,6 +441,7 @@ export function ValmaxFestivalMap({
       {ctl.ripples.map((r) => (
         <UnlockRipple key={r.id} ripple={r} canvasWidth={size.width} canvasHeight={size.height} imageWidth={model.width} onDone={ctl.removeRipple} />
       ))}
+      {sellyPlan.plan ? <SellyRouteLine plan={sellyPlan.plan} size={size} imageWidth={model.width} imageHeight={model.height} /> : null}
     </>
   );
 
@@ -420,6 +472,7 @@ export function ValmaxFestivalMap({
         />
       ) : null}
       {stage.spotlight && stage.mainStage ? <SellySpotlight camera={camera} point={stage.mainStage} /> : null}
+      {sellyPlan.plan ? <SellyRouteBeacons stops={sellyPlan.plan.stops} camera={camera} /> : null}
       <PlayerDot x={player.x} y={player.y} camera={camera} imageWidth={model.width} imageHeight={model.height} heading={player.heading} source={player.source} />
     </>
   );
@@ -474,6 +527,18 @@ export function ValmaxFestivalMap({
         achievements={ctl.achievements}
         topClear={hudClear}
         controlsBottom={controlsBottom}
+        onAsk={openSellyLive}
+      />
+
+      {sellyPlan.plan ? <SellyPlanPill count={sellyPlan.plan.stops.length} top={hudClear + 4} onPress={sellyPlan.refit} onClear={sellyPlan.clear} /> : null}
+
+      <SellyLiveSheet
+        visible={sellyOpen}
+        live={sellyLive}
+        bottomInset={insets.bottom}
+        onClose={closeSellyLive}
+        onShowPlan={showSellyPlan}
+        onFocusStop={focusSellyStop}
       />
 
       {restaurantMode ? <RestaurantModePill count={restaurantCount} bottom={controlsBottom} onPress={restaurants.openList} /> : null}
@@ -481,6 +546,7 @@ export function ValmaxFestivalMap({
       <RestaurantSheet
         view={restaurants.view}
         reviews={restaurants.reviews}
+        ai={ai}
         bottomInset={insets.bottom}
         palette={sheetPalette}
         onClose={restaurants.close}

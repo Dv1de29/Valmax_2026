@@ -5,7 +5,7 @@ import type { MapAchievement } from '../types';
 import { SellyBriefingCard } from './SellyBriefingCard';
 import { SellyCoPilot, type SellyBubble } from './SellyCoPilot';
 import type { SellyClip, SellyReaction } from './sellyAssets';
-import { BRIEFING_TOUR } from './sellyScript';
+import { BRIEFING_TOUR, SELLY_COPY } from './sellyScript';
 import type { SellyStage, SellyTask } from './useSellyStage';
 import { useSellyVoice } from './useSellyVoice';
 
@@ -14,6 +14,7 @@ export interface SellyHostHandle {
   testReaction: (kind: SellyReaction) => void;
   resetIntro: () => void;
   yieldCamera: () => void;
+  silence: () => void;
 }
 
 export interface SellyHostProps {
@@ -23,6 +24,7 @@ export interface SellyHostProps {
   achievements: MapAchievement[];
   topClear: number;
   controlsBottom: number;
+  onAsk?: () => void;
 }
 
 type Mode = 'hidden' | 'card' | 'mini';
@@ -40,7 +42,7 @@ function reactionFor(event: MapAchievement): SellyReaction {
 }
 
 export const SellyHost = forwardRef<SellyHostHandle, SellyHostProps>(function SellyHost(
-  { ready, active, stage, achievements, topClear, controlsBottom },
+  { ready, active, stage, achievements, topClear, controlsBottom, onAsk },
   ref,
 ) {
   const [mode, setMode] = useState<Mode>('hidden');
@@ -164,8 +166,9 @@ export const SellyHost = forwardRef<SellyHostHandle, SellyHostProps>(function Se
       yieldCamera: () => {
         tour.current.yielded = true;
       },
+      silence: () => voice.stop(),
     }),
-    [announce, startBriefing],
+    [announce, startBriefing, voice],
   );
 
   const onClose = useCallback(() => collapse(true), [collapse]);
@@ -191,7 +194,7 @@ export const SellyHost = forwardRef<SellyHostHandle, SellyHostProps>(function Se
           onTaskPress={onTaskPress}
         />
       ) : null}
-      {mode === 'mini' ? <SellyCoPilot top={topClear + BANNER_LANE} speaking={voice.isAudible} bubble={bubble} onPress={startBriefing} /> : null}
+      {mode === 'mini' ? <SellyCoPilot top={topClear + BANNER_LANE} speaking={voice.isAudible} bubble={bubble} label={onAsk ? SELLY_COPY.ask : SELLY_COPY.open} onPress={onAsk ?? startBriefing} /> : null}
     </>
   );
 });

@@ -2,21 +2,35 @@ import { Sparkles } from 'lucide-react-native';
 import React, { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import type { DisplaySummary } from '../hooks/useRemoteReviewSummary';
 import { VX } from '../theme';
 import { reviewCountLabel } from '../utils/restaurantFormat';
-import type { ReviewSummary } from '../utils/reviewSummaryAi';
 import type { SheetPalette } from './sheetPalette';
 
-const REVEAL_MS = 320;
+export type SummaryStatus = 'ready' | 'loading' | 'updating';
 
-export function RestaurantAiSummaryCard({ summary, updating, palette }: { summary: ReviewSummary; updating: boolean; palette: SheetPalette }) {
+const REVEAL_MS = 320;
+const STATUS_LABEL: Record<Exclude<SummaryStatus, 'ready'>, string> = {
+  loading: 'Gemini AI analizează recenziile...',
+  updating: 'AI actualizează rezumatul...',
+};
+
+type RestaurantAiSummaryCardProps = {
+  summary: DisplaySummary;
+  status: SummaryStatus;
+  palette: SheetPalette;
+};
+
+export function RestaurantAiSummaryCard({ summary, status, palette }: RestaurantAiSummaryCardProps) {
   const shown = useSharedValue(1);
+  const busy = status !== 'ready';
 
   useEffect(() => {
-    shown.value = updating ? 0 : withTiming(1, { duration: REVEAL_MS });
-  }, [shown, updating]);
+    shown.value = busy ? 0 : withTiming(1, { duration: REVEAL_MS });
+  }, [shown, busy]);
 
   const fade = useAnimatedStyle(() => ({ opacity: shown.value }));
+  const gemini = summary.source === 'gemini';
 
   return (
     <View style={[styles.card, { backgroundColor: palette.surface, borderColor: VX.violet }]}>
@@ -27,28 +41,33 @@ export function RestaurantAiSummaryCard({ summary, updating, palette }: { summar
         </View>
         <Text style={[styles.basedOn, { color: palette.textMuted }]}>Bazat pe {reviewCountLabel(summary.basedOn)}</Text>
       </View>
-      {updating ? (
+      {busy ? (
         <View style={styles.updating}>
           <ActivityIndicator size="small" color={VX.violet} />
-          <Text style={[styles.updatingText, { color: palette.textMuted }]}>AI actualizează rezumatul...</Text>
+          <Text style={[styles.updatingText, { color: palette.textMuted }]}>{STATUS_LABEL[status]}</Text>
         </View>
       ) : (
         <Animated.View style={[styles.body, fade]}>
           <Text style={[styles.sentence, { color: palette.text }]}>{summary.sentence}</Text>
           {summary.chips.length > 0 ? (
             <View style={styles.chips}>
-              {summary.chips.map((chip) => {
-                const positive = chip.tone === 'positive';
-                return (
-                  <View key={chip.aspect} style={[styles.chip, { backgroundColor: positive ? palette.successSoft : VX.coralSoft }]}>
-                    <Text style={[styles.chipText, { color: positive ? palette.success : VX.coral }]}>
-                      {chip.icon} {chip.label}
-                    </Text>
-                  </View>
-                );
-              })}
+              {summary.chips.map((chip) => (
+                <View
+                  key={chip.key}
+                  style={[
+                    styles.chip,
+                    { backgroundColor: chip.tone === 'positive' ? palette.successSoft : chip.tone === 'negative' ? VX.coralSoft : palette.infoSoft },
+                  ]}>
+                  <Text style={[styles.chipText, { color: chip.tone === 'positive' ? palette.success : chip.tone === 'negative' ? VX.coral : palette.info }]}>
+                    {chip.icon} {chip.label}
+                  </Text>
+                </View>
+              ))}
             </View>
           ) : null}
+          <View style={[styles.source, { backgroundColor: gemini ? VX.violetSoft : palette.background, borderColor: palette.border }]}>
+            <Text style={[styles.sourceText, { color: gemini ? VX.violet : palette.textMuted }]}>{gemini ? '✨ Gemini AI' : '⚡ AI Offline'}</Text>
+          </View>
         </Animated.View>
       )}
     </View>
@@ -68,4 +87,6 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { height: 28, paddingHorizontal: 10, borderRadius: 14, justifyContent: 'center' },
   chipText: { fontSize: 12.5, fontWeight: '700' },
+  source: { alignSelf: 'flex-start', height: 22, paddingHorizontal: 8, borderRadius: 11, borderWidth: StyleSheet.hairlineWidth, justifyContent: 'center' },
+  sourceText: { fontSize: 11, fontWeight: '800' },
 });

@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
-import { promises as fs } from 'fs';
-import path from 'path';
 import { getAdminSession } from '@/lib/adminSession';
+import { geminiEndpoint, resolveGeminiApiKey } from '@/lib/gemini';
 import { executeMcpTool, MCP_TOOLS } from '@/lib/mcpTools';
 import {
   QUEST_FIELDS_SCHEMA,
@@ -48,7 +47,6 @@ interface GeminiResponse {
   };
 }
 
-const DEFAULT_MODEL = 'gemini-3.1-flash-lite-preview';
 const MAX_TOOL_ROUNDS = 5;
 
 const POPULATE_TASK_FORM_TOOL = {
@@ -109,35 +107,6 @@ function buildSystemInstruction(): string {
     'Always fill in a clear, creative festival title, description, appropriate points, realistic participant counts, AND both startsAt and endsAt ISO-8601 UTC timestamps (with endsAt after startsAt, defaulting to starting at the next hour and lasting 4 hours if the admin did not specify dates/times).',
     'Keep your reply concise and remind the admin to review the populated fields and click Insert Task to save.',
   ].join(' ');
-}
-
-async function readKeyFromEnvFile(filePath: string, keyNames: string[]): Promise<string | null> {
-  try {
-    const raw = await fs.readFile(filePath, 'utf-8');
-    for (const line of raw.split(/\r?\n/)) {
-      const trimmed = line.trim();
-      if (!trimmed || trimmed.startsWith('#')) continue;
-      for (const keyName of keyNames) {
-        if (trimmed.startsWith(`${keyName}=`)) {
-          const val = trimmed.slice(keyName.length + 1).trim();
-          if (val) return val;
-        }
-      }
-    }
-  } catch {
-    // file absent
-  }
-  return null;
-}
-
-async function resolveGeminiApiKey(): Promise<string | null> {
-  const envKey = process.env.GEMINI_API_KEY?.trim();
-  if (envKey) return envKey;
-
-  const localEnvKey = await readKeyFromEnvFile(path.resolve(process.cwd(), '.env.local'), ['GEMINI_API_KEY']);
-  if (localEnvKey) return localEnvKey;
-
-  return readKeyFromEnvFile(path.resolve(process.cwd(), '..', 'backend', '.env'), ['app.gemini.api-key']);
 }
 
 function sanitizeDraft(args: Record<string, unknown>): TaskDraft {
@@ -249,8 +218,7 @@ export async function POST(request: Request) {
     parts: [{ text: m.text }],
   }));
 
-  const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const endpoint = geminiEndpoint();
 
   const toolCalls: ExecutedToolTrace[] = [];
   let draftTask: TaskDraft | null = null;

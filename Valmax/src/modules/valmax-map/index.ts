@@ -40,6 +40,25 @@ export {
 } from './src/data/restaurants';
 export { summarizeReviews, ratingStats, type ReviewSummary, type SummaryChip, type RatingStats, type ReviewInput, type ReviewAspect } from './src/utils/reviewSummaryAi';
 export { RESTAURANT_FILTER } from './src/config';
+export type {
+  AiChipTone,
+  AiReviewInput,
+  ConciergeContext,
+  ConciergeDrop,
+  ConciergeLineupItem,
+  ConciergeQuest,
+  ConciergeRequest,
+  ConciergeResponse,
+  ConciergeRestaurant,
+  ConciergeStop,
+  ConciergeStopType,
+  ConciergeTurn,
+  HostConciergeContext,
+  HostLineupItem,
+  RemoteReviewSummary,
+  RestaurantSummaryRequest,
+  ValmaxMapAi,
+} from './src/services/aiTypes';
 
 export {
   API_BASE_URL,

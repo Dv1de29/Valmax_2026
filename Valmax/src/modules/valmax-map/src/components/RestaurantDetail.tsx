@@ -1,7 +1,9 @@
 import { MapPin } from 'lucide-react-native';
 import React, { useRef, useState, type ComponentRef } from 'react';
 import { Keyboard, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRemoteReviewSummary } from '../hooks/useRemoteReviewSummary';
 import type { RestaurantInsight } from '../hooks/useRestaurantReviews';
+import type { ValmaxMapAi } from '../services/aiTypes';
 import { VX } from '../theme';
 import { formatLei, formatPriceLevel, formatReviewAge } from '../utils/restaurantFormat';
 import { RestaurantAiSummaryCard } from './RestaurantAiSummaryCard';
@@ -15,6 +17,7 @@ const FOCUS_SCROLL_DELAY_MS = 300;
 
 type RestaurantDetailProps = {
   insight: RestaurantInsight;
+  ai?: ValmaxMapAi;
   updating: boolean;
   palette: SheetPalette;
   onBack?: () => void;
@@ -23,10 +26,12 @@ type RestaurantDetailProps = {
   onSubmitReview: (restaurantId: string, rating: number, text: string) => void;
 };
 
-export function RestaurantDetail({ insight, updating, palette, onBack, onClose, onShowOnMap, onSubmitReview }: RestaurantDetailProps) {
+export function RestaurantDetail({ insight, ai, updating, palette, onBack, onClose, onShowOnMap, onSubmitReview }: RestaurantDetailProps) {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const [openedAt] = useState(() => Date.now());
-  const { restaurant, reviews, stats, summary } = insight;
+  const { restaurant, reviews, stats } = insight;
+  const remote = useRemoteReviewSummary(insight, ai);
+  const status = remote.loading ? 'loading' : updating && !ai ? 'updating' : 'ready';
 
   const submit = (rating: number, text: string) => {
     Keyboard.dismiss();
@@ -52,7 +57,7 @@ export function RestaurantDetail({ insight, updating, palette, onBack, onClose, 
         onClose={onClose}
       />
 
-      <RestaurantAiSummaryCard summary={summary} updating={updating} palette={palette} />
+      <RestaurantAiSummaryCard summary={remote.summary} status={status} palette={palette} />
       <RestaurantRatingOverview stats={stats} palette={palette} />
 
       <Pressable

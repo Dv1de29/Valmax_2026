@@ -14,6 +14,7 @@ import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
 import { useSocketEvent } from '@/hooks/use-socket-event';
 import { type FestivalTaskDto, type MapDemoActionGroup, type MapPin, type SheetPalette, ValmaxFestivalMap } from '@/modules/valmax-map';
 import { ROUTES } from '@/navigation/routes';
+import { valmaxAi } from '@/services/ai/valmax-ai';
 import { useQuestBoard } from '@/pages/quests/use-quest-board';
 import { FestivalMapApi, parseMapTaskId } from '@/services/map/festival-map-api';
 import { useAppSelector } from '@/store';
@@ -21,6 +22,7 @@ import { selectCurrentUser } from '@/store/auth/auth.slice';
 import { IconButton } from '@/ui-components';
 
 import { PinQuests } from './components/PinQuests';
+import { useConciergeHostContext } from './use-concierge-host-context';
 
 type MapPageProps = {
   /** Pushed over the stack (Developer menu shortcut) instead of shown as a tab: back button, no tab bar to clear. */
@@ -64,6 +66,7 @@ export function MapPage({ pushed = false }: MapPageProps) {
 
   const userId = user?.id;
   const api = useMemo(() => (userId ? new FestivalMapApi() : undefined), [userId]);
+  const hostContext = useConciergeHostContext(Boolean(userId));
 
   // Back on the map (e.g. after scanning a task's QR), staff confirmed my activity, or a package appeared or
   // was taken by someone: reload, so the map shows it.
@@ -126,6 +129,8 @@ export function MapPage({ pushed = false }: MapPageProps) {
         demoActions={demoActions}
         renderPinQuests={api ? renderPinQuests : undefined}
         sheetPalette={sheetPalette}
+        ai={valmaxAi}
+        hostContext={hostContext}
       />
       {pushed ? (
         <View style={[styles.back, { top: insets.top + Spacing.two }]}>

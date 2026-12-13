@@ -21,12 +21,12 @@ export const BRIEFING_CAPTIONS: CaptionCue[] = [
   { at: 3.3, text: 'Ai de explorat harta, de deblocat scenele principale' },
   { at: 6.3, text: 'și de prins pachetele ascunse prin festival.' },
   { at: 8.75, text: 'Fiecare zonă descoperită îți aduce XP și recompense în aplicație.' },
-  { at: 13, text: 'Hai, dă-i drumul și ne vedem la Main Stage!' },
+  { at: 13, text: 'Hai, dă-i drumul și ne vedem la Nibiru Arena!' },
 ];
 
 export const CAPTION_KEYWORDS: { word: string; color: string }[] = [
   { word: 'pachetele ascunse', color: VX.amber },
-  { word: 'Main Stage', color: VX.magenta },
+  { word: 'Nibiru Arena', color: VX.magenta },
   { word: 'Nibiru', color: VX.cyan },
   { word: 'XP', color: VX.amber },
 ];
@@ -37,7 +37,7 @@ export const BRIEFING_TOUR: TourCue[] = [
 ];
 
 export const SELLY_TASKS: { id: SellyTaskId; label: string; target: SellyTarget; color: string }[] = [
-  { id: 'mainStage', label: 'Deblochează Main Stage', target: 'mainStage', color: VX.magenta },
+  { id: 'mainStage', label: 'Deblochează Nibiru Arena', target: 'mainStage', color: VX.magenta },
   { id: 'package', label: 'Prinde 1 Hidden Package', target: 'package', color: VX.amber },
   { id: 'explore', label: 'Descoperă 25% din hartă', target: 'nextZone', color: VX.cyan },
 ];
@@ -65,5 +65,15 @@ export const SELLY_COPY = {
   replay: 'Reia briefing-ul',
   close: 'Închide briefing-ul',
   open: 'Deschide briefing-ul Selly',
-  spotlight: 'MAIN STAGE',
+  spotlight: 'NIBIRU ARENA',
+  ask: 'Întreabă-l pe Selly AI',
 } as const;
+
+export const SELLY_LIVE_PROMPTS = [
+  'Am 40 min până la concert, mi-e foame și vreau XP',
+  'Unde mănânc bun și fără coadă acum?',
+  'Ce quest-uri și drop-uri rapide am aproape?',
+] as const;
+
+export const SELLY_LIVE_INTRO =
+  'Salut! Sunt Selly, co-pilotul tău AI la Nibiru. Întreabă-mă unde mănânci, ce quest-uri ai aproape sau cum prinzi concertul de la Nibiru Arena.';

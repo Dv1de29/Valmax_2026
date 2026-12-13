@@ -143,6 +143,22 @@ A standalone layer, separate from quests, packages, fog and landmarks.
   - The sheet shrinks to fit above the Android keyboard, and the scroll view adjusts its insets on iOS.
   - `useRestaurantMode` holds the mode's state; `RESTAURANT_FILTER`, `RESTAURANTS_UI` (in `config.ts`) and the restaurant API are exported from `index.ts`.
 
+### Real AI: Gemini summaries and Selly Live
+
+The module takes an optional `ai: ValmaxMapAi` prop (`services/aiTypes.ts`): `summarizeRestaurant` and `askConcierge`. The host app wires it to the adminpanel proxy (`/api/valmax-ai/*`, Gemini). Everything works without it.
+
+- **Restaurant summaries** (`hooks/useRemoteReviewSummary.ts`):
+  - Each restaurant's reviews go to Gemini, cached in memory by `restaurantId:reviewCount:latestReviewHash`, so reopening is instant and a new review re-queries.
+  - The card shows "Gemini AI analizează recenziile..." while it waits, then a `✨ Gemini AI` badge.
+  - Any failure or timeout (8 s) falls back to the on-device analyzer, with the badge `⚡ AI Offline`. `utils/aiCircuit.ts` skips the network for 30 s after a failure, so a dead proxy never makes the user wait.
+- **Selly Live** (`selly/SellyLiveSheet.tsx`, `useSellyLive.ts`): tapping Selly's avatar on the map opens a dark sheet with a LIVE AI badge, a voice toggle, three one-tap prompts and a text input.
+  - **Grounding:** `buildConciergeContext` sends only real data: restaurants (rating, local summary, queue signal, walking minutes), active packages, open quests, upcoming sets mapped to pins (Mainstage → Nibiru Arena; The Fool; Berăria), position, XP and coins.
+  - **Lineup:** the host's lineup is used when it starts within 12 h; otherwise `data/fallbackLineup.ts` builds sets relative to now.
+  - **Answers:** each answer is spoken in Romanian (`expo-speech`, `ro-RO`; Selly's clips are silenced first) and shows numbered stop cards. `resolveStops` keeps only ids from the context, with their coordinates.
+  - **Offline:** with no AI, `conciergeFallback.ts` picks the stops itself from the same context: best restaurant by rating and queue, nearest package or quest, and the set that fits the time budget.
+- **Plan on the map** (`selly/SellyRoute.tsx`, `useSellyPlan.ts`): "Arată planul pe hartă" frames the stops with `MapViewport.fitTo`; tapping a stop card focuses on it. Numbered beacons and a dashed cyan route from the player show in every filter mode, with a "Planul lui Selly · N opriri · ✕" pill (tap it to re-frame).
+- `ModalSheet` (`components/ModalSheet.tsx`) is the shared Modal bottom-sheet shell (restaurants, Selly Live).
+
 ### Selly, the festival host
 
 `src/selly/` adds a voiced host on top of the map. The first time the map opens, her **briefing card** slides up above the tab bar and zoom buttons. It shows Romanian captions timed to `briefing.mp3`, an equalizer that moves only while you can hear her, mute / replay / ✕ controls, and three daily task pills (Main Stage, 1 Hidden Package, 25 % of the map) that tick off live. Tapping a pill folds the card and flies the map to that goal. A flag in AsyncStorage (`valmax-map/selly-intro/v1`) stops the briefing from replaying on every visit, and Reset Fog clears it.

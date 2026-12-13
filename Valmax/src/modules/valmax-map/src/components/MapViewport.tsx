@@ -11,12 +11,17 @@ export interface CanvasSize {
   height: number;
 }
 
+const FIT_FILL = 0.62;
+const FIT_MAX_ZOOM = 2.4;
+const FIT_MS = 750;
+
 export interface MapViewportHandle {
   zoomIn: () => void;
   zoomOut: () => void;
   recenter: () => void;
   /** Centre the given map point (percent of the image) in the visible area, optionally zooming. */
   focusOn: (xPercent: number, yPercent: number, zoom?: number, durationMs?: number) => void;
+  fitTo: (points: MapPoint[], maxZoom?: number) => void;
 }
 
 export interface MapPressEvent {
@@ -286,8 +291,24 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
         const t = translationFor({ xPercent, yPercent }, target);
         animateTo(target, t.x, t.y, durationMs ? { duration: durationMs, easing: Easing.inOut(Easing.cubic) } : TIMING);
       },
+      fitTo: (points: MapPoint[], maxTarget: number = FIT_MAX_ZOOM) => {
+        const d = dims.value;
+        if (points.length === 0 || d.cw <= 0) return;
+        const xs = points.map((p) => p.xPercent);
+        const ys = points.map((p) => p.yPercent);
+        const minX = Math.min(...xs);
+        const maxX = Math.max(...xs);
+        const minY = Math.min(...ys);
+        const maxY = Math.max(...ys);
+        const spanW = ((maxX - minX) / 100) * d.cw;
+        const spanH = ((maxY - minY) / 100) * d.ch;
+        const fit = Math.min(((d.right - d.left) * FIT_FILL) / Math.max(spanW, 1), ((d.bottom - d.top) * FIT_FILL) / Math.max(spanH, 1));
+        const target = clampW(Math.min(fit, maxTarget), minZoom, maxZoom);
+        const t = translationFor({ xPercent: (minX + maxX) / 2, yPercent: (minY + maxY) / 2 }, target);
+        animateTo(target, t.x, t.y, { duration: FIT_MS, easing: Easing.inOut(Easing.cubic) });
+      },
     }),
-    [animateTo, maxZoom, minZoom, recenter, scale, translationFor, zoomBy, zoomStep],
+    [animateTo, dims, maxZoom, minZoom, recenter, scale, translationFor, zoomBy, zoomStep],
   );
 
   // mouse wheel / trackpad pinch (web), zooming around the cursor

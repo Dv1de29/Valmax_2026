@@ -20,6 +20,15 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Valmax attendee AI proxy
+
+Two public endpoints for the attendee app (no admin session, CORS `*`, about 40 requests per minute per IP), backed by the same Gemini key and model as the admin assistant (`src/lib/gemini.ts`):
+
+- `POST /api/valmax-ai/restaurant-summary` `{ restaurantName, category, priceLevel, reviews: [{ author, rating, text }] }` → `{ summary, chips: [{ label, tone }] }`: a Google Maps-style Romanian summary of the reviews.
+- `POST /api/valmax-ai/concierge` `{ message, history?, context }` → `{ reply, recommendations: [{ id, type, name, subtitle, x, y }] }`: Selly, grounded only in the `context` the app sends. Recommendations whose id isn't in the context are dropped, and coordinates always come from the context.
+
+The key is read from `GEMINI_API_KEY` (environment or `adminpanel/.env.local`) or `app.gemini.api-key` in `backend/.env`; `GEMINI_MODEL` overrides the model. Without a key both endpoints answer 503, and the app falls back to its on-device logic. Run with `npm run dev` (port 3000) on the laptop the phone reaches.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

@@ -11,21 +11,20 @@ import { Platform } from 'react-native';
  */
 const API_PREFIX = '/api';
 const BACKEND_PORT = 8080;
-const HOST_FALLBACK_ANDROID = `http://10.0.2.2:${BACKEND_PORT}`;
-const HOST_FALLBACK_LOCAL = `http://localhost:${BACKEND_PORT}`;
 
-/** `http://<dev server host>:8080` in a native dev build, e.g. from `hostUri` `10.141.167.203:8081`; else null. */
-function devServerBackend(): string | null {
+export function devServerOrigin(port: number): string | null {
   if (!__DEV__ || Platform.OS === 'web') return null;
   const host = Constants.expoConfig?.hostUri?.split(':')[0];
-  return host ? `http://${host}:${BACKEND_PORT}` : null;
+  return host ? `http://${host}:${port}` : null;
+}
+
+export function localOrigin(port: number): string {
+  return Platform.OS === 'android' ? `http://10.0.2.2:${port}` : `http://localhost:${port}`;
 }
 
 /** Backend origin without a trailing slash, e.g. `http://192.168.1.20:8080`. */
 export const API_HOST =
-  process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, '') ||
-  devServerBackend() ||
-  (Platform.OS === 'android' ? HOST_FALLBACK_ANDROID : HOST_FALLBACK_LOCAL);
+  process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, '') || devServerOrigin(BACKEND_PORT) || localOrigin(BACKEND_PORT);
 
 /** Base URL for API calls, including the `/api` prefix. */
 export const API_URL = `${API_HOST}${API_PREFIX}`;
