@@ -1,31 +1,9 @@
 import { NextResponse } from 'next/server';
-import { promises as fs } from 'fs';
-import path from 'path';
-import crypto from 'crypto';
-import { TASK_CATEGORIES, TASK_TYPES, type TaskCategory, type TaskRecord, type TaskType } from '@/types/task';
-import { getAdminSession } from '@/lib/adminSession';
+import { TASK_TYPES, type TaskRecord, type TaskType } from '@/types/task';
+import { getAdminSession, getBackendUrl } from '@/lib/adminSession';
+import { parseQuestFields } from '@/lib/questFields';
 
-interface TasksStore {
-  tasks: TaskRecord[];
-}
-
-const TASKS_PATH = path.join(process.cwd(), 'data', 'tasks.json');
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-async function readStore(): Promise<TasksStore> {
-  try {
-    const raw = await fs.readFile(TASKS_PATH, 'utf-8');
-    const parsed = JSON.parse(raw) as Partial<TasksStore>;
-    return { tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [] };
-  } catch {
-    return { tasks: [] };
-  }
-}
-
-async function writeStore(store: TasksStore): Promise<void> {
-  await fs.mkdir(path.dirname(TASKS_PATH), { recursive: true });
-  await fs.writeFile(TASKS_PATH, JSON.stringify(store, null, 2), 'utf-8');
-}
 
 function parseOptionalInstant(value: unknown, fieldName: string): { value: string | null; error?: string } {
   if (value === null || value === undefined || value === '') {
@@ -43,8 +21,24 @@ export async function GET() {
   if (!session) {
     return NextResponse.json({ error: 'Admin authentication required.' }, { status: 401 });
   }
-  const store = await readStore();
-  return NextResponse.json(store);
+
+  const backendUrl = getBackendUrl();
+  try {
+    const res = await fetch(`${backendUrl}/api/tasks?includeInactive=true`, {
+      headers: { Authorization: `Bearer ${session.accessToken}` },
+      cache: 'no-store',
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return NextResponse.json(
+        { error: data.message || data.error || 'Failed to load tasks from backend.' },
+        { status: res.status },
+      );
+    }
+    return NextResponse.json({ tasks: data as TaskRecord[] });
+  } catch {
+    return NextResponse.json({ error: `Cannot reach backend at ${backendUrl}.` }, { status: 502 });
+  }
 }
 
 export async function POST(request: Request) {
@@ -65,14 +59,6 @@ export async function POST(request: Request) {
       );
     }
     const type: TaskType = matchedType;
-
-    const category = String(body?.category ?? 'main').trim().toLowerCase() as TaskCategory;
-    if (!TASK_CATEGORIES.includes(category)) {
-      return NextResponse.json(
-        { error: `Invalid category. Allowed values: ${TASK_CATEGORIES.join(', ')}.` },
-        { status: 400 },
-      );
-    }
 
     const title = String(body?.title ?? '').trim();
     if (!title) {
@@ -132,31 +118,48 @@ export async function POST(request: Request) {
     }
 
     const active = typeof body?.active === 'boolean' ? body.active : true;
-    const now = new Date().toISOString();
+    const quest = parseQuestFields(body ?? {});
+    if ('error' in quest) {
+      return NextResponse.json({ error: quest.error }, { status: 400 });
+    }
+    const backendUrl = getBackendUrl();
 
-    const task: TaskRecord = {
-      id: crypto.randomUUID(),
-      type,
-      category,
-      title,
-      description,
-      points,
-      locationId,
-      minParticipants,
-      maxParticipants,
-      startsAt: startsAtResult.value,
-      endsAt: endsAtResult.value,
-      active,
-      createdAt: now,
-      updatedAt: now,
-      version: 0,
-    };
+    let res: Response;
+    try {
+      res = await fetch(`${backendUrl}/api/tasks`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.accessToken}`,
+        },
+        body: JSON.stringify({
+          type,
+          title,
+          description,
+          points,
+          locationId,
+          minParticipants,
+          maxParticipants,
+          startsAt: startsAtResult.value,
+          endsAt: endsAtResult.value,
+          active,
+          ...quest.value,
+        }),
+        cache: 'no-store',
+      });
+    } catch {
+      return NextResponse.json({ error: `Cannot reach backend at ${backendUrl}.` }, { status: 502 });
+    }
 
-    const store = await readStore();
-    store.tasks.unshift(task);
-    await writeStore(store);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return NextResponse.json(
+        { error: data.message || data.error || 'Failed to insert task into backend.' },
+        { status: res.status },
+      );
+    }
 
-    return NextResponse.json({ task }, { status: 201 });
+    return NextResponse.json({ task: data as TaskRecord }, { status: 201 });
   } catch {
     return NextResponse.json({ error: 'Failed to parse request payload.' }, { status: 400 });
   }

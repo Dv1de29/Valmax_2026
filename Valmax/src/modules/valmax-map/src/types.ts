@@ -108,6 +108,20 @@ export interface RevealCircle {
 
 export type MapVariant = 'night' | 'day';
 
+export type MapVariantMode = 'auto' | MapVariant;
+
+export interface MapDemoAction {
+  key: string;
+  label: string;
+  onPress: () => void;
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'success';
+}
+
+export interface MapDemoActionGroup {
+  title: string;
+  actions: MapDemoAction[];
+}
+
 /** 'ALL' | 'QUESTS' | 'DROPS' | any official category string from nibiru_pins.json. */
 export type MapFilter = string;
 
@@ -237,3 +251,5 @@ export interface RippleItem {
 }
 
 export type SheetTarget = { kind: 'pin'; pinId: string } | { kind: 'drop'; dropId: string };
+
+export type MapAchievement = { kind: 'zone'; pinId: string; nonce: number } | { kind: 'package'; dropId: string; nonce: number };

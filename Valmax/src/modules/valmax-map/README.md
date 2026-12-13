@@ -8,12 +8,13 @@ It works as soon as you add it to a project: `USE_MOCK_API = true` runs everythi
 valmax-map-rn/
 ├── index.ts                      public exports
 ├── assets/                       nibiru_map_night.webp · nibiru_map_day.webp · nibiru_map_fog.webp · nibiru_pins.json
+│   └── selly/                    briefing.mp3 · zone-unlock.mp3 · package-found.mp3 · selly-avatar.png (each optional)
 └── src/
     ├── ValmaxFestivalMap.tsx     <ValmaxFestivalMap /> (puts everything together)
     ├── components/
     │   ├── MapViewport.tsx       one canvas box locked to 2400:1500, auto cover / contain fit, UI-thread pinch + pan, wheel zoom, clamped pan, + / − / recenter, Walk Mode taps
     │   ├── FogOfWarLayer.tsx     neon map <Image> + fog SVG <Mask> with soft <RadialGradient> reveals, same pixel box
-    │   ├── PlayerDot.tsx         pulsing cyan/magenta player marker
+    │   ├── PlayerDot.tsx         pulsing cyan/magenta player marker with a heading arrow and vision cone
     │   ├── UnlockRipple.tsx      neon shockwave when a zone unlocks / a package is collected
     │   ├── PinOverlay.tsx        markers that stay the same size on screen + rules that hide clutter
     │   ├── SecretDropsLayer.tsx  pulsing "?" radar pings drawn above the fog
@@ -27,6 +28,7 @@ valmax-map-rn/
     │   ├── useExploration.ts     walked trail + zone reveals → % DISCOVERED over the festival fence (saved locally)
     │   ├── useFestivalLocation.ts live GPS (filtered + smoothed), off-site handling, "Anchor GPS here" (10x / 25x / 50x)
     │   └── useSimulatedWalk.ts   Walk Mode: tap / hold, "Walk here", arrows / WASD
+    ├── selly/                    Selly, the voiced festival host: briefing card, co-pilot avatar, reactions, camera tour
     ├── services/valmaxMapApi.ts  API_BASE_URL · USE_MOCK_API · HTTP client · demo fallback
     ├── services/mockMapBackend.ts demo backend (same rules as the real one), state saved locally
     ├── services/progressStorage.ts AsyncStorage (localStorage on web) helpers
@@ -39,15 +41,15 @@ valmax-map-rn/
 
 ## 1. Install
 
-The module needs four native libraries.
+The module needs six native libraries.
 
 **Expo (SDK 50+)**
 
 ```bash
-npx expo install react-native-gesture-handler react-native-reanimated react-native-svg expo-location @react-native-async-storage/async-storage
+npx expo install react-native-gesture-handler react-native-reanimated react-native-svg expo-location @react-native-async-storage/async-storage expo-audio lucide-react-native
 ```
 
-For development builds, add the `expo-location` config plugin with a `locationWhenInUsePermission` text to `app.json` (Expo Go needs nothing).
+For development builds, add the `expo-location` config plugin with a `locationWhenInUsePermission` text to `app.json` (Expo Go needs nothing). Selly only plays audio, so configure the `expo-audio` plugin with `microphonePermission: false`, `recordAudioAndroid: false` and `enableBackgroundPlayback: false`.
 
 On Expo SDK 54+ with Reanimated 4, Expo also installs `react-native-worklets`, so you don't need to do anything extra. Run `npx expo prebuild` (or use a development build) if you're not using Expo Go.
 
@@ -87,11 +89,12 @@ export default function MapScreen() {
 | prop | default | |
 |---|---|---|
 | `api` | shared `valmaxMapApi` | your own `createValmaxMapApi({...})` client |
-| `initialVariant` | `'night'` | `'night'` or `'day'` artwork |
+| `initialVariant` | `'auto'` | `'auto'` follows the device clock (day 07:00–19:59, night 20:00–06:59, re-checked every minute and on returning to the app); `'day'` or `'night'` starts pinned to that artwork. The HUD ☀/☾ button pins a theme for the session; DEMO drawer → Map theme → AUTO or Reset Fog returns to local time |
 | `fit` | `'auto'` | `'auto'`: `'cover'` on portrait / narrow screens (full-bleed, the HUD floats over the map, opens centred on the player), `'contain'` on wide ones (the whole festival below the HUD). Max zoom is 3.5× the cover size either way |
 | `showDemoControls` | `true` | DEMO pill + organizer drawer |
 | `safeAreaInsets` | iOS 47/34, Android status bar | system insets: pass `useSafeAreaInsets()` if you use safe-area-context |
 | `bottomOverlay` | `0` | floating UI over the bottom of the map above the safe area, e.g. a floating tab bar's height + gaps |
+| `active` | `true` | whether the screen is focused: `false` stops Selly's voice and folds her card into the avatar |
 | `pinsFile` | bundled JSON | a newer `nibiru_pins.json` from the backend |
 | `onPinPress`, `onDropPress` | – | analytics / navigation callbacks |
 
@@ -112,13 +115,22 @@ Exports: `gpsToMap(lat, lng)`, `mapToGps(xPercent, yPercent)`, `distanceMeters(.
 - **Live GPS** (`useFestivalLocation`): asks for foreground permission, then `watchPositionAsync` (BestForNavigation, every 2 s / 3 m). Readings worse than 25 m accuracy are dropped and the rest are smoothed (EMA), so the dot glides. Inside the fence (or within 30 m of it, since the entrances sit on the fence line) GPS drives the player: the trail grows every 1.5 % of the map width (36 px ≈ 13 m) inside the fence, and pins unlock within their real-world proximity.
 - **Off-site** (e.g. at a hackathon in Bucharest): an `OFF-SITE` pill shows in the HUD, the dot stays put, and Walk Mode keeps working. With no permission or no geolocation (e.g. desktop web, plain-http LAN) the player is simulated.
 - **Anchor GPS here** (DEMO drawer): your current real position becomes the North Entrance, and one real metre counts 25 m on the map by default (presets 10x / 25x / 50x; switching keeps the dot where it is), so a short walk in a room crosses Nibiru with live GPS. The HUD shows `ANCHOR 25X`. **Re-anchor here** resets the origin to where you stand. While anchored, GPS uses the indoor `GPS_ANCHOR` profile (`config.ts`): fused High accuracy (BestForNavigation can stall waiting for satellites indoors on Android), every 0.5 s with no distance filter, readings up to 150 m accepted (only spikes dropped) and no smoothing, and the dot glides to each fix in 350 ms. Real festival GPS keeps the strict `GPS_ONSITE` profile (BestForNavigation, 2 s / 3 m, ≤ 25 m, EMA). The drawer's diagnostics line (`GPS ANCHOR: 0.4s ago · ±18m · os 0.2s · dropped 0`) tells app delay from hardware delay: `ago` is time since the last accepted fix, `os` how old that fix already was when it reached the app.
+- **Heading arrow** (`usePlayerHeading`): the player marker shows which way you're going. Every position change of more than 8 px (GPS, anchored GPS or demo walking) points it along the movement (`atan2(dy, dx)` on the map); jumps such as Reset Fog or a GPS hand-over keep the old heading. While GPS drives the dot and you've stood still for 2.5 s, the compass (`watchHeadingAsync`, true north when available) takes over, low-pass filtered and converted to a map angle by `bearingToMapAngle` through the calibration's local mapping (north points up-left on this render, and north and east aren't at right angles on it). Web, Walk Mode and phones without a compass keep the last movement heading. Turns animate along the shorter way round (359° → 0° is a 1° turn). Tuning is in `HEADING` in `config.ts`.
 - **WALK** (HUD) or the drawer's Walk Mode switch: tap or hold the map to walk the dot there, or use the arrow keys / WASD on web. GPS is ignored while it's on. Tapping a marker still opens it.
 - **Saved progress:** the walked trail (and Unlock 100 %) and the demo backend's state (unlocked zones, XP, quests, packages) are saved with AsyncStorage (localStorage on web), so they survive reloads. **Reset Fog** clears both.
 - Unlock proofs sent to the backend: `{ "method": "GEOFENCE", "location": {...} }` with real on-site GPS, `{ "method": "DEMO" }` when simulated or anchored.
 
+### Selly, the festival host
+
+`src/selly/` adds a voiced host on top of the map. The first time the map opens, her **briefing card** slides up above the tab bar and zoom buttons. It shows Romanian captions timed to `briefing.mp3`, an equalizer that moves only while you can hear her, mute / replay / ✕ controls, and three daily task pills (Main Stage, 1 Hidden Package, 25 % of the map) that tick off live. Tapping a pill folds the card and flies the map to that goal. A flag in AsyncStorage (`valmax-map/selly-intro/v1`) stops the briefing from replaying on every visit, and Reset Fog clears it.
+
+While the briefing plays, the camera pans to the nearest Hidden Package at 6.6 s and to Main Stage (pin `A`, `MAIN_STAGE_PIN_ID`) with a pulsing ring at 8.7 s, then returns to the player. Any drag, pinch, wheel or zoom button press cancels the remaining moves (`onUserGesture` on `MapViewport`), and the audio keeps going. After the briefing, Selly sits as a round **co-pilot** avatar under the HUD (below the banner lane). Tapping it replays the briefing. Landmark unlocks and package collects (`ctl.achievements`, an event log read by nonce so events in the same tick aren't lost) play `zone-unlock.mp3` / `package-found.mp3`, pulse her ring and show a 3-second speech bubble that never takes touches.
+
+`sellyAssets.ts` loads exactly `selly-avatar.png`, `briefing.mp3`, `zone-unlock.mp3` and `package-found.mp3` from `assets/selly/` with `require.context`, so any of them may be missing. Names must match exactly; `selly-avatar.png.jpeg`, for example, is ignored. The avatar is shown cropped to a circle, so use a square head-and-shoulders photo. Without the avatar, a neon "S" shows instead. Without a clip, captions run on a timer. Dropping a file in picks it up with no code change. All Selly audio goes through one module-level channel in `useSellyVoice`, so two clips can never play together, even with two maps mounted. A new clip first stops the old player with `pause()`, `remove()` and `release()`; on native, `remove()` alone does not stop playback. Each clip holds a token, so late callbacks are ignored. Reactions never interrupt each other. While one plays, a different one waits in a one-slot queue and starts 250 ms after the first ends. A repeat of the same line is dropped, as is the same line within 2.5 s of the last. Replay, ✕, Mute and leaving the tab clear the queue. The voice plays with the iPhone silent switch on (`playsInSilentMode`) and, on web, shows "tap ▶" instead of trying blocked autoplay. Captions, tour cues and copy live in `sellyScript.ts`.
+
 ### Use the pieces directly
 
-`index.ts` also exports `useValmaxMap`, `useFestivalLocation`, `useSimulatedWalk`, `useExploration`, `MapViewport`, `PlayerDot`, `FogOfWarLayer`, `PinOverlay`, `SecretDropsLayer`, `VenueBottomSheet`, `ValmaxHud`, `UnlockBanner`, `DemoDrawer`, the model (`DEFAULT_MAP_MODEL`, `buildMapModel`, `FESTIVAL_GROUNDS`), the calibration (`gpsToMap`, `mapToGps`, `distanceMeters`, `isInsideFestivalBounds`, `GROUND_CONTROL_POINTS`, `CALIBRATION`), the images (`MAP_IMAGES`), the palette (`VALMAX_COLORS`) and every type.
+`index.ts` also exports `useValmaxMap`, `useFestivalLocation`, `useSimulatedWalk`, `usePlayerHeading`, `useExploration`, `MapViewport`, `PlayerDot`, `FogOfWarLayer`, `PinOverlay`, `SecretDropsLayer`, `VenueBottomSheet`, `ValmaxHud`, `UnlockBanner`, `DemoDrawer`, the model (`DEFAULT_MAP_MODEL`, `buildMapModel`, `FESTIVAL_GROUNDS`), the calibration (`gpsToMap`, `mapToGps`, `bearingToMapAngle`, `distanceMeters`, `isInsideFestivalBounds`, `GROUND_CONTROL_POINTS`, `CALIBRATION`), the images (`MAP_IMAGES`), the palette (`VALMAX_COLORS`) and every type.
 
 ## 3. How the map works
 
@@ -282,7 +294,7 @@ The quests in `src/data/questSeeds.ts` (77 tasks across the official venues and 
 
 ## 6. Pitch demo script
 
-1. Open the map. The whole festival fits on screen; only Acces Rapid Nord is revealed (**3.1 % DISCOVERED**) and the player dot stands at the entrance.
+1. Open the map. The whole festival fits on screen; only Acces Rapid Nord is revealed (**3.1 % DISCOVERED**) and the player dot stands at the entrance. Selly's briefing plays (replay it anytime from **DEMO → REPLAY SELLY BRIEFING**; **TEST UNLOCK VOICE** / **TEST PACKAGE VOICE** fire her reactions).
 2. Tap **WALK**, then tap next to **Nibiru Arena**. The dot walks there, clearing a trail through the fog; zones it passes unlock on the way, and at the Arena a shockwave plays and the toast reads `ZONE UNLOCKED // NIBIRU ARENA +250 XP`.
 3. Tap the Arena pin, claim a quest, then complete it (`TASK COMPLETE … +150 XP`).
 4. Tap **DEMO**, then **SIMULATE CROWD BOTTLENECK AT ARENA → SPAWN SECRET DROP**. The map flies to a new pulsing **SECRET DROP** (200 XP × 2) in a fogged area.

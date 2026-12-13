@@ -39,8 +39,10 @@ class DevQrCodeTests {
 
         mockMvc.perform(get("/api/dev/tasks/qr/codes").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.title == 'Find the hidden Valmax sign')].organizationName").value("Valmax Festival"))
-                .andExpect(jsonPath("$[?(@.title == 'Find the hidden Valmax sign')].location.pinId").value("B"))
+                .andExpect(jsonPath("$[?(@.title == 'Find the hidden Valmax sign')].organizationName")
+                        .value(Matchers.contains("Valmax Festival")))
+                .andExpect(jsonPath("$[?(@.title == 'Find the hidden Valmax sign')].location.pinId")
+                        .value(Matchers.contains("B")))
                 .andExpect(jsonPath("$[*].link").value(Matchers.everyItem(Matchers.startsWith("valmax://tasks/qr/"))));
     }
 }

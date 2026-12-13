@@ -6,6 +6,7 @@ import type { MapModel } from '../data/pins';
 import type { Point } from '../logic/geometry';
 import type { GpsStatus, LocationSource, PlayerFix, VerificationProofDto } from '../types';
 import { FESTIVAL_CENTER, NORTH_ENTRANCE, distanceMeters, gpsToPx, metersOutsideFestival, type LatLng } from '../utils/gpsCalibration';
+import { usePlayerHeading, type PlayerHeading } from './usePlayerHeading';
 import { useSimulatedWalk } from './useSimulatedWalk';
 
 export interface UseFestivalLocationOptions {
@@ -36,6 +37,7 @@ export interface FestivalLocation {
   /** Player position in source-image px, animated on the UI thread (drives the dot). */
   x: SharedValue<number>;
   y: SharedValue<number>;
+  heading: PlayerHeading;
   source: LocationSource;
   /** Status of the (anchored, when anchored) GPS position. */
   gpsStatus: GpsStatus;
@@ -101,6 +103,15 @@ export function useFestivalLocation({ model, start, walkMode, onFix }: UseFestiv
     sourceRef.current = source;
   });
 
+  const { heading, track } = usePlayerHeading(source !== 'demo');
+  const report = useCallback(
+    (fix: PlayerFix) => {
+      track(fix, fix.jump);
+      onFixRef.current(fix);
+    },
+    [track],
+  );
+
   const { stop: stopWalking, walkTo: walkerTo, clamp } = useSimulatedWalk({
     model,
     x,
@@ -110,7 +121,7 @@ export function useFestivalLocation({ model, start, walkMode, onFix }: UseFestiv
     onStep: (p) => {
       gpsDriving.current = false;
       pos.current = p;
-      onFixRef.current({ x: p.x, y: p.y, proof: DEMO_PROOF });
+      report({ x: p.x, y: p.y, proof: DEMO_PROOF });
     },
   });
 
@@ -142,9 +153,9 @@ export function useFestivalLocation({ model, start, walkMode, onFix }: UseFestiv
       const proof: VerificationProofDto = a
         ? DEMO_PROOF
         : { method: 'GEOFENCE', location: { latitude: reading.lat, longitude: reading.lng, accuracyMeters: reading.accuracy } };
-      onFixRef.current({ x: p.x, y: p.y, proof, jump });
+      report({ x: p.x, y: p.y, proof, jump });
     },
-    [stopWalking, x, y],
+    [report, stopWalking, x, y],
   );
 
   /** Anti-jitter: drop imprecise readings, then (on site only) an exponential moving average. */
@@ -268,9 +279,9 @@ export function useFestivalLocation({ model, start, walkMode, onFix }: UseFestiv
       x.value = p.x;
       y.value = p.y;
       pos.current = p;
-      onFixRef.current({ x: p.x, y: p.y, proof: DEMO_PROOF, jump: true });
+      report({ x: p.x, y: p.y, proof: DEMO_PROOF, jump: true });
     },
-    [clamp, stopWalking, x, y],
+    [clamp, report, stopWalking, x, y],
   );
 
   const getPosition = useCallback(() => pos.current, []);
@@ -280,6 +291,7 @@ export function useFestivalLocation({ model, start, walkMode, onFix }: UseFestiv
   return {
     x,
     y,
+    heading,
     source,
     gpsStatus,
     getGpsPosition,

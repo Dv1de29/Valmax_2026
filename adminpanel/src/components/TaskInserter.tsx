@@ -1,10 +1,14 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
+  QUEST_BOARD_TYPES,
   TASK_CATEGORIES,
+  TASK_DIFFICULTIES,
   TASK_TYPES,
   type TaskCategory,
+  type TaskDifficulty,
+  type TaskDraft,
   type TaskType,
 } from "@/types/task";
 import styles from "./TaskInserter.module.css";
@@ -21,7 +25,20 @@ interface TaskFormState {
   startsAt: string;
   endsAt: string;
   active: boolean;
+  featured: boolean;
+  secret: boolean;
+  /** "" = not rated. */
+  difficulty: TaskDifficulty | "";
+  estimatedMinutes: string;
+  sponsorName: string;
 }
+
+const DIFFICULTY_LABELS: Record<TaskDifficulty | "", string> = {
+  "": "Not set",
+  EASY: "Easy",
+  MEDIUM: "Medium",
+  HARD: "Hard",
+};
 
 interface FeedbackMessage {
   type: "success" | "error";
@@ -29,7 +46,7 @@ interface FeedbackMessage {
 }
 
 const INITIAL_FORM: TaskFormState = {
-  type: "Treasure Hunt",
+  type: "QR Code",
   category: "main",
   title: "",
   description: "",
@@ -40,6 +57,11 @@ const INITIAL_FORM: TaskFormState = {
   startsAt: "",
   endsAt: "",
   active: true,
+  featured: false,
+  secret: false,
+  difficulty: "",
+  estimatedMinutes: "",
+  sponsorName: "",
 };
 
 function toUtcIsoOrNull(localDateTime: string): string | null {
@@ -49,10 +71,63 @@ function toUtcIsoOrNull(localDateTime: string): string | null {
   return parsed.toISOString();
 }
 
-export function TaskInserter() {
+function toLocalDateTimeInput(isoValue?: string): string {
+  if (!isoValue) return "";
+  const parsed = new Date(isoValue);
+  if (Number.isNaN(parsed.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())}T${pad(parsed.getHours())}:${pad(parsed.getMinutes())}`;
+}
+
+export interface IncomingTaskDraft {
+  version: number;
+  data: TaskDraft;
+}
+
+interface TaskInserterProps {
+  draftTask?: IncomingTaskDraft | null;
+  onTaskCreated?: () => void;
+}
+
+export function TaskInserter({ draftTask, onTaskCreated }: TaskInserterProps = {}) {
   const [form, setForm] = useState<TaskFormState>(INITIAL_FORM);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<FeedbackMessage | null>(null);
+
+  useEffect(() => {
+    if (!draftTask) return;
+    const d = draftTask.data;
+    setForm({
+      type: d.type ?? INITIAL_FORM.type,
+      category: d.category ?? INITIAL_FORM.category,
+      title: d.title ?? "",
+      description: d.description ?? "",
+      points: d.points !== undefined ? String(d.points) : INITIAL_FORM.points,
+      locationId: d.locationId ?? "",
+      minParticipants:
+        d.minParticipants !== undefined
+          ? String(d.minParticipants)
+          : INITIAL_FORM.minParticipants,
+      maxParticipants:
+        d.maxParticipants !== undefined
+          ? String(d.maxParticipants)
+          : d.minParticipants !== undefined
+            ? String(d.minParticipants)
+            : INITIAL_FORM.maxParticipants,
+      startsAt: toLocalDateTimeInput(d.startsAt),
+      endsAt: toLocalDateTimeInput(d.endsAt),
+      active: d.active ?? true,
+      featured: d.featured ?? false,
+      secret: d.secret ?? false,
+      difficulty: d.difficulty ?? "",
+      estimatedMinutes: d.estimatedMinutes !== undefined ? String(d.estimatedMinutes) : "",
+      sponsorName: d.sponsorName ?? "",
+    });
+    setFeedback({
+      type: "success",
+      text: "AI populated the task fields below. Review or edit them, then click Insert Task to save.",
+    });
+  }, [draftTask]);
 
   const updateField = <K extends keyof TaskFormState>(
     key: K,
@@ -95,6 +170,12 @@ export function TaskInserter() {
       return;
     }
 
+    const estimatedMinutes = form.estimatedMinutes.trim() ? Number(form.estimatedMinutes) : null;
+    if (estimatedMinutes !== null && (!Number.isInteger(estimatedMinutes) || estimatedMinutes < 1)) {
+      setFeedback({ type: "error", text: "Estimated minutes must be a whole number of at least 1." });
+      return;
+    }
+
     const startsAt = toUtcIsoOrNull(form.startsAt);
     const endsAt = toUtcIsoOrNull(form.endsAt);
     if (startsAt && endsAt && endsAt < startsAt) {
@@ -119,6 +200,11 @@ export function TaskInserter() {
           startsAt,
           endsAt,
           active: form.active,
+          featured: form.featured,
+          secret: form.secret,
+          difficulty: form.difficulty || null,
+          estimatedMinutes,
+          sponsorName: form.sponsorName.trim() || null,
         }),
       });
 
@@ -131,9 +217,10 @@ export function TaskInserter() {
       } else {
         setFeedback({
           type: "success",
-          text: `Inserted ${data.task.category} task ${data.task.id} (${data.task.type}).`,
+          text: `Inserted task "${data.task.title}" (${data.task.type}) — ID ${data.task.id}.`,
         });
         setForm(INITIAL_FORM);
+        onTaskCreated?.();
       }
     } catch {
       setFeedback({
@@ -341,6 +428,102 @@ export function TaskInserter() {
             />
           </div>
         </div>
+
+        <fieldset className={styles.questBoard}>
+          <legend className={styles.label}>App quest board</legend>
+          {!QUEST_BOARD_TYPES.includes(form.type) && (
+            <span className={styles.helperText}>
+              Only {QUEST_BOARD_TYPES.join(", ")} tasks appear on the app&apos;s Quests board; these
+              fields are saved but players won&apos;t see this task there.
+            </span>
+          )}
+
+          <div className={styles.field}>
+            <span className={styles.label}>Difficulty</span>
+            <div className={styles.segmentRow} role="radiogroup" aria-label="Difficulty">
+              {(["", ...TASK_DIFFICULTIES] as const).map((difficulty) => {
+                const selected = form.difficulty === difficulty;
+                return (
+                  <button
+                    key={difficulty || "none"}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    className={`${styles.segmentBtn} ${selected ? styles.segmentBtnActive : ""}`}
+                    onClick={() => updateField("difficulty", difficulty)}
+                  >
+                    {DIFFICULTY_LABELS[difficulty]}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className={`${styles.fieldGrid} ${styles.fieldGridTwo}`}>
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor="estimatedMinutes">
+                Estimated Minutes (Optional)
+              </label>
+              <input
+                id="estimatedMinutes"
+                type="number"
+                min={1}
+                step={1}
+                className={styles.input}
+                value={form.estimatedMinutes}
+                onChange={(e) => updateField("estimatedMinutes", e.target.value)}
+                placeholder="e.g. 15"
+              />
+            </div>
+
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor="sponsorName">
+                Sponsor (Optional)
+              </label>
+              <input
+                id="sponsorName"
+                className={styles.input}
+                value={form.sponsorName}
+                onChange={(e) => updateField("sponsorName", e.target.value)}
+                placeholder="e.g. Nova Fizz"
+                maxLength={80}
+              />
+            </div>
+          </div>
+          <span className={styles.helperText}>
+            A sponsor shows as &quot;Presented by …&quot; and owns the task; a new name creates the sponsor.
+          </span>
+
+          <label className={styles.checkboxRow} htmlFor="taskFeatured">
+            <input
+              id="taskFeatured"
+              type="checkbox"
+              className={styles.checkbox}
+              checked={form.featured}
+              onChange={(e) => updateField("featured", e.target.checked)}
+            />
+            <div>
+              <div className={styles.checkboxLabel}>Featured quest</div>
+              <div className={styles.helperText}>Shown big at the top of the Quests board.</div>
+            </div>
+          </label>
+
+          <label className={styles.checkboxRow} htmlFor="taskSecret">
+            <input
+              id="taskSecret"
+              type="checkbox"
+              className={styles.checkbox}
+              checked={form.secret}
+              onChange={(e) => updateField("secret", e.target.checked)}
+            />
+            <div>
+              <div className={styles.checkboxLabel}>Secret quest</div>
+              <div className={styles.helperText}>
+                Players see only a location hint until they complete it; its title stays hidden.
+              </div>
+            </div>
+          </label>
+        </fieldset>
 
         <label className={styles.checkboxRow} htmlFor="taskActive">
           <input

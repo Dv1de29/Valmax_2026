@@ -1,7 +1,9 @@
 export { ValmaxFestivalMap, type ValmaxFestivalMapProps } from './src/ValmaxFestivalMap';
 export { useValmaxMap, type ValmaxMapController, type UseValmaxMapOptions } from './src/hooks/useValmaxMap';
 export { useFestivalLocation, type FestivalLocation, type UseFestivalLocationOptions } from './src/hooks/useFestivalLocation';
+export { usePlayerHeading, shortestTurn, type PlayerHeading, type HeadingTracker } from './src/hooks/usePlayerHeading';
 export { useSimulatedWalk, type SimulatedWalk, type UseSimulatedWalkOptions } from './src/hooks/useSimulatedWalk';
+export { useDayNightVariant, variantAt, type DayNightVariant } from './src/hooks/useDayNightVariant';
 export { useExploration, loadSavedExploration, type Exploration } from './src/hooks/useExploration';
 
 export {
@@ -44,6 +46,7 @@ export {
   NORTH_ENTRANCE,
   gpsToMap,
   mapToGps,
+  bearingToMapAngle,
   distanceMeters,
   isInsideFestivalBounds,
   type GroundControlPoint,

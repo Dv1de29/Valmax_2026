@@ -144,7 +144,7 @@ Entity rules:
 
 ## Shop and coins
 
-- `User.coins` (`users.coins`, not null, column default 1000 = `User.STARTING_COINS`): every account starts with 1000 coins. Change it only through `User.spendCoins`, which refuses going below zero.
+- `User.coins` (`users.coins`, not null, column default 1000 = `User.STARTING_COINS`): every account starts with 1000 coins. Change it only through `User.spendCoins`, which refuses going below zero, and `User.addCoins` (positive amounts only).
 - `shop/ShopService` + `ShopController` (`/api/shop`):
   - `GET /api/shop` returns `{ coins, items }`, the featured sponsor offer first. Each item is `{ id, name, category, location, price, icon, featured, purchased, voucherCode }`, where `category` is `FOOD | DRINKS | MERCH | PERKS` and `icon` is `ShopIcon`.
   - `POST /api/shop/items/{id}/purchase` returns `{ coins, item }`. Errors: 404 for an unknown item, 409 `insufficient_coins` or `already_purchased`.
@@ -152,6 +152,16 @@ Entity rules:
 - **A purchase also lands in My prizes.** `ShopService` calls `PrizeService.issueVoucher(SHOP, …)`. This saves a `WonPrize` with source `SHOP` and the same code as the `Purchase`, valid until midnight 3 days later. Merch shows as a GIFT icon, the rest as a TICKET. So shop vouchers show a QR, expire and get redeemed by staff exactly like wheel prizes.
 - The catalog is a constant list in `ShopService`, like the wheel's slices. The stands are fictional test data.
 - Voucher codes come from `common/voucher/VoucherCodeGenerator` (`VMX-XXXX-XXXX`). Festival days and expiry come from `common/time/FestivalClock` (`Europe/Bucharest`).
+
+## BeNibiru rewards
+
+- `benibiru/BeNibiruService` + `BeNibiruController` (`/api/benibiru`):
+  - `POST /rewards { type, cycleId, captureId }` → 201 `{ type, coinsAwarded, xpAwarded, coins, totalXp, level }`. `type` is `BeNibiruRewardType`: `CAPTURE` (50 coins, 100 XP) or `SHARE` (100 coins, 150 XP); the amounts live in the enum. The ids are 1-64 chars.
+  - It pays through `User.addCoins` / `User.addXp` and saves a `BeNibiruReward` (`benibiru_rewards`, with the amounts paid).
+- **One reward of each type per user and cycle:** unique `(user_id, cycle_id, reward_type)`.
+  - A repeat gets 409 `reward_already_claimed`; two at once fail on the unique key or the user's version (409 `conflict`).
+  - Cycle and capture ids come from the app, so this stops UI farming but not a modified client. Server-issued cycles would close that.
+  - The photos stay on the device for now.
 
 ## Player progress, festival days and line-up
 
@@ -194,6 +204,16 @@ Entity rules:
   - `GET /sessions/{id}` → `{ sessionId, taskId, title, status, claimExpiresAt, result }`, only the player's own (404 otherwise). The app's fallback when it missed the socket event.
   - `GET /claims/{code}` (staff preview: `player`, `title`, `points`) and `POST /claims/{code}/confirm` → `{ player, result }`. Errors: 404 `claim_not_found` (unknown or used), 409 `claim_expired`, 403 `cannot_confirm_own_task`, 403 `not_task_staff` (not a member of the task's organization), 409 `task_unavailable`. Two confirms at once: 409 `conflict` on the session's version.
 - Dev seed (`DEMO_ACTIVITIES`): "Dance battle at the Beach Stage" (200) and "Silent disco workshop" (120) for Valmax Festival; andrei.ionescu / ioana.pop confirm them.
+
+## Quest board
+
+- `quest/QuestService` + `QuestController`: `GET /api/quests` → `QuestBoardResponse { quests, completed, total, xpEarned, battles }`. Read-only over `TaskRepository.findByActiveTrue()` for the playable kinds (`QR_CODE`, `ACTIVITY`, `POP_BATTLE`) and my sessions (`TaskSessionRepository.findJoinedByMember`). Featured first, then in progress, available, locked, completed; most points first within each.
+- Status per quest: `COMPLETED` (my completed session; never for pop battles, which repeat), `LOCKED` (`startsAt` in the future → `UPCOMING`, or no battles left today → `DAILY_LIMIT`), `IN_PROGRESS` (my activity waiting for staff, with `sessionId`), else `AVAILABLE`. Quests past `endsAt` that I never completed are left out.
+- **Secret** tasks (`Task.secret`) are sent without `title`/`description` until I complete them, only a `hint` (the location's name). Never send them earlier.
+- Shared `Task` columns for the board (defaults keep old rows valid): `featured`, `secret`, `difficulty` (`TaskDifficulty`: `EASY | MEDIUM | HARD`, nullable), `estimatedMinutes` (nullable). `Organization.sponsor` marks a brand: its tasks carry `sponsorName` ("Presented by …").
+- Admins set these through the task CRUD (`AdminTaskService`, `POST`/`PATCH /api/tasks`): `featured`, `secret`, `difficulty`, `estimatedMinutes`, plus `sponsorName`, which puts the task under that sponsor organization (created as a sponsor if new; an existing non-sponsor organization is refused with 400). `TaskResponse` returns them (`sponsorName` only for sponsors). Tests: `AdminTaskQuestFieldsTests`.
+- Secret tasks never reach players outside the quest board: `GET /api/tasks` leaves them out and `GET /api/tasks/{id}` is 404 for non-admins, and the activity / pop-battle lists skip them too.
+- Dev seed: `common/dev/DevQuestSeeder` (called at the end of `DevDataSeeder.run`) adds the sponsor "Nova Fizz" and QR quests covering every card (limited-time windows that move forward on each start, an upcoming one at 23:00, a secret, a sponsored one), and sets the board details of all demo tasks. Tests: `QuestBoardTests`.
 
 ## Realtime socket
 

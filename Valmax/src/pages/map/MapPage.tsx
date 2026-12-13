@@ -1,15 +1,17 @@
-import { useRouter } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
 import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useBeNibiru } from '@/components/benibiru/benibiru-context';
 import { useTabBarScroll } from '@/components/tab-bar/TabBarCollapse';
 import { ThemedView } from '@/components/ThemedView';
+import { BENIBIRU } from '@/constants/benibiru';
 import { Spacing } from '@/constants/theme';
 import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
 import { useSocketEvent } from '@/hooks/use-socket-event';
-import { type FestivalTaskDto, ValmaxFestivalMap } from '@/modules/valmax-map';
+import { type FestivalTaskDto, type MapDemoActionGroup, ValmaxFestivalMap } from '@/modules/valmax-map';
 import { ROUTES } from '@/navigation/routes';
 import { FestivalMapApi, parseMapTaskId } from '@/services/map/festival-map-api';
 import { useAppSelector } from '@/store';
@@ -37,8 +39,24 @@ export function MapPage({ pushed = false }: MapPageProps) {
   // As a tab, the floating tab bar sits over the bottom of the map (bottomSpace = safe area + bar + gaps).
   const { bottomSpace } = useTabBarScroll();
   const tabBarOverlay = pushed ? 0 : Math.max(0, bottomSpace - insets.bottom);
+  const focused = useIsFocused();
   // Pushed: move the HUD down below the floating back button.
   const top = insets.top + Spacing.two + (pushed ? 48 : 0);
+  const { enabled, triggerNow, notifyIn, resetDemo } = useBeNibiru();
+  const demoActions = useMemo<MapDemoActionGroup | undefined>(
+    () =>
+      enabled
+        ? {
+            title: 'BENIBIRU · STAGE DEMO',
+            actions: [
+              { key: 'trigger', label: 'TRIGGER BENIBIRU NOW', onPress: triggerNow },
+              { key: 'notify', label: `NOTIFY BENIBIRU IN ${BENIBIRU.demoNotifyMs / 1000}S`, variant: 'secondary', onPress: () => notifyIn(BENIBIRU.demoNotifyMs) },
+              { key: 'reset', label: 'RESET DEMO INSTANTS', variant: 'ghost', onPress: resetDemo },
+            ],
+          }
+        : undefined,
+    [enabled, triggerNow, notifyIn, resetDemo],
+  );
 
   const userId = user?.id;
   const api = useMemo(() => (userId ? new FestivalMapApi() : undefined), [userId]);
@@ -69,6 +87,8 @@ export function MapPage({ pushed = false }: MapPageProps) {
         refreshSignal={refreshSignal}
         safeAreaInsets={{ top, bottom: insets.bottom }}
         bottomOverlay={tabBarOverlay}
+        active={focused}
+        demoActions={demoActions}
       />
       {pushed ? (
         <View style={[styles.back, { top: insets.top + Spacing.two }]}>

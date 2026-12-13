@@ -109,6 +109,7 @@ public class DevDataSeeder implements ApplicationRunner {
     private final ActivityTaskRepository activities;
     private final PopBattleTaskRepository popBattles;
     private final MapLocationRepository mapLocations;
+    private final DevQuestSeeder questSeeder;
     private final TaskTypeCheckFix taskTypeCheck;
     private final XpService xp;
     private final MapDropService mapDrops;
@@ -127,6 +128,7 @@ public class DevDataSeeder implements ApplicationRunner {
             TaskTypeCheckFix taskTypeCheck,
             XpService xp,
             MapDropService mapDrops,
+            DevQuestSeeder questSeeder,
             PasswordEncoder passwordEncoder) {
         this.users = users;
         this.organizations = organizations;
@@ -140,6 +142,7 @@ public class DevDataSeeder implements ApplicationRunner {
         this.taskTypeCheck = taskTypeCheck;
         this.xp = xp;
         this.mapDrops = mapDrops;
+        this.questSeeder = questSeeder;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -157,6 +160,7 @@ public class DevDataSeeder implements ApplicationRunner {
         seedDemoActivities();
         seedDemoPopBattles();
         mapDrops.placeSeedDrops();
+        questSeeder.seed(ORGANIZATION_NAME);
     }
 
     /** Creates {@link #DEMO_QR_TASKS} for the organizers if missing, and logs their QR links. */

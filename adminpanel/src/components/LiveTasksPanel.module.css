@@ -1,0 +1,195 @@
+.card {
+  border-radius: 18px;
+  border: 1px solid var(--border-default);
+  background-color: color-mix(in srgb, var(--surface-background) 90%, transparent);
+  backdrop-filter: blur(16px);
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border-default) 85%, transparent);
+}
+
+.kicker {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--accent-text);
+}
+
+.title {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin-top: 2px;
+}
+
+.refreshBtn {
+  background-color: var(--surface-top);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.refreshBtn:hover:not(:disabled) {
+  border-color: var(--accent-solid);
+  color: var(--text-primary);
+}
+
+.errorBox {
+  padding: 9px 12px;
+  border-radius: 10px;
+  background-color: var(--negative-surface);
+  border: 1px solid var(--negative-solid);
+  color: var(--negative-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.empty {
+  padding: 22px 12px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-tertiary);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 360px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.row {
+  padding: 13px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-default);
+  background-color: var(--surface-top);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rowInactive {
+  opacity: 0.65;
+}
+
+.rowTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.typePill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-text);
+  background-color: color-mix(in srgb, var(--accent-surface) 75%, var(--surface-underground));
+  border: 1px solid color-mix(in srgb, var(--accent-solid) 40%, transparent);
+}
+
+.pointsPill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--positive-text);
+  background-color: var(--positive-surface);
+  border: 1px solid color-mix(in srgb, var(--positive-solid) 45%, transparent);
+}
+
+.taskTitle {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.taskDesc {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.rowFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.meta {
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+.rowActions {
+  display: flex;
+  gap: 6px;
+}
+
+.smallBtn,
+.dangerBtn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.smallBtn {
+  background-color: var(--surface-background);
+  border: 1px solid var(--border-strong);
+  color: var(--text-secondary);
+}
+
+.smallBtn:hover:not(:disabled) {
+  border-color: var(--accent-solid);
+  color: var(--text-primary);
+}
+
+.dangerBtn {
+  background-color: color-mix(in srgb, var(--negative-surface) 70%, var(--surface-background));
+  border: 1px solid color-mix(in srgb, var(--negative-solid) 55%, transparent);
+  color: var(--negative-text);
+}
+
+.dangerBtn:hover:not(:disabled) {
+  background-color: var(--negative-surface);
+  border-color: var(--negative-solid);
+}
+
+
+/* Quest-board details of a task (featured, secret, sponsor, difficulty, time). */
+.questBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.questBadge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background-color: var(--surface-underground);
+  border: 1px solid var(--border-default);
+}
