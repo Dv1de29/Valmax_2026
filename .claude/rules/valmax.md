@@ -199,9 +199,9 @@ app/
   - Tapping a notification opens the capture screen, through `addNotificationResponseReceivedListener` or, on a cold start, `getLastNotificationResponse()` followed by a clear.
   - Publishing a capture cancels and dismisses the notification.
 - **Capture:** `pages/benibiru/use-dual-capture.ts` takes the back photo, flips to `facing="front"` (waits for `onCameraReady` or 800 ms, then 600 ms to settle) and takes the front one. A failed shot falls back to a demo scene.
-  - Without a camera (web, simulator, permission denied), `CameraFallback` offers "Generează BeNibiru demo"; the viewfinder also has a Demo button.
+  - Without a camera (web, simulator, permission denied), `CameraFallback` offers "Generează BeNibiru demo". The viewfinder has only the shutter, no Demo button.
   - The capture is published automatically, locally (friends-only; there's no Instants backend yet).
-- **Rewards:** two kinds, each at most once per cycle (not per photo), so retakes and the Demo button can't farm.
+- **Rewards:** two kinds, each at most once per cycle (not per photo), so retakes and the demo fallback can't farm.
   - `CAPTURE`: +50 coins and +100 XP. `CapturePreview` claims it as soon as a fresh capture is published, and again for an unclaimed earlier one (offline before). Toast: "BeNibiru publicat pentru prieteni!".
   - `SHARE`: +100 coins and +150 XP, the "Distribuie pe Social Media (Bonus …)" CTA. It's claimed only on a confirmed share; `shareDualPhoto(card, signal)` returns a `ShareOutcome` (`shared | cancelled | confirm | failed`):
     - iOS (`share-dual-photo.ts`): the card rendered by `react-native-view-shot`, sent with RN `Share.share({ url, message })`; only `Share.sharedAction` counts.
@@ -213,7 +213,7 @@ app/
   - In a demo session (no user), rewards are local only, with the same toasts and status.
   - `use-benibiru-rewards.ts` tracks pending and failed per type and shows the toasts. Reset Demo clears `claimedRewardKeys` and starts a new cycle.
 - **Friends:** `pages/friends/components/benibiru-instants` adds a row at the top of the Friends tab:
-  - my status pill (active, or "Fă BeNibiru");
+  - my status pill (active, or "BeNibiru");
   - one bubble per friend's Instant: a cyan→pink ring and "Instant nou · 1x" while unopened; a grey ring and "Deschis" once viewed, and tapping a viewed one only shows a toast.
   - The viewer plays Instants like Instagram Stories. It queues every unopened Instant, starting with the tapped one (`unopenedQueue` in `utils/benibiru-instants.ts`, the same order as the row), with one progress segment each and a 6 s timer.
   - `TapZones`, drawn inside `DualPhotoCard`'s `overlay` slot, below the PiP: tapping the right 65 % marks the Instant viewed and skips to the next one; tapping the left 35 % restarts the timer (a viewed Instant never reopens). When the timer ends, it marks the Instant viewed and moves on.

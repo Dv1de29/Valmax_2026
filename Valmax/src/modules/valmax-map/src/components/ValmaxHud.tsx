@@ -27,67 +27,77 @@ export interface ValmaxHudProps {
   walkMode: boolean;
   onToggleWalk: () => void;
   locationSource: LocationSource;
-  /** Small status pill under the bar (e.g. OFF-SITE, ANCHOR 5X). */
   statusPill: { label: string; color: string } | null;
   showDemo: boolean;
   demoActive: boolean;
   onDemoPress: () => void;
 }
 
-/** Height of the floating bar, its gap to the edges, and the row under it (status pill, Walk Mode hint). */
-export const HUD_BAR_HEIGHT = 40;
+export const HUD_BAR_HEIGHT = 52;
 export const HUD_MARGIN = 6;
+export const HUD_ROW_GAP = 8;
 export const HUD_SUBROW_HEIGHT = 24;
-export const HUD_CHIPS_HEIGHT = 30;
-/** Below this width (phones) the bar shows just the percentage, without the word DISCOVERED. */
+export const HUD_CHIPS_HEIGHT = 34;
 const WIDE_HUD_MIN_WIDTH = 480;
+const ROOMY_HUD_MIN_WIDTH = 393;
 
-/** Screen space the HUD can cover (bar, filter chips while open, status row): the map can always be dragged out from under it. */
 export function hudClearance(topInset: number, filtersOpen: boolean): number {
-  const chips = filtersOpen ? HUD_CHIPS_HEIGHT + HUD_MARGIN : 0;
-  return topInset + HUD_MARGIN + HUD_BAR_HEIGHT + HUD_MARGIN + chips + HUD_SUBROW_HEIGHT + HUD_MARGIN;
+  const chips = filtersOpen ? HUD_CHIPS_HEIGHT + HUD_ROW_GAP : 0;
+  return topInset + HUD_MARGIN + HUD_BAR_HEIGHT + HUD_ROW_GAP + chips + HUD_SUBROW_HEIGHT + HUD_MARGIN;
 }
+
 const LINE_H = 3;
+const LINE_INSET = 24;
 const HUD_BUTTON_HIT_SLOP = { top: 7, bottom: 7, left: 2, right: 2 };
 
-/**
- * One slim floating bar: VALMAX badge, % DISCOVERED (with a thin neon line along the bottom), XP, Day/Night,
- * Filters (chips open as a single row underneath), WALK and DEMO.
- */
+interface HudMetrics {
+  padding: number;
+  gap: number;
+  button: number;
+  buttonInset: number;
+  logoFont: number;
+  logoInset: number;
+  percentFont: number;
+  xpFont: number;
+}
+
+const COMPACT: HudMetrics = { padding: 8, gap: 4, button: 30, buttonInset: 6, logoFont: 11, logoInset: 6, percentFont: 14, xpFont: 11.5 };
+const ROOMY: HudMetrics = { padding: 12, gap: 5, button: 32, buttonInset: 7, logoFont: 12, logoInset: 6, percentFont: 14.5, xpFont: 12 };
+
 export const ValmaxHud = memo(function ValmaxHud(props: ValmaxHudProps) {
   const { topInset, discoveredPercent, totalXp, variant, filters, filter, filtersOpen, walkMode, locationSource } = props;
-  const wide = useWindowDimensions().width >= WIDE_HUD_MIN_WIDTH;
-  // real GPS (on site or anchored) moves the player unless Walk Mode overrides it
+  const { width } = useWindowDimensions();
+  const wide = width >= WIDE_HUD_MIN_WIDTH;
+  const m = width >= ROOMY_HUD_MIN_WIDTH ? ROOMY : COMPACT;
   const gpsDriven = !walkMode && locationSource !== 'demo';
 
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { paddingTop: topInset + HUD_MARGIN }]}>
-      <View style={styles.bar}>
-        <View style={styles.logo}>
-          <Text style={[styles.logoText, { color: VX.magenta }]}>VAL</Text>
-          <Text style={[styles.logoText, { color: VX.cyan }]}>MAX</Text>
+      <View style={[styles.bar, { paddingHorizontal: m.padding, gap: m.gap }]}>
+        <View style={[styles.logo, { paddingHorizontal: m.logoInset }]}>
+          <Text style={[styles.logoText, { fontSize: m.logoFont, color: VX.magenta }]}>VAL</Text>
+          <Text style={[styles.logoText, { fontSize: m.logoFont, color: VX.cyan }]}>MAX</Text>
         </View>
-        {/* the value never shrinks; phones show just the value (4-digit XP leaves no room for the word) */}
-        <Text style={styles.percentValue} numberOfLines={1} accessibilityLabel={`${formatPercent(discoveredPercent)} discovered`}>
+        <Text style={[styles.percentValue, { fontSize: m.percentFont }]} numberOfLines={1} accessibilityLabel={`${formatPercent(discoveredPercent)} discovered`}>
           {formatPercent(discoveredPercent)}
         </Text>
         {wide ? (
           <Text style={styles.percentLabel} numberOfLines={1}>
             DISCOVERED
           </Text>
-        ) : (
-          <View style={styles.flex} />
-        )}
-        <Text style={styles.xp} numberOfLines={1}>
+        ) : null}
+        <Text style={[styles.xp, { fontSize: m.xpFont }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
           ★ {formatXp(totalXp)}
         </Text>
         <HudButton
           label={variant === 'night' ? '☾' : '☀'}
+          metrics={m}
           onPress={props.onToggleVariant}
           accessibilityLabel={variant === 'night' ? 'Switch to day map' : 'Switch to night map'}
         />
         <HudButton
           label="≡"
+          metrics={m}
           active={filtersOpen}
           dot={filter !== 'ALL'}
           onPress={props.onToggleFilters}
@@ -95,13 +105,14 @@ export const ValmaxHud = memo(function ValmaxHud(props: ValmaxHudProps) {
         />
         <HudButton
           label={gpsDriven ? 'GPS' : 'WALK'}
+          metrics={m}
           wide
           active={walkMode}
           color={gpsDriven ? VX.success : VX.cyan}
           onPress={props.onToggleWalk}
           accessibilityLabel="Walk mode"
         />
-        {props.showDemo ? <HudButton label="DEMO" wide active={props.demoActive} color={VX.violet} onPress={props.onDemoPress} accessibilityLabel="Demo controls" /> : null}
+        {props.showDemo ? <HudButton label="DEMO" metrics={m} wide active={props.demoActive} color={VX.violet} onPress={props.onDemoPress} accessibilityLabel="Demo controls" /> : null}
         <DiscoveryLine percent={discoveredPercent} />
       </View>
 
@@ -157,6 +168,7 @@ function formatPercent(p: number): string {
 
 function HudButton({
   label,
+  metrics,
   onPress,
   accessibilityLabel,
   active = false,
@@ -165,6 +177,7 @@ function HudButton({
   color = VX.cyan,
 }: {
   label: string;
+  metrics: HudMetrics;
   onPress: () => void;
   accessibilityLabel: string;
   active?: boolean;
@@ -181,7 +194,8 @@ function HudButton({
       accessibilityState={{ selected: active }}
       style={({ pressed }) => [
         styles.btn,
-        wide && styles.btnWide,
+        { minWidth: metrics.button, height: metrics.button, borderRadius: metrics.button / 2 },
+        wide && { paddingHorizontal: metrics.buttonInset },
         { borderColor: active ? color : VX.lineStrong },
         active && { backgroundColor: color },
         pressed && styles.btnPressed,
@@ -193,7 +207,6 @@ function HudButton({
   );
 }
 
-/** Thin neon progress line along the bottom edge of the bar. */
 function DiscoveryLine({ percent }: { percent: number }) {
   const p = useSharedValue(percent);
   useEffect(() => {
@@ -209,15 +222,12 @@ function DiscoveryLine({ percent }: { percent: number }) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: 0, right: 0, top: 0, paddingHorizontal: 8, gap: HUD_MARGIN },
+  wrap: { position: 'absolute', left: 0, right: 0, top: 0, paddingHorizontal: 8, gap: HUD_ROW_GAP },
   bar: {
     height: HUD_BAR_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingLeft: 5,
-    paddingRight: 4,
-    borderRadius: 14,
+    borderRadius: HUD_BAR_HEIGHT / 2,
     borderWidth: 1,
     borderColor: VX.lineStrong,
     backgroundColor: VX.glass,
@@ -225,43 +235,37 @@ const styles = StyleSheet.create({
   },
   logo: {
     flexDirection: 'row',
-    height: 26,
-    paddingHorizontal: 5,
-    borderRadius: 9,
+    height: 30,
+    borderRadius: 15,
     alignItems: 'center',
     borderWidth: 1,
     borderColor: 'rgba(255, 46, 147, 0.6)',
     flexShrink: 0,
   },
-  logoText: { fontSize: 11, fontWeight: '900', fontStyle: 'italic', letterSpacing: 0.5, fontFamily: FONT.display },
-  percentValue: { flexShrink: 0, color: VX.white, fontSize: 13, fontWeight: '900', fontStyle: 'italic', fontFamily: FONT.display },
-  flex: { flex: 1 },
-  percentLabel: { flex: 1, minWidth: 0, color: VX.textDim, fontSize: 9.5, fontWeight: '900', fontStyle: 'italic', letterSpacing: 0.8, fontFamily: FONT.display },
-  xp: { color: VX.amber, fontSize: 11, fontWeight: '900', fontStyle: 'italic', fontFamily: FONT.display, flexShrink: 0 },
+  logoText: { fontWeight: '900', fontStyle: 'italic', letterSpacing: 0.5, fontFamily: FONT.display },
+  percentValue: { flexShrink: 0, color: VX.white, fontWeight: '900', fontStyle: 'italic', fontFamily: FONT.display },
+  percentLabel: { flex: 1, minWidth: 0, color: VX.textDim, fontSize: 10, fontWeight: '900', fontStyle: 'italic', letterSpacing: 0.8, fontFamily: FONT.display },
+  xp: { marginLeft: 'auto', flexShrink: 1, minWidth: 0, color: VX.amber, fontWeight: '900', fontStyle: 'italic', fontFamily: FONT.display },
   btn: {
-    minWidth: 26,
-    height: 26,
-    borderRadius: 9,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: VX.glassSoft,
     flexShrink: 0,
   },
-  btnWide: { paddingHorizontal: 5 },
   btnPressed: { transform: [{ scale: 0.94 }] },
-  btnGlyph: { fontSize: 15, fontWeight: '900', fontFamily: FONT.body },
-  btnLabel: { fontSize: 9, fontWeight: '900', letterSpacing: 0.8, fontFamily: FONT.body },
-  btnDot: { position: 'absolute', top: 3, right: 3, width: 6, height: 6, borderRadius: 3 },
-  track: { position: 'absolute', left: 0, right: 0, bottom: 0, height: LINE_H, backgroundColor: 'rgba(255, 255, 255, 0.08)' },
-  fill: { height: LINE_H, overflow: 'hidden', backgroundColor: VX.magenta },
+  btnGlyph: { fontSize: 16, fontWeight: '900', fontFamily: FONT.body },
+  btnLabel: { fontSize: 9.5, fontWeight: '900', letterSpacing: 0.8, fontFamily: FONT.body },
+  btnDot: { position: 'absolute', top: 3, right: 3, width: 7, height: 7, borderRadius: 3.5 },
+  track: { position: 'absolute', left: LINE_INSET, right: LINE_INSET, bottom: 2, height: LINE_H, borderRadius: LINE_H / 2, overflow: 'hidden', backgroundColor: 'rgba(255, 255, 255, 0.08)' },
+  fill: { height: LINE_H, borderRadius: LINE_H / 2, backgroundColor: VX.magenta },
   chipScroll: { marginHorizontal: -8, flexGrow: 0, height: HUD_CHIPS_HEIGHT },
-  chips: { paddingHorizontal: 8, gap: 6 },
+  chips: { paddingHorizontal: 8, gap: 8 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
     height: HUD_CHIPS_HEIGHT,
-    paddingHorizontal: 11,
+    paddingHorizontal: 13,
     borderRadius: HUD_CHIPS_HEIGHT / 2,
     borderWidth: 1,
     borderColor: VX.lineStrong,
@@ -270,10 +274,10 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 0 },
   },
-  chipDot: { width: 7, height: 7, borderRadius: 4, marginRight: 6 },
-  chipIcon: { marginRight: 6 },
-  chipText: { color: VX.textDim, fontSize: 10.5, fontWeight: '900', letterSpacing: 1, fontFamily: FONT.body },
-  chipCount: { color: VX.textMute, fontSize: 10, fontWeight: '800', marginLeft: 6, fontFamily: FONT.body },
+  chipDot: { width: 7, height: 7, borderRadius: 4, marginRight: 7 },
+  chipIcon: { marginRight: 7 },
+  chipText: { color: VX.textDim, fontSize: 11, fontWeight: '900', letterSpacing: 1, fontFamily: FONT.body },
+  chipCount: { color: VX.textMute, fontSize: 10.5, fontWeight: '800', marginLeft: 7, fontFamily: FONT.body },
   subRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, height: HUD_SUBROW_HEIGHT },
   pill: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10, borderWidth: 1, backgroundColor: VX.glassStrong },
   pillText: { fontSize: 9.5, fontWeight: '900', letterSpacing: 1.2, fontFamily: FONT.body },
