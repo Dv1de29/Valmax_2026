@@ -14,11 +14,14 @@ import java.util.UUID;
 import com.example.backend.battle.PopBattleService;
 import com.example.backend.battle.dto.PopBattleAllowanceResponse;
 import com.example.backend.common.time.FestivalClock;
+import com.example.backend.hearing.HearingCheckService;
+import com.example.backend.hearing.dto.HearingCheckResponse;
 import com.example.backend.map.MapLocation;
 import com.example.backend.quest.dto.QuestBoardResponse;
 import com.example.backend.quest.dto.QuestLockReason;
 import com.example.backend.quest.dto.QuestResponse;
 import com.example.backend.quest.dto.QuestStatus;
+import com.example.backend.task.HearingCheckTask;
 import com.example.backend.task.PopBattleTask;
 import com.example.backend.task.Task;
 import com.example.backend.task.TaskRepository;
@@ -32,24 +35,28 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * The player's quest board: a read-only view over every playable task (QR codes, activities, pop
- * battles) with where each stands for me. It changes nothing; tasks are still done through their own
+ * battles, hearing checks) with where each stands for me. It changes nothing; tasks are still done through their own
  * flows (scan, staff confirmation, battle).
  */
 @Service
 public class QuestService {
 
     /** The kinds the app can play; the others have no player flow yet. */
-    static final Set<TaskType> PLAYABLE = EnumSet.of(TaskType.QR_CODE, TaskType.ACTIVITY, TaskType.POP_BATTLE);
+    static final Set<TaskType> PLAYABLE = EnumSet.of(TaskType.QR_CODE, TaskType.ACTIVITY, TaskType.POP_BATTLE,
+            TaskType.HEARING_CHECK);
 
     private final TaskRepository tasks;
     private final TaskSessionRepository sessions;
     private final PopBattleService battles;
+    private final HearingCheckService hearing;
     private final FestivalClock clock;
 
-    public QuestService(TaskRepository tasks, TaskSessionRepository sessions, PopBattleService battles, FestivalClock clock) {
+    public QuestService(TaskRepository tasks, TaskSessionRepository sessions, PopBattleService battles,
+            HearingCheckService hearing, FestivalClock clock) {
         this.tasks = tasks;
         this.sessions = sessions;
         this.battles = battles;
+        this.hearing = hearing;
         this.clock = clock;
     }
 
@@ -64,12 +71,17 @@ public class QuestService {
 
         List<QuestResponse> quests = tasks.findByActiveTrue().stream()
                 .filter(task -> PLAYABLE.contains(task.getType()))
-                .map(task -> toQuest(task, now, completed.get(task.getId()), inProgress.get(task.getId()), allowance))
+                .map(task -> task.getType() == TaskType.HEARING_CHECK
+                        ? Optional.of(hearingQuest(task, userId, now))
+                        : toQuest(task, now, completed.get(task.getId()), inProgress.get(task.getId()), allowance))
                 .flatMap(Optional::stream)
                 .sorted(BOARD_ORDER)
                 .toList();
 
-        List<QuestResponse> oneTime = quests.stream().filter(quest -> quest.type() != TaskType.POP_BATTLE).toList();
+        // Battles and hearing checks repeat, so they don't count towards "n of m done".
+        List<QuestResponse> oneTime = quests.stream()
+                .filter(quest -> quest.type() != TaskType.POP_BATTLE && quest.type() != TaskType.HEARING_CHECK)
+                .toList();
         int done = (int) oneTime.stream().filter(quest -> quest.status() == QuestStatus.COMPLETED).count();
         int xp = mine.stream()
                 .filter(session -> session.getStatus() == TaskSessionStatus.COMPLETED)
@@ -118,11 +130,40 @@ public class QuestService {
             status = QuestStatus.AVAILABLE;
         }
 
+        return Optional.of(response(task, status, lockReason,
+                status == QuestStatus.IN_PROGRESS ? waitingSession.getId() : null,
+                isDone ? completedSession.getXpAwarded() : null,
+                isDone ? completedSession.getCompletedAt() : null,
+                task.getStartsAt()));
+    }
+
+    /**
+     * A hearing check repeats once per cycle ({@code HearingSchedule}), so its status is this cycle's: done →
+     * COMPLETED, "before" done → IN_PROGRESS, "before" missed → LOCKED (UPCOMING, with {@code startsAt} =
+     * when the next cycle opens), else AVAILABLE.
+     */
+    private QuestResponse hearingQuest(Task task, UUID userId, Instant now) {
+        HearingCheckResponse cycle = hearing.stateFor(userId, Task.as(task, HearingCheckTask.class), now);
+        return switch (cycle.step()) {
+            case COMPLETED -> response(task, QuestStatus.COMPLETED, null, null,
+                    cycle.completion() != null ? cycle.completion().xpEarned() : null,
+                    cycle.after().recordedAt(), task.getStartsAt());
+            case BEFORE_DONE -> response(task, QuestStatus.IN_PROGRESS, null, null, null, null, task.getStartsAt());
+            case NOT_STARTED -> cycle.available() != null
+                    ? response(task, QuestStatus.AVAILABLE, null, null, null, null, task.getStartsAt())
+                    : response(task, QuestStatus.LOCKED, QuestLockReason.UPCOMING, null, null, null, cycle.nextOpensAt());
+        };
+    }
+
+    private static QuestResponse response(Task task, QuestStatus status, QuestLockReason lockReason, UUID sessionId,
+            Integer xpEarned, Instant completedAt, Instant startsAt) {
+        boolean isDone = status == QuestStatus.COMPLETED;
+        boolean isBattle = task.getType() == TaskType.POP_BATTLE;
         boolean hidden = task.isSecret() && !isDone;
         PopBattleTask battle = isBattle ? Task.as(task, PopBattleTask.class) : null;
         String locationName = Optional.ofNullable(task.getLocation()).map(MapLocation::getName).orElse(null);
         String pinId = Optional.ofNullable(task.getLocation()).map(MapLocation::getPinId).orElse(null);
-        return Optional.of(new QuestResponse(
+        return new QuestResponse(
                 task.getId(),
                 task.getType(),
                 hidden ? null : task.getTitle(),
@@ -138,15 +179,15 @@ public class QuestService {
                 task.getOrganization().isSponsor() ? task.getOrganization().getName() : null,
                 locationName,
                 pinId,
-                task.getStartsAt(),
+                startsAt,
                 task.getEndsAt(),
                 status,
                 lockReason,
-                status == QuestStatus.IN_PROGRESS ? waitingSession.getId() : null,
-                isDone ? completedSession.getXpAwarded() : null,
-                isDone ? completedSession.getCompletedAt() : null,
+                sessionId,
+                xpEarned,
+                completedAt,
                 battle != null ? battle.getTargetTaps() : null,
-                battle != null ? battle.getDurationSeconds() : null));
+                battle != null ? battle.getDurationSeconds() : null);
     }
 
     /** My newest session of each task in that status. */

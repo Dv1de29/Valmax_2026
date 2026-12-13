@@ -13,10 +13,12 @@ const CARD_GAP = Spacing.three - 4;
 interface LineupSectionProps {
   artists: LineupArtistApiResponse[];
   onToggleSave: (artist: LineupArtistApiResponse) => void;
+  /** "My saved" next to the title: opens my saved sets. */
+  onOpenSaved: () => void;
 }
 
-/** "Festival lineup": performances as cards you swipe through sideways, edge to edge. */
-export function LineupSection({ artists, onToggleSave }: LineupSectionProps) {
+/** "Festival lineup": performances as cards you swipe through sideways, edge to edge, and "My saved". */
+export function LineupSection({ artists, onToggleSave, onOpenSaved }: LineupSectionProps) {
   const saved = artists.filter((artist) => artist.saved).length;
 
   return (
@@ -24,6 +26,7 @@ export function LineupSection({ artists, onToggleSave }: LineupSectionProps) {
       <SectionHeader
         eyebrow={saved > 0 ? `After dark · ${saved} saved` : 'After dark'}
         title="Festival lineup"
+        action={{ label: 'My saved', onPress: onOpenSaved }}
       />
       {artists.length === 0 ? (
         <EmptyState icon={Music2} title="Lineup coming soon" message="The artists will be announced here." />

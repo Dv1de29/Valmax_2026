@@ -13,6 +13,7 @@ import Animated, {
 
 import { Radius, Spacing } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
+import { ROUTES } from '@/navigation/routes';
 import type { QuestApiResponse } from '@/services/api/api.types';
 
 import { DIFFICULTY, formatMinutes, KIND, lockedLabel, primaryAction } from '../quest-meta';
@@ -31,14 +32,17 @@ interface QuestCardProps {
   quest: QuestApiResponse;
   /** Wraps the action's navigation, e.g. to close the map's sheet first and navigate once it's gone. */
   onAction?: (navigate: () => void) => void;
+  /** "Show on map" under the action, for quests with a place (default). Off on the map's own sheet. */
+  showOnMap?: boolean;
 }
 
 /**
  * A quest as a compact white card: category and title next to a small icon, the reward on the right, a short
  * description, then its status, difficulty and time. An activity in progress shows its two steps (started →
- * confirmed by staff) as a thin bar. Tap to expand into where it is, who runs it and the action.
+ * confirmed by staff) as a thin bar. Tap to expand into where it is, who runs it, the action and, for a quest
+ * with a place, "Show on map" (the Map tab, focused on its pin).
  */
-export function QuestCard({ quest, onAction }: QuestCardProps) {
+export function QuestCard({ quest, onAction, showOnMap = true }: QuestCardProps) {
   const router = useRouter();
   const colors = useColors();
   const q = colors.quest;
@@ -54,6 +58,7 @@ export function QuestCard({ quest, onAction }: QuestCardProps) {
   const isDone = quest.status === 'COMPLETED';
   const difficulty = quest.difficulty ? DIFFICULTY[quest.difficulty] : null;
   const minutes = formatMinutes(quest.estimatedMinutes);
+  const pinId = showOnMap ? quest.pinId : null;
 
   useEffect(() => {
     turn.set(reduceMotion ? (isOpen ? 1 : 0) : withTiming(isOpen ? 1 : 0, { duration: 220 }));
@@ -145,6 +150,14 @@ export function QuestCard({ quest, onAction }: QuestCardProps) {
                 if (onAction) onAction(navigate);
                 else navigate();
               }}
+            />
+          ) : null}
+          {pinId ? (
+            <QuestButton
+              label="Show on map"
+              isFullWidth
+              variant="outline"
+              onPress={() => router.navigate(ROUTES.mapPin(pinId))}
             />
           ) : null}
         </Animated.View>

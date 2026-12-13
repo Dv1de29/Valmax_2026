@@ -20,6 +20,7 @@ export type ElevatedButtonVariant =
   | 'primary'
   | 'secondary'
   | 'accent'
+  | 'pink'
   | 'positive'
   | 'destructive'
   | 'flat';
@@ -40,6 +41,7 @@ interface VariantColors {
 /**
  * Colors per variant, from the semantic tokens in `@/theme/colors`.
  * - `primary` / `accent`: the brand purple → magenta gradient (one per screen, ideally)
+ * - `pink`: solid pink, no gradient, like the Quests buttons (list-row actions)
  * - `secondary`: raised surface, for the second action
  * - `flat`: transparent with a hairline outline, lowest emphasis
  * - `positive` / `destructive`: solid success / danger
@@ -52,12 +54,14 @@ export const getVariantColors = (colors: SemanticColors, variant: ElevatedButton
       return { face: colors.positive.solid, faceEnd: null, lip: colors.positive.solid, content: colors.positive.onSolid, outline: PRESS_3D.borderWidth };
     case 'destructive':
       return { face: colors.negative.solid, faceEnd: null, lip: colors.negative.solid, content: colors.negative.onSolid, outline: PRESS_3D.borderWidth };
+    case 'pink':
+      return { face: colors.quest.pink, faceEnd: null, lip: colors.quest.pink, content: colors.quest.onPink, outline: PRESS_3D.borderWidth };
     case 'flat':
       return { face: 'transparent', faceEnd: null, lip: colors.border.stronger, content: colors.text.primary, outline: PRESS_3D.borderWidthThick };
     case 'accent':
     case 'primary':
     default:
-      return { face: colors.brand.gradientStart, faceEnd: colors.brand.gradientEnd, lip: colors.brand.gradientStart, content: colors.accent.onSolid, outline: PRESS_3D.borderWidth };
+      return { face: colors.streak.solid, faceEnd: null, lip: colors.streak.solid, content: colors.streak.onSolid, outline: PRESS_3D.borderWidth };
   }
 };
 

@@ -43,7 +43,7 @@ export function RelationshipButton({ user, initial }: RelationshipButtonProps) {
 
   return (
     <RowButton
-      variant={canAct ? 'accent' : 'flat'}
+      variant={canAct ? 'pink' : 'flat'}
       disabled={!canAct}
       isLoading={isSending}
       onPress={send}

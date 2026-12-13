@@ -7,7 +7,7 @@ import type { LineupArtistApiResponse, PlayerProgressApiResponse, SquadApiRespon
 import { getLineup, saveSet, unsaveSet } from '@/services/api/lineup.api';
 import { getMyPrizes } from '@/services/api/prizes.api';
 import { getMySquad } from '@/services/api/squads.api';
-import { getMyProgress } from '@/services/api/users.api';
+import { getMyProgress, syncMyProfileType } from '@/services/api/users.api';
 import { getWheel } from '@/services/api/wheel.api';
 
 /**
@@ -62,6 +62,8 @@ export function useHome() {
     setSaved(!artist.saved);
     try {
       await (artist.saved ? unsaveSet(artist.id) : saveSet(artist.id));
+      const { profileType } = await syncMyProfileType();
+      setProgress((current) => (current ? { ...current, profileType } : current));
     } catch {
       setSaved(artist.saved);
     }

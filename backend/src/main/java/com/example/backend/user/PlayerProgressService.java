@@ -15,16 +15,22 @@ public class PlayerProgressService {
 
     private final UserRepository users;
     private final FestivalClock clock;
+    private final ProfileArchetypeService archetypeService;
 
-    public PlayerProgressService(UserRepository users, FestivalClock clock) {
+    public PlayerProgressService(
+            UserRepository users,
+            FestivalClock clock,
+            ProfileArchetypeService archetypeService) {
         this.users = users;
         this.clock = clock;
+        this.archetypeService = archetypeService;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public PlayerProgressResponse getProgress(UUID userId) {
         User user = users.findById(userId).orElseThrow(() -> new NotFoundException("User", userId));
         int level = PlayerLevels.levelFor(user.getXp());
+        ProfileArchetype profileType = archetypeService.refreshAndGet(user, null);
         return new PlayerProgressResponse(
                 user.getXp(),
                 level,
@@ -35,6 +41,7 @@ public class PlayerProgressService {
                 user.getHypeLevel(),
                 User.MAX_HYPE,
                 clock.festivalDay().isPresent() ? clock.festivalDay().getAsInt() : null,
-                clock.festivalDays());
+                clock.festivalDays(),
+                profileType);
     }
 }

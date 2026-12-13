@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
-import { AppWindow, BellRing, HardDrive, MapIcon, Palette, PartyPopper, QrCode, RotateCcw, Server, Zap } from 'lucide-react-native';
+import { AppWindow, BellRing, Ear, HardDrive, MapIcon, Palette, PartyPopper, QrCode, RotateCcw, Server, Zap } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Platform, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -97,6 +97,14 @@ export function DeveloperPage() {
               icon={(color, size) => <PartyPopper color={color} size={size} />}
               label="Activities"
               onPress={() => router.push(ROUTES.developerActivities)}
+            />
+          )}
+          {user && (
+            <SettingRow
+              icon={(color, size) => <Ear color={color} size={size} />}
+              label="Hearing check"
+              value="No time limits"
+              onPress={() => router.push(ROUTES.developerHearing)}
             />
           )}
         </SettingsSection>

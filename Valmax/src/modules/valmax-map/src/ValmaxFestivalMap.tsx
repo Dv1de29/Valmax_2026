@@ -73,11 +73,19 @@ export interface ValmaxFestivalMapProps {
   sheetPalette?: SheetPalette;
   ai?: ValmaxMapAi;
   hostContext?: HostConciergeContext;
+  focusPin?: { pinId: string; key: string | number } | null;
   style?: StyleProp<ViewStyle>;
 }
 
 /** How long the venue sheet takes to slide away before a task's screen opens. */
 const SHEET_CLOSE_MS = 300;
+
+/** `focusPin`: the zoom it glides to (past `ZOOM.secondaryPinsAt`, so every pin shows), and the waits. */
+const PIN_FOCUS_ZOOM = 2.4;
+/** Lets the map lay out first (e.g. right after its tab opens), so the glide lands on the pin. */
+const PIN_FOCUS_DELAY_MS = 350;
+/** The sheet opens once the glide has mostly finished, so the pin is seen first. */
+const PIN_FOCUS_SHEET_MS = 450;
 
 /** On-screen radius (px) around a marker where a Walk Mode tap opens the marker instead of walking. */
 const MARKER_HIT_PX = 22;
@@ -102,6 +110,7 @@ export function ValmaxFestivalMap({
   sheetPalette,
   ai,
   hostContext,
+  focusPin,
   style,
 }: ValmaxFestivalMapProps) {
   const model = useMemo(() => (pinsFile ? buildMapModel(pinsFile) : DEFAULT_MAP_MODEL), [pinsFile]);
@@ -146,6 +155,24 @@ export function ValmaxFestivalMap({
   const viewportTop = hudClearance(insets.top, true);
   const bottomClear = insets.bottom + bottomOverlay;
   const controlsBottom = bottomClear + 16;
+
+  // the host asked to show a pin ("Show on map"): glide there, then open its sheet; once per key
+  const focusedPinKey = useRef<string | number | null>(null);
+  useEffect(() => {
+    if (!focusPin || !active || focusPin.key === focusedPinKey.current) return;
+    const pin = model.pinById[focusPin.pinId];
+    if (!pin) return;
+    const glide = setTimeout(() => viewport.current?.focusOn(pin.xPercent, pin.yPercent, PIN_FOCUS_ZOOM), PIN_FOCUS_DELAY_MS);
+    // Marked done only once it ran: a re-run cancels the timers above and starts them again.
+    const open = setTimeout(() => {
+      focusedPinKey.current = focusPin.key;
+      setSheet({ kind: 'pin', pinId: pin.id });
+    }, PIN_FOCUS_DELAY_MS + PIN_FOCUS_SHEET_MS);
+    return () => {
+      clearTimeout(glide);
+      clearTimeout(open);
+    };
+  }, [focusPin, active, model]);
 
   // viewport focus requests coming from the controller (new drop, reset)
   useEffect(() => {

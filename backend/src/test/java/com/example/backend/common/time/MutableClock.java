@@ -24,6 +24,10 @@ public final class MutableClock extends Clock {
         this.zone = zone;
     }
 
+    public void set(Instant instant) {
+        now.set(instant);
+    }
+
     public void advance(Duration duration) {
         now.updateAndGet(current -> current.plus(duration));
     }

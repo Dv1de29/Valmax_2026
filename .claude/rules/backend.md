@@ -54,7 +54,7 @@ com.example.backend
   - `auth/RefreshToken` (`refresh_tokens`)
   - `friendship/Friendship` (`friendships`, one row per user pair)
   - `map/MapLocation` (`map_locations`: unique `pin_id`, name, category, `x`/`y` as 0..1 fractions of the map image). One row per pin of the app's map; see "Map locations" below.
-  - `task/Task` (`tasks`, abstract parent; required `organization_id`, passed to every subclass constructor and never null; note Hibernate puts a `check (type in (...))` with the kinds known at creation on `tasks.type`, so a new `TaskType` needs that check dropped on existing databases: the dev seeder does it with `common/dev/TaskTypeCheckFix`) with one subclass per `TaskType`: `TreasureHuntTask`, `SnapshotChallengesTask`, `SkillTrialsTask`, `CrewTasksTask`, `UgcContentTask`, `QrCodeTask`, `ActivityTask`, `PopBattleTask` (tables `<kind>_tasks`; see "QR tasks", "Activities" and "Pop battles" below), plus `task/TaskSession` (`task_sessions`), `task/TaskSessionMember` (`task_session_members`). Solo and group attempts are both sessions.
+  - `task/Task` (`tasks`, abstract parent; required `organization_id`, passed to every subclass constructor and never null; note Hibernate puts a `check (type in (...))` with the kinds known at creation on `tasks.type`, so a new `TaskType` needs that check dropped on existing databases: the dev seeder does it with `common/dev/TaskTypeCheckFix`) with one subclass per `TaskType`: `TreasureHuntTask`, `SnapshotChallengesTask`, `SkillTrialsTask`, `CrewTasksTask`, `UgcContentTask`, `QrCodeTask`, `ActivityTask`, `PopBattleTask`, `HearingCheckTask` (tables `<kind>_tasks`; see "QR tasks", "Activities", "Pop battles" and "Hearing checks" below), plus `task/TaskSession` (`task_sessions`), `task/TaskSessionMember` (`task_session_members`). Solo and group attempts are both sessions.
 
 Entity rules:
 - Extend `common/persistence/BaseEntity`, which gives a UUID `id`, `createdAt`/`updatedAt` (UTC `Instant`) and `version` (optimistic locking). Don't redeclare these fields.
@@ -207,8 +207,8 @@ Entity rules:
 
 ## Quest board
 
-- `quest/QuestService` + `QuestController`: `GET /api/quests` → `QuestBoardResponse { quests, completed, total, xpEarned, battles }`. Read-only over `TaskRepository.findByActiveTrue()` for the playable kinds (`QR_CODE`, `ACTIVITY`, `POP_BATTLE`) and my sessions (`TaskSessionRepository.findJoinedByMember`). Featured first, then in progress, available, locked, completed; most points first within each.
-- Status per quest: `COMPLETED` (my completed session; never for pop battles, which repeat), `LOCKED` (`startsAt` in the future → `UPCOMING`, or no battles left today → `DAILY_LIMIT`), `IN_PROGRESS` (my activity waiting for staff, with `sessionId`), else `AVAILABLE`. Quests past `endsAt` that I never completed are left out.
+- `quest/QuestService` + `QuestController`: `GET /api/quests` → `QuestBoardResponse { quests, completed, total, xpEarned, battles }`. Read-only over `TaskRepository.findByActiveTrue()` for the playable kinds (`QR_CODE`, `ACTIVITY`, `POP_BATTLE`, `HEARING_CHECK`) and my sessions (`TaskSessionRepository.findJoinedByMember`). Featured first, then in progress, available, locked, completed; most points first within each.
+- Status per quest: `COMPLETED` (my completed session; never for pop battles, which repeat; hearing checks use their current cycle, see "Hearing checks"), `LOCKED` (`startsAt` in the future → `UPCOMING`, or no battles left today → `DAILY_LIMIT`), `IN_PROGRESS` (my activity waiting for staff, with `sessionId`), else `AVAILABLE`. Quests past `endsAt` that I never completed are left out.
 - **Secret** tasks (`Task.secret`) are sent without `title`/`description` until I complete them, only a `hint` (the location's name). Never send them earlier.
 - Shared `Task` columns for the board (defaults keep old rows valid): `featured`, `secret`, `difficulty` (`TaskDifficulty`: `EASY | MEDIUM | HARD`, nullable), `estimatedMinutes` (nullable). `Organization.sponsor` marks a brand: its tasks carry `sponsorName` ("Presented by …").
 - Admins set these through the task CRUD (`AdminTaskService`, `POST`/`PATCH /api/tasks`): `featured`, `secret`, `difficulty`, `estimatedMinutes`, plus `sponsorName`, which puts the task under that sponsor organization (created as a sponsor if new; an existing non-sponsor organization is refused with 400). `TaskResponse` returns them (`sponsorName` only for sponsors). Tests: `AdminTaskQuestFieldsTests`.
@@ -294,3 +294,19 @@ Entity rules:
   - `POST /api/map/drops { reason?, sourcePinId? }` (201) is for organizers: 403 `not_in_organization`. It picks the free spot furthest from `sourcePinId`; 409 `no_free_spot` when all spots have a package. Crowd-control pays 200 × 2 and expires after 20 minutes. Dev only: `POST /api/dev/map/drops` lets any tester do the same (the app's demo drawer).
   - Events: `DROP_SPAWNED { drop }` and `DROP_COLLECTED { dropId }` go to everyone, after commit (`BroadcastSocketEvent`).
 - The dev seed calls `placeSeedDrops()`: the 3 seed packages (300 XP, never expire), once each ever. Tests: `MapDropTests`.
+
+## Hearing checks
+
+- `task/HearingCheckTask` (`hearing_check_tasks`, `TaskType.HEARING_CHECK` = `"Hearing Check"`, no own columns): a "digits in noise" listening test the app runs, taken twice per **cycle**. The flow is in `hearing/`.
+- **Schedule** (`hearing/HearingSchedule`, festival time `Europe/Bucharest`, the same for every check): a cycle runs 12:00 → 12:00 the next day and is named by the day it starts (`cycleDay`).
+  - "Before" test: that day 12:00-18:00. Closed 18:00-06:00 (the shows).
+  - "After" test: the next morning 06:00-12:00, and at least 3 h after the "before" one (`COOLDOWN`).
+  - No "before" test that afternoon → no "after" test that cycle. Once per cycle; at 12:00 it can be played again.
+- **Results:** `hearing/HearingResult` (`hearing_results`): user, task, `phase` (`BEFORE`/`AFTER`), `score` (speech reception threshold in dB SNR, -30..20, lower is better), `headphones`, `hearing_day` (the cycle's day; `day` is reserved in H2), `recorded_at`, and `session_id` (the completed session, "after" only). Unique `(user_id, task_id, hearing_day, phase)`.
+- **XP:** "before" pays `HearingCheckService.BASELINE_XP` (50) through `XpService`; "after" saves a `TaskSession` and completes it through `TaskRewards` (task points × squad multiplier). XP never depends on the score. Each test locks the user row.
+- `HearingCheckService` + `HearingCheckController` (`/api/tasks/hearing`):
+  - `GET /{taskId}` → `HearingCheckResponse { taskId, title, description, points, baselineXp, day, timeLimits, step (NOT_STARTED|BEFORE_DONE|COMPLETED), available (BEFORE|AFTER|null), waitReason (WAIT_FOR_AFTER|COOLDOWN|MISSED_BEFORE|DONE_TODAY|null), nextOpensAt, before, after ({ score, headphones, recordedAt }), completion }`.
+  - `POST /{taskId}/before` and `/after` with `{ score, headphones }` → the same. Errors: 404 `task_not_found`; 409 `task_unavailable`, `already_completed`, `before_done`, `before_missing`, `cooldown`, `outside_window`; 400 for a score out of range.
+- **Quest board:** a hearing check's status is its current cycle's (`QuestService.hearingQuest`): done → `COMPLETED`, "before" done → `IN_PROGRESS`, "before" missed → `LOCKED` (`UPCOMING`, with `startsAt` = when the next cycle opens), else `AVAILABLE`. It doesn't count towards "n of m done", since it repeats.
+- **Dev only** (`DevHearingController`, `app.dev-seed.enabled=true`): `GET`/`POST /api/dev/tasks/hearing/{taskId}[/before|/after]` skip the windows and the cooldown (still before → after, once per cycle; `timeLimits: false`), and `DELETE /api/dev/tasks/hearing/{taskId}/me` forgets my tests of this cycle (XP stays).
+- Dev seed: `common/dev/DevHearingSeeder` creates "Hearing check: before and after the shows" (150 points). Tests: `HearingCheckTests` (with `MutableClock.set`).

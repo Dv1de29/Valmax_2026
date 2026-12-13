@@ -12,6 +12,8 @@ export const ROUTES = {
   register: '/register' as Href,
   home: '/' as Href,
   map: '/map' as Href,
+  /** The Map tab, gliding to this pin and opening it ("Show on map"); `at` makes each tap a new request. */
+  mapPin: (pinId: string) => `/map?pin=${encodeURIComponent(pinId)}&at=${Date.now()}` as Href,
   friends: '/friends' as Href,
   shop: '/shop' as Href,
   quests: '/quests' as Href,
@@ -26,8 +28,14 @@ export const ROUTES = {
   developerTaskCodes: '/settings/developer/task-codes' as Href,
   /** Activities I can start (dev entry until tasks get their own screens). */
   developerActivities: '/settings/developer/activities' as Href,
+  /** The hearing check without its daily time limits (dev only). */
+  developerHearing: '/settings/developer/hearing' as Href,
+  /** My saved sets (Home → Festival lineup → My saved). */
+  myLineup: '/my-lineup' as Href,
   /** Daily and festival XP rankings (Profile → Leaderboard). */
   leaderboard: '/leaderboard' as Href,
+  /** All 7 festival archetypes, active status, and unlock requirements (Profile → Archetypes). */
+  archetypes: '/archetypes' as Href,
   beNibiruCapture: '/benibiru/capture' as Href,
   beNibiruInstant: (id: string) => `/benibiru/instant/${id}` as Href,
   spinWheel: '/spin-wheel' as Href,
@@ -38,6 +46,8 @@ export const ROUTES = {
   activityClaim: (code: string) => `/tasks/activity/claim/${code}` as Href,
   /** My activity's result (opened by the TASK_COMPLETED socket event). */
   activityResult: (sessionId: string) => `/tasks/activity/session/${sessionId}` as Href,
+  /** A hearing check: the digits-in-noise test before and after a show. */
+  hearing: (taskId: string) => `/tasks/hearing/${taskId}` as Href,
   /** Pick a pop-battle variant to host (Profile → Games). */
   popBattles: '/battles/pop' as Href,
   /** Host a pop battle of a variant: my join QR, waiting for an opponent. */

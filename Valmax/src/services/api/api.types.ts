@@ -24,6 +24,21 @@ export interface HealthApiResponse {
 /** `ORGANIZATION_MEMBER`: the account works for an organization (festival staff, sponsor, …). */
 export type UserRoleApi = 'USER' | 'ORGANIZATION_MEMBER' | 'ADMIN';
 
+/** Persisted dynamic festival archetype (backend `ProfileArchetype`). */
+export type ProfileArchetypeApi =
+  | 'ROOKIE'
+  | 'NIGHT_SCOUT'
+  | 'DROP_HUNTER'
+  | 'SQUAD_CAPTAIN'
+  | 'ROCKSTAR'
+  | 'PARTY_SOUL'
+  | 'MAINSTAGE_LEGEND';
+
+/** `POST /api/users/me/profile-type` */
+export interface ProfileTypeApiResponse {
+  profileType: ProfileArchetypeApi;
+}
+
 /** An organization embedded in other responses (backend `OrganizationSummaryResponse`). */
 export interface OrganizationSummaryApiResponse {
   id: string;
@@ -39,6 +54,7 @@ export interface UserApiResponse {
   /** Path like `/api/files/avatars/x.jpg` (or a full URL); pass it through `resolveFileUrl`. */
   avatarUrl: string | null;
   role: UserRoleApi;
+  profileType?: ProfileArchetypeApi;
   /** Who they work for; `null` for regular festival-goers. */
   organization: OrganizationSummaryApiResponse | null;
   createdAt: string;
@@ -311,6 +327,7 @@ export interface PlayerProgressApiResponse {
   /** Today's festival day (1-based), or `null` before or after the festival. */
   festivalDay: number | null;
   festivalDays: number;
+  profileType?: ProfileArchetypeApi;
 }
 
 /** One set in the line-up (backend `LineupArtistResponse`). Dates are ISO-8601. */
@@ -636,7 +653,7 @@ export interface MapUnlockApiResponse {
 }
 
 /** Kinds of task on the quest board (backend `TaskType` JSON values the app can play). */
-export type QuestTypeApi = 'QR Code' | 'Activity' | 'Pop Battle';
+export type QuestTypeApi = 'QR Code' | 'Activity' | 'Pop Battle' | 'Hearing Check';
 
 export type QuestDifficultyApi = 'EASY' | 'MEDIUM' | 'HARD';
 
@@ -711,4 +728,52 @@ export interface BeNibiruRewardApiResponse {
   coins: number;
   totalXp: number;
   level: number;
+}
+
+// ── Hearing checks ───────────────────────────────────────────────────────────
+
+/** How far I am in a hearing check's current cycle (12:00 to 12:00 the next day). */
+export type HearingStepApi = 'NOT_STARTED' | 'BEFORE_DONE' | 'COMPLETED';
+
+/** Which of the cycle's two tests: `BEFORE` 12:00–18:00, `AFTER` the next morning 06:00–12:00. */
+export type HearingPhaseApi = 'BEFORE' | 'AFTER';
+
+/** Why no test can be taken right now (`nextOpensAt` says until when). */
+export type HearingWaitReasonApi = 'WAIT_FOR_AFTER' | 'COOLDOWN' | 'MISSED_BEFORE' | 'DONE_TODAY';
+
+/** `POST …/before` and `…/after`: a finished test. `score` in dB SNR, -30 to 20, lower is better. */
+export interface HearingResultApiRequest {
+  score: number;
+  headphones: boolean;
+}
+
+export interface HearingResultApiResponse {
+  score: number;
+  headphones: boolean;
+  recordedAt: string;
+}
+
+/**
+ * `GET /api/tasks/hearing/{taskId}` (and both tests' responses): the check and my current cycle. `points` pays
+ * for the "after" test (× squad bonus), `baselineXp` for the "before" one. `timeLimits` is false on the dev
+ * endpoints (no daily windows or cooldown).
+ */
+export interface HearingCheckApiResponse {
+  taskId: string;
+  title: string;
+  description: string | null;
+  points: number;
+  baselineXp: number;
+  /** The cycle's day, `YYYY-MM-DD` (the day its 12:00 start falls on). */
+  day: string;
+  timeLimits: boolean;
+  step: HearingStepApi;
+  /** The test I can take now, or `null`. */
+  available: HearingPhaseApi | null;
+  waitReason: HearingWaitReasonApi | null;
+  nextOpensAt: string | null;
+  before: HearingResultApiResponse | null;
+  after: HearingResultApiResponse | null;
+  /** The reward for this cycle, once the "after" test is done. */
+  completion: TaskCompletionApiResponse | null;
 }

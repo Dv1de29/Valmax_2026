@@ -11,4 +11,6 @@ public interface MapLocationRepository extends JpaRepository<MapLocation, UUID> 
     List<MapLocation> findByActiveTrueOrderByNameAsc();
 
     Optional<MapLocation> findByPinId(String pinId);
+
+    long countByActiveTrue();
 }
