@@ -1,10 +1,13 @@
-import { StyleSheet } from 'react-native';
+import { useIsFocused, useRouter } from 'expo-router';
+import { ChevronLeft } from 'lucide-react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTabBarScroll } from '@/components/tab-bar/TabBarCollapse';
 import { ThemedView } from '@/components/ThemedView';
+import { Spacing } from '@/constants/theme';
 import { ValmaxFestivalMap } from '@/modules/valmax-map';
-import { ScreenHeader } from '@/ui-components';
+import { IconButton } from '@/ui-components';
 
 type MapPageProps = {
   /** Pushed over the stack (Developer menu shortcut) instead of shown as a tab: back button, no tab bar to clear. */
@@ -12,20 +15,37 @@ type MapPageProps = {
 };
 
 /**
- * Nibiru 2026 festival map: fog of war, quests, hidden packages.
+ * Nibiru 2026 festival map, edge to edge: fog of war, quests, hidden packages. No title bar: the
+ * map's own floating HUD sits right under the status bar, so the map fills the whole screen.
  * Runs on the module's in-memory demo backend (`USE_MOCK_API` in
  * `modules/valmax-map/src/services/valmaxMapApi.ts`), so it needs no login or Spring.
  */
 export function MapPage({ pushed = false }: MapPageProps) {
+  const router = useRouter();
   const insets = useSafeAreaInsets();
-  // As a tab, the floating tab bar sits over the map: keep the HUD and bottom sheet above it.
+  // As a tab, the floating tab bar sits over the bottom of the map (bottomSpace = safe area + bar + gaps).
   const { bottomSpace } = useTabBarScroll();
+  const tabBarOverlay = pushed ? 0 : Math.max(0, bottomSpace - insets.bottom);
+  const focused = useIsFocused();
+  // Pushed: move the HUD down below the floating back button.
+  const top = insets.top + Spacing.two + (pushed ? 48 : 0);
 
   return (
     <ThemedView style={styles.container}>
-      <ScreenHeader title="Map" showBack={pushed} />
-      {/* ScreenHeader clears the notch; the floating tab bar overlaps the screen at the bottom. */}
-      <ValmaxFestivalMap safeAreaInsets={{ top: 0, bottom: pushed ? insets.bottom : bottomSpace }} />
+      {/* The map runs under the floating tab bar (it can be dragged clear of it), and its bottom sheet
+          opens in a modal above the bar, padded for the system navigation bar. */}
+      <ValmaxFestivalMap safeAreaInsets={{ top, bottom: insets.bottom }} bottomOverlay={tabBarOverlay} active={focused} />
+      {pushed ? (
+        <View style={[styles.back, { top: insets.top + Spacing.two }]}>
+          <IconButton
+            variant="filled"
+            size={40}
+            icon={(color) => <ChevronLeft color={color} size={22} />}
+            accessibilityLabel="Back"
+            onPress={() => router.back()}
+          />
+        </View>
+      ) : null}
     </ThemedView>
   );
 }
@@ -33,5 +53,9 @@ export function MapPage({ pushed = false }: MapPageProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  back: {
+    position: 'absolute',
+    left: Spacing.three,
   },
 });

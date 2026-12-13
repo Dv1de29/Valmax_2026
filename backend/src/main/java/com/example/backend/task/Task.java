@@ -187,6 +187,13 @@ public abstract class Task extends BaseEntity {
         this.endsAt = endsAt;
     }
 
+    /** Active and inside its optional {@code startsAt}/{@code endsAt} window. */
+    public boolean isAvailableAt(Instant now) {
+        return active
+                && (startsAt == null || !now.isBefore(startsAt))
+                && (endsAt == null || now.isBefore(endsAt));
+    }
+
     public boolean isActive() {
         return active;
     }

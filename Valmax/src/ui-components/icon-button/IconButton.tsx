@@ -38,7 +38,10 @@ export function IconButton({ icon, variant = 'plain', size = 40, ...pressablePro
       {...pressableProps}
       style={({ pressed }) => [
         styles.button,
-        isFilled && [styles.filled, { width: size, height: size, borderRadius: size / 2, backgroundColor: colors.surface.top }],
+        isFilled && [
+          styles.filled,
+          { width: size, height: size, borderRadius: size / 2, backgroundColor: colors.surface.top, borderColor: colors.border.default },
+        ],
         (pressed || pressableProps.disabled) && styles.pressed,
       ]}>
       {icon(colors.text.primary)}
@@ -54,8 +57,9 @@ const styles = StyleSheet.create({
     padding: 0,
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: StyleSheet.hairlineWidth,
   },
   pressed: {
-    opacity: 0.5,
+    opacity: 0.6,
   },
 });

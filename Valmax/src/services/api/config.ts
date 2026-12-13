@@ -2,36 +2,29 @@ import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
 /**
- * Where the Spring Boot backend (`backend/`) is.
- *
- * Resolution order:
- * 1. `EXPO_PUBLIC_API_URL` (host only, no `/api`) in `.env.local` — always wins if set.
- * 2. In dev on a physical phone (Expo Go / dev build), the IP of the machine serving Metro
- *    (`Constants.expoConfig.hostUri`) on port 8080 — works automatically on Wi-Fi and phone hotspots.
- * 3. Local fallbacks: `http://10.0.2.2:8080` (Android emulator), `http://localhost:8080` (iOS/web).
- *
- * Restart Metro after changing `.env.local`.
+ * Where the Spring Boot backend (`backend/`) is. First match wins:
+ * 1. `EXPO_PUBLIC_API_URL` (host only, no `/api`) in `.env.local`. Restart Metro after changing it.
+ * 2. In development on a phone or emulator: the computer the app was loaded from (the Metro
+ *    dev server's host), port 8080. The backend usually runs on that same laptop, so this keeps
+ *    working when the laptop changes Wi-Fi network and gets a new IP.
+ * 3. Android emulator: `http://10.0.2.2:8080`; iOS simulator / web: `http://localhost:8080`.
  */
 const API_PREFIX = '/api';
-const DEFAULT_BACKEND_PORT = '8080';
-const HOST_FALLBACK_ANDROID = `http://10.0.2.2:${DEFAULT_BACKEND_PORT}`;
-const HOST_FALLBACK_LOCAL = `http://localhost:${DEFAULT_BACKEND_PORT}`;
+const BACKEND_PORT = 8080;
+const HOST_FALLBACK_ANDROID = `http://10.0.2.2:${BACKEND_PORT}`;
+const HOST_FALLBACK_LOCAL = `http://localhost:${BACKEND_PORT}`;
 
-function getDevMachineHost(): string | null {
+/** `http://<dev server host>:8080` in a native dev build, e.g. from `hostUri` `10.141.167.203:8081`; else null. */
+function devServerBackend(): string | null {
   if (!__DEV__ || Platform.OS === 'web') return null;
-  const hostUri = Constants.expoConfig?.hostUri;
-  if (!hostUri) return null;
-  const host = hostUri.split(':')[0]?.trim();
-  if (!host || host === 'localhost' || host === '127.0.0.1' || host.endsWith('.exp.direct')) {
-    return null;
-  }
-  return `http://${host}:${DEFAULT_BACKEND_PORT}`;
+  const host = Constants.expoConfig?.hostUri?.split(':')[0];
+  return host ? `http://${host}:${BACKEND_PORT}` : null;
 }
 
 /** Backend origin without a trailing slash, e.g. `http://192.168.1.20:8080`. */
 export const API_HOST =
   process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, '') ||
-  getDevMachineHost() ||
+  devServerBackend() ||
   (Platform.OS === 'android' ? HOST_FALLBACK_ANDROID : HOST_FALLBACK_LOCAL);
 
 /** Base URL for API calls, including the `/api` prefix. */

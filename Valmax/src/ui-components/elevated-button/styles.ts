@@ -2,27 +2,18 @@ import { StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
 
 import type { SemanticColors } from '@/theme/colors';
 
-/** The visible face, lip excluded. Every text button's face is this tall. */
-export const ELEVATED_BUTTON_FACE_HEIGHT = 56;
+/** Height of a text button. */
+export const ELEVATED_BUTTON_FACE_HEIGHT = 54;
 
-/** Diameter of an icon-only button's face. */
-export const ICON_ONLY_SIZE = ELEVATED_BUTTON_FACE_HEIGHT;
+/** Diameter of an icon-only button. */
+export const ICON_ONLY_SIZE = 52;
 
-export const LOADER_SIZE = 24;
+export const LOADER_SIZE = 22;
 
-/**
- * Geometry of the "3D" lip: a solid bottom border that collapses on press.
- * Values in px.
- */
+/** Outline widths: filled pills have none, `flat` has a thin one. */
 export const PRESS_3D = {
-  /** Side/top outline of the filled variants. Zero: they have only the bottom lip. */
   borderWidth: 0,
-  /** Side/top outline of the `flat` variant. */
-  borderWidthThick: 2,
-  /** Resting lip height. */
-  bottomBorderRest: 4,
-  /** Shallower static lip while disabled. */
-  disabledBottomBorder: 2,
+  borderWidthThick: 1.5,
 } as const;
 
 export type ElevatedButtonVariant =
@@ -34,47 +25,48 @@ export type ElevatedButtonVariant =
   | 'flat';
 
 interface VariantColors {
-  /** Face color. */
+  /** Face color (the gradient's first stop for gradient variants). */
   face: string;
-  /** Lip color, also the outline color for `flat`. */
+  /** Second gradient stop; `null` for a solid face. */
+  faceEnd: string | null;
+  /** Outline color (`flat` only). */
   lip: string;
   /** Label, icon and spinner color. */
   content: string;
-  /** Side/top outline width; also the lip's pressed width. */
+  /** Outline width. */
   outline: number;
 }
 
 /**
  * Colors per variant, from the semantic tokens in `@/theme/colors`.
- * Labels on filled pills are white in both light and dark mode.
+ * - `primary` / `accent`: the brand purple → magenta gradient (one per screen, ideally)
+ * - `secondary`: raised surface, for the second action
+ * - `flat`: transparent with a hairline outline, lowest emphasis
+ * - `positive` / `destructive`: solid success / danger
  */
-export const getVariantColors = (
-  colors: SemanticColors,
-  variant: ElevatedButtonVariant,
-): VariantColors => {
+export const getVariantColors = (colors: SemanticColors, variant: ElevatedButtonVariant): VariantColors => {
   switch (variant) {
     case 'secondary':
-      return { face: colors.cta.secondary, lip: colors.shadow.dark, content: '#FFFFFF', outline: PRESS_3D.borderWidth };
-    case 'accent':
-      return { face: colors.accent.solid, lip: colors.shadow.dark, content: colors.accent.onSolid, outline: PRESS_3D.borderWidth };
+      return { face: colors.surface.selected, faceEnd: null, lip: colors.surface.selected, content: colors.text.primary, outline: PRESS_3D.borderWidth };
     case 'positive':
-      return { face: colors.positive.solid, lip: colors.shadow.dark, content: colors.positive.onSolid, outline: PRESS_3D.borderWidth };
+      return { face: colors.positive.solid, faceEnd: null, lip: colors.positive.solid, content: colors.positive.onSolid, outline: PRESS_3D.borderWidth };
     case 'destructive':
-      return { face: colors.destructive.text, lip: colors.shadow.dark, content: '#FFFFFF', outline: PRESS_3D.borderWidth };
+      return { face: colors.negative.solid, faceEnd: null, lip: colors.negative.solid, content: colors.negative.onSolid, outline: PRESS_3D.borderWidth };
     case 'flat':
-      // Low-emphasis pill: white face with a CTA-colored outline and label.
-      return { face: '#FFFFFF', lip: colors.cta.primary, content: colors.cta.primary, outline: PRESS_3D.borderWidthThick };
+      return { face: 'transparent', faceEnd: null, lip: colors.border.stronger, content: colors.text.primary, outline: PRESS_3D.borderWidthThick };
+    case 'accent':
     case 'primary':
     default:
-      return { face: colors.cta.primary, lip: colors.shadow.dark, content: '#FFFFFF', outline: PRESS_3D.borderWidth };
+      return { face: colors.brand.gradientStart, faceEnd: colors.brand.gradientEnd, lip: colors.brand.gradientStart, content: colors.accent.onSolid, outline: PRESS_3D.borderWidth };
   }
 };
 
-/** CTA label: 18 / extra-bold, system font. */
+/** Button label: 16 / bold, slightly open tracking. */
 export const LABEL_TEXT: TextStyle = {
-  fontSize: 18,
-  lineHeight: 28,
-  fontWeight: '800',
+  fontSize: 16,
+  lineHeight: 22,
+  fontWeight: '700',
+  letterSpacing: 0.2,
   textAlign: 'center',
 };
 
@@ -88,8 +80,9 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 999,
-    paddingHorizontal: 16,
+    paddingHorizontal: 22,
     paddingVertical: 8,
+    overflow: 'hidden',
   },
   iconOnly: {
     paddingHorizontal: 0,
@@ -98,7 +91,10 @@ export const styles = StyleSheet.create({
     marginRight: 8,
   },
   disabled: {
-    opacity: 0.5,
+    opacity: 0.45,
+  },
+  face: {
+    overflow: 'hidden',
   },
   loaderContainer: {
     maxWidth: LOADER_SIZE,
@@ -114,11 +110,11 @@ export const styles = StyleSheet.create({
   },
 });
 
-/** A text button's resting height: face plus lip. */
-export const getRestHeight = (faceHeight: number) => faceHeight + PRESS_3D.bottomBorderRest;
+/** A text button's resting height. */
+export const getRestHeight = (faceHeight: number) => faceHeight;
 
 export const getIconOnlySizeStyle = (size: number): ViewStyle => ({
   width: size,
-  height: size + PRESS_3D.bottomBorderRest,
+  height: size,
   borderRadius: size / 2,
 });

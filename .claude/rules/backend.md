@@ -54,7 +54,7 @@ com.example.backend
   - `auth/RefreshToken` (`refresh_tokens`)
   - `friendship/Friendship` (`friendships`, one row per user pair)
   - `map/MapLocation` (`map_locations`, `x`/`y` are 0..1 fractions of the map image)
-  - `task/Task` (`tasks`, abstract parent; required `organization_id`, passed to every subclass constructor and never null; note Hibernate puts a `check (type in (...))` with the kinds known at creation on `tasks.type`, so a new `TaskType` needs that check dropped on existing databases) with one subclass per `TaskType`: `TreasureHuntTask`, `SnapshotChallengesTask`, `SkillTrialsTask`, `CrewTasksTask`, `UgcContentTask` (tables `<kind>_tasks`), plus `task/TaskSession` (`task_sessions`), `task/TaskSessionMember` (`task_session_members`). Solo and group attempts are both sessions.
+  - `task/Task` (`tasks`, abstract parent; required `organization_id`, passed to every subclass constructor and never null; note Hibernate puts a `check (type in (...))` with the kinds known at creation on `tasks.type`, so a new `TaskType` needs that check dropped on existing databases: the dev seeder does it with `common/dev/TaskTypeCheckFix`) with one subclass per `TaskType`: `TreasureHuntTask`, `SnapshotChallengesTask`, `SkillTrialsTask`, `CrewTasksTask`, `UgcContentTask`, `QrCodeTask`, `ActivityTask`, `PopBattleTask` (tables `<kind>_tasks`; see "QR tasks", "Activities" and "Pop battles" below), plus `task/TaskSession` (`task_sessions`), `task/TaskSessionMember` (`task_session_members`). Solo and group attempts are both sessions.
 
 Entity rules:
 - Extend `common/persistence/BaseEntity`, which gives a UUID `id`, `createdAt`/`updatedAt` (UTC `Instant`) and `version` (optimistic locking). Don't redeclare these fields.
@@ -165,3 +165,62 @@ Entity rules:
   - `PUT /api/lineup/{id}/save` saves a set and `DELETE /api/lineup/{id}/save` un-saves it. Both are idempotent and return the artist; an unknown artist is 404.
   - Saved sets are stored in `lineup/SavedSet` (`saved_sets`, unique `(user_id, artist_id)`).
   - The sets are a constant list with **fictional** artists (HACKSTAGE Art. 9). Times are given per festival day, and a start before 06:00 is that night.
+
+## QR tasks
+
+- `task/QrCodeTask` (`qr_code_tasks`, `TaskType.QR_CODE` = `"QR Code"`): a task done by scanning its QR code. It has a random 256-bit `qr_token` (unique, URL-safe), the only secret; never put the task id in a QR. `rotateQrToken()` makes old printouts stop working.
+- The QR holds `valmax://tasks/qr/<qrToken>` (`QrTaskCodeResponse.LINK_PREFIX`), which opens the app's `TaskSuccessPage`. The in-app scanner reads the same link.
+- `task/QrTaskService` + `TaskController` (`/api/tasks`):
+  - `POST /api/tasks/qr/complete { token }` → `TaskCompletionResponse` `{ sessionId, taskId, title, points, multiplier, xpEarned, totalXp, level }`. Saves a one-member `TaskSession` and completes it through `TaskRewards`. Errors: 404 `qr_task_not_found`, 409 `task_unavailable` (inactive or outside `startsAt`/`endsAt`), 409 `already_completed` (once per player per task, checked with `TaskSessionRepository.existsByTaskAndMemberWithStatus`). Two scans at once fail on the user's `version` (409 `conflict`), so XP can't be paid twice.
+  - Dev only: `GET /api/dev/tasks/qr/codes` (`DevQrCodeController`, exists only with `app.dev-seed.enabled=true`) → every QR task with `organizationName`, `qrToken` and `link`, for any signed-in user (the app's Developer menu). Never add a production endpoint that lists tokens: they complete the tasks.
+- Any player can complete any QR task (once). Tasks only an organization's members can do will be a separate task kind, not a QR-task option.
+- Solo only for now. A photo of a QR works from anywhere (accepted for the hackathon; options later: rotating codes shown by staff, or a location check).
+- Dev seed (`DevDataSeeder.DEMO_QR_TASKS`) for "Valmax Festival": "Find the hidden Valmax sign" (150 points). Its link is logged on every start, and any signed-in tester sees the QR under Settings → Developer menu → Task QR codes.
+
+## Completing tasks (shared)
+
+- `task/TaskRewards.complete(session, player, now, validatedBy[, share])` is the one way to finish a task session (`share` pays part of the points, e.g. 0.1 for a pop-battle draw): it pays `round(points × squad multiplier)` XP (`SquadMultipliers`, 1.0 without a squad), records `xpAwarded`, `multiplierApplied` and `validatedBy` on the `TaskSession`, and returns `TaskCompletionResponse`. Call it inside your transaction. New task kinds use it too.
+- When someone else completed it for the player (`validatedBy != null`, e.g. staff), it publishes `TaskCompletedEvent`; `TaskEventsRelay` sends it over the player's socket **after commit** (`@TransactionalEventListener(AFTER_COMMIT)`). Self-completed tasks (QR) send nothing: the player already has the response.
+- `Task.isAvailableAt(now)`: active and inside `startsAt`/`endsAt`.
+- Random codes for QRs and links: `common/security/SecureTokens.newUrlSafeToken()` (256 bits).
+
+## Activities
+
+- `task/ActivityTask` (`activity_tasks`, `TaskType.ACTIVITY` = `"Activity"`): done in person, confirmed by staff of the task's organization. Once per player per task.
+- Flow: the player starts it, which creates or reuses an `IN_PROGRESS` `TaskSession` with a one-time `claimCode` valid **15 minutes** (`ActivityTaskService.CLAIM_LIFETIME`). Starting again replaces the code. The QR holds `valmax://tasks/activity/claim/<claimCode>`; never put task or user ids in it. Staff scan it, see a preview and confirm. That completes it through `TaskRewards` (squad multiplier included) and the player's app gets `TASK_COMPLETED`. The used code is cleared.
+- `ActivityTaskService` + `ActivityTaskController` (`/api/tasks/activities`):
+  - `GET` → activities available now.
+  - `POST /{taskId}/start` → `{ sessionId, taskId, title, points, claimCode, link, expiresAt }`. Errors: 404 `task_not_found`, 409 `task_unavailable`, 409 `already_completed`.
+  - `GET /sessions/{id}` → `{ sessionId, taskId, title, status, claimExpiresAt, result }`, only the player's own (404 otherwise). The app's fallback when it missed the socket event.
+  - `GET /claims/{code}` (staff preview: `player`, `title`, `points`) and `POST /claims/{code}/confirm` → `{ player, result }`. Errors: 404 `claim_not_found` (unknown or used), 409 `claim_expired`, 403 `cannot_confirm_own_task`, 403 `not_task_staff` (not a member of the task's organization), 409 `task_unavailable`. Two confirms at once: 409 `conflict` on the session's version.
+- Dev seed (`DEMO_ACTIVITIES`): "Dance battle at the Beach Stage" (200) and "Silent disco workshop" (120) for Valmax Festival; andrei.ionescu / ioana.pop confirm them.
+
+## Realtime socket
+
+- `common/realtime/RealtimeConfig` registers `/ws` (plain WebSocket, JSON text frames, `spring-boot-starter-websocket`). The handshake is public in `SecurityConfig`. The first message must be `{"type":"auth","token":"<access token>"}`: the server answers `{"type":"ready"}`, or closes with 1008 if the token is bad. Tokens never go in the URL.
+- `UserSocketHandler.sendToUser(userId, type, fields)` sends `{type, ...fields}` to all of that user's open sockets (every device). Sockets are kept in memory, which is fine for one instance; several instances would need a broker (Redis).
+- Events: `{"type":"TASK_COMPLETED","result":TaskCompletionResponse}`. Send events only after commit, as `TaskEventsRelay` does.
+- Tests: `TaskSocketTests` runs a real server (`RANDOM_PORT`) with `StandardWebSocketClient`.
+- To push to several users from any feature, publish `common/realtime/UserSocketEvent(userIds, type, fields)` inside the transaction. `RealtimeEventsRelay` sends it after commit.
+
+## Pop battles
+
+- **Variants:** `task/PopBattleTask` (`pop_battle_tasks`, `TaskType.POP_BATTLE` = `"Pop Battle"`): `targetTaps` (5-1000), `durationSeconds` (5-120), `points`, plus the organization. `PopBattleTaskService` + `PopBattleTaskController` (`/api/tasks/pop-battles`):
+  - `GET` lists available variants.
+  - `POST` creates one: organization members only, for their own organization; 403 `not_in_organization` otherwise.
+  - `PUT /{id}` edits it, `active:false` turns it off; 403 `not_task_staff` for another organization.
+  - No admin UI yet. The dev seed has "Quick pop" (50 taps / 10 s / 100) and "Pop marathon" (150 / 30 s / 250).
+- **Battles:** `battle/PopBattle` (`pop_battles`): host, opponent, status `WAITING → RUNNING → FINISHED` (or `CANCELLED`), times, both tap totals, when each reached the target, winner (null = draw), XP paid. It copies the variant's taps and seconds when hosted, so later edits don't change it.
+- **Flow** (`PopBattleService` + `PopBattleController`, `/api/battles/pop`):
+  - `POST {taskId}` hosts: checks the daily limit and returns a one-time join code valid 2 minutes. The QR holds `valmax://battles/pop/join/<code>`. Hosting again reuses the waiting battle with a fresh code, or cancels one of another variant.
+  - `POST /join {code}` is the opponent's scan. Both users are locked in id order and checked. Then `startsAt = now + 3 s` (countdown), `endsAt = startsAt + duration`. A finish job is scheduled with Spring's `TaskScheduler` (`common/config/SchedulingConfig`), and both sockets get `BATTLE_STARTING`.
+  - `POST /{id}/taps {count}` takes **running totals**, kept as the max. They're capped at the target and at 15 taps/s since the start (+1 s slack), and counted from `startsAt` to `endsAt` + 1.5 s grace (`PopBattleFinisher.GRACE`). The first report reaching the target ends the battle and that player wins. Otherwise both sockets get `BATTLE_PROGRESS`. Tap reports lock the battle row (`findByIdForUpdate`).
+  - `GET /{id}` returns the battle and finishes it if due, which covers restarts. `DELETE /{id}` is the host cancelling while waiting. `GET /allowance` returns `{used, max, remaining}`.
+- **Result** (`PopBattleFinisher`):
+  - **Winner:** first to the target, else the most taps; equal counts are a draw.
+  - **Rewards:** the winner gets the points × squad multiplier through `TaskRewards`; a draw gives both 10% (`DRAW_SHARE`); the loser gets nothing.
+  - **Events:** `BATTLE_FINISHED` goes to both after commit.
+- **Daily limit:** 3 battles per festival day (`MAX_BATTLES_PER_DAY`), as host or opponent, **counted when the battle starts** (`startsAt` within today). Hosting alone costs nothing.
+- **Errors:** `daily_limit_reached`, `host_daily_limit_reached`, `already_in_battle`, `join_expired`, `cannot_join_own_battle`, `battle_not_found`, `battle_not_waiting`, `battle_not_running`, `task_unavailable`, `task_not_found`.
+- **Time:** `FestivalClock` takes the `Clock` bean (`common/time/TimeConfig`). Tests swap in `MutableClock` (test sources) as a `@Primary Clock` to move time (see `PopBattleTests`).
+

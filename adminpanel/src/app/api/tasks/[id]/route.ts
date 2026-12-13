@@ -80,3 +80,4 @@ export async function DELETE(_request: Request, context: RouteContext) {
     return NextResponse.json({ error: `Cannot reach backend at ${backendUrl}.` }, { status: 502 });
   }
 }
+

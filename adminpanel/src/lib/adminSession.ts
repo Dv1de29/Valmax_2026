@@ -16,6 +16,7 @@ export interface AdminSession {
 }
 
 export const ADMIN_SESSION_COOKIE = 'bpif_admin_session';
+const SEVEN_DAYS_SECONDS = 60 * 60 * 24 * 7;
 
 export function getBackendUrl(): string {
   return (process.env.BACKEND_URL || 'http://localhost:8080').replace(/\/+$/, '');
@@ -26,24 +27,84 @@ export async function getAdminSession(): Promise<AdminSession | null> {
   const raw = cookieStore.get(ADMIN_SESSION_COOKIE)?.value;
   if (!raw) return null;
 
+  let parsed: Partial<AdminSession>;
   try {
-    const parsed = JSON.parse(raw) as Partial<AdminSession>;
+    parsed = JSON.parse(raw) as Partial<AdminSession>;
+  } catch {
+    return null;
+  }
+
+  if (
+    !parsed ||
+    typeof parsed.accessToken !== 'string' ||
+    typeof parsed.accessTokenExpiresAt !== 'string' ||
+    !parsed.user ||
+    parsed.user.role !== 'ADMIN'
+  ) {
+    return null;
+  }
+
+  const expiresAtMs = Date.parse(parsed.accessTokenExpiresAt);
+  if (!Number.isNaN(expiresAtMs) && expiresAtMs > Date.now() + 15_000) {
+    return parsed as AdminSession;
+  }
+
+  // Access token expired (15 min TTL) — silently rotate using the 7-day refresh token.
+  if (typeof parsed.refreshToken !== 'string' || !parsed.refreshToken) {
+    return null;
+  }
+
+  try {
+    const res = await fetch(`${getBackendUrl()}/api/auth/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken: parsed.refreshToken }),
+      cache: 'no-store',
+    });
+    if (!res.ok) {
+      return null;
+    }
+    const data = (await res.json()) as {
+      accessToken?: string;
+      accessTokenExpiresAt?: string;
+      refreshToken?: string;
+      user?: {
+        id: string;
+        email: string;
+        username: string;
+        displayName: string;
+        role: string;
+      };
+    };
     if (
-      !parsed ||
-      typeof parsed.accessToken !== 'string' ||
-      typeof parsed.accessTokenExpiresAt !== 'string' ||
-      !parsed.user ||
-      parsed.user.role !== 'ADMIN'
+      !data.accessToken ||
+      !data.accessTokenExpiresAt ||
+      !data.refreshToken ||
+      !data.user ||
+      data.user.role !== 'ADMIN'
     ) {
       return null;
     }
 
-    const expiresAtMs = Date.parse(parsed.accessTokenExpiresAt);
-    if (Number.isNaN(expiresAtMs) || expiresAtMs <= Date.now()) {
-      return null;
-    }
+    const refreshed: AdminSession = {
+      accessToken: data.accessToken,
+      accessTokenExpiresAt: data.accessTokenExpiresAt,
+      refreshToken: data.refreshToken,
+      user: {
+        id: data.user.id,
+        email: data.user.email,
+        username: data.user.username,
+        displayName: data.user.displayName,
+        role: 'ADMIN',
+      },
+    };
 
-    return parsed as AdminSession;
+    try {
+      await setAdminSessionCookie(refreshed);
+    } catch {
+      // Server Components cannot mutate cookies; Route Handlers will persist the refreshed cookie.
+    }
+    return refreshed;
   } catch {
     return null;
   }
@@ -51,17 +112,12 @@ export async function getAdminSession(): Promise<AdminSession | null> {
 
 export async function setAdminSessionCookie(session: AdminSession): Promise<void> {
   const cookieStore = await cookies();
-  const expiresAtMs = Date.parse(session.accessTokenExpiresAt);
-  const maxAge = Number.isNaN(expiresAtMs)
-    ? 60 * 15
-    : Math.max(60, Math.floor((expiresAtMs - Date.now()) / 1000));
-
   cookieStore.set(ADMIN_SESSION_COOKIE, JSON.stringify(session), {
     httpOnly: true,
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
     path: '/',
-    maxAge,
+    maxAge: SEVEN_DAYS_SECONDS,
   });
 }
 

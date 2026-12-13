@@ -8,10 +8,11 @@ It works as soon as you add it to a project: `USE_MOCK_API = true` runs everythi
 valmax-map-rn/
 ├── index.ts                      public exports
 ├── assets/                       nibiru_map_night.webp · nibiru_map_day.webp · nibiru_map_fog.webp · nibiru_pins.json
+│   └── selly/                    briefing.mp3 · zone-unlock.mp3 · package-found.mp3 · selly-avatar.png (each optional)
 └── src/
     ├── ValmaxFestivalMap.tsx     <ValmaxFestivalMap /> (puts everything together)
     ├── components/
-    │   ├── MapViewport.tsx       one canvas box locked to 2400:1500, pinch / wheel zoom 1x–6x, strictly clamped pan, + / − / recenter, Walk Mode taps
+    │   ├── MapViewport.tsx       one canvas box locked to 2400:1500, auto cover / contain fit, UI-thread pinch + pan, wheel zoom, clamped pan, + / − / recenter, Walk Mode taps
     │   ├── FogOfWarLayer.tsx     neon map <Image> + fog SVG <Mask> with soft <RadialGradient> reveals, same pixel box
     │   ├── PlayerDot.tsx         pulsing cyan/magenta player marker
     │   ├── UnlockRipple.tsx      neon shockwave when a zone unlocks / a package is collected
@@ -24,27 +25,31 @@ valmax-map-rn/
     │   └── NeonButton.tsx
     ├── hooks/
     │   ├── useValmaxMap.ts       state + actions (explore → automatic unlocks, tasks, drops, demo, banners, ripples)
-    │   ├── useExploration.ts     walked trail + zone reveals → % DISCOVERED over the festival grounds
-    │   └── usePlayerLocation.ts  expo-location GPS → map, simulated walking (taps, Walk here, arrows / WASD)
+    │   ├── useExploration.ts     walked trail + zone reveals → % DISCOVERED over the festival fence (saved locally)
+    │   ├── useFestivalLocation.ts live GPS (filtered + smoothed), off-site handling, "Anchor GPS here" (10x / 25x / 50x)
+    │   └── useSimulatedWalk.ts   Walk Mode: tap / hold, "Walk here", arrows / WASD
+    ├── selly/                    Selly, the voiced festival host: briefing card, co-pilot avatar, reactions, camera tour
     ├── services/valmaxMapApi.ts  API_BASE_URL · USE_MOCK_API · HTTP client · demo fallback
-    ├── services/mockMapBackend.ts in-memory backend (same rules as the real one)
-    ├── data/                     pin model, festival fence polygon, quest seeds, Hidden Package spots
-    ├── logic/                    % discovered, reveal + trail geometry, GPS mapper
-    ├── config.ts                 zoom, radii, proximity, trail, GPS calibration, XP, entrance pin
+    ├── services/mockMapBackend.ts demo backend (same rules as the real one), state saved locally
+    ├── services/progressStorage.ts AsyncStorage (localStorage on web) helpers
+    ├── utils/gpsCalibration.ts   5 surveyed GCPs → GPS ↔ map (thin-plate spline), fence test, distances
+    ├── data/                     pin model, exact festival fence polygon, quest seeds, Hidden Package spots
+    ├── logic/                    % discovered, reveal + trail geometry
+    ├── config.ts                 zoom, radii, proximity (m), trail, GPS filtering, XP, entrance pin
     └── theme.ts                  palette, category colours, glyphs
 ```
 
 ## 1. Install
 
-The module needs four native libraries.
+The module needs six native libraries.
 
 **Expo (SDK 50+)**
 
 ```bash
-npx expo install react-native-gesture-handler react-native-reanimated react-native-svg expo-location
+npx expo install react-native-gesture-handler react-native-reanimated react-native-svg expo-location @react-native-async-storage/async-storage expo-audio lucide-react-native
 ```
 
-For development builds, add the `expo-location` config plugin with a `locationWhenInUsePermission` text to `app.json` (Expo Go needs nothing).
+For development builds, add the `expo-location` config plugin with a `locationWhenInUsePermission` text to `app.json` (Expo Go needs nothing). Selly only plays audio, so configure the `expo-audio` plugin with `microphonePermission: false`, `recordAudioAndroid: false` and `enableBackgroundPlayback: false`.
 
 On Expo SDK 54+ with Reanimated 4, Expo also installs `react-native-worklets`, so you don't need to do anything extra. Run `npx expo prebuild` (or use a development build) if you're not using Expo Go.
 
@@ -85,40 +90,71 @@ export default function MapScreen() {
 |---|---|---|
 | `api` | shared `valmaxMapApi` | your own `createValmaxMapApi({...})` client |
 | `initialVariant` | `'night'` | `'night'` or `'day'` artwork |
-| `fit` | `'contain'` | `'contain'` shows the whole festival at 1x between the HUD and the bottom inset; `'cover'` fills that area |
+| `fit` | `'auto'` | `'auto'`: `'cover'` on portrait / narrow screens (full-bleed, the HUD floats over the map, opens centred on the player), `'contain'` on wide ones (the whole festival below the HUD). Max zoom is 3.5× the cover size either way |
 | `showDemoControls` | `true` | DEMO pill + organizer drawer |
-| `safeAreaInsets` | iOS 47/34, Android status bar | pass `useSafeAreaInsets()` if you use safe-area-context |
+| `safeAreaInsets` | iOS 47/34, Android status bar | system insets: pass `useSafeAreaInsets()` if you use safe-area-context |
+| `bottomOverlay` | `0` | floating UI over the bottom of the map above the safe area, e.g. a floating tab bar's height + gaps |
+| `active` | `true` | whether the screen is focused: `false` stops Selly's voice and folds her card into the avatar |
 | `pinsFile` | bundled JSON | a newer `nibiru_pins.json` from the backend |
 | `onPinPress`, `onDropPress` | – | analytics / navigation callbacks |
 
-### Location and Walk Mode
+### Location, GPS calibration and Walk Mode
 
-- **On a phone at the festival** the map asks for location permission and follows the device GPS (`expo-location`). `config.ts → GEO_REFERENCE` turns a fix into map pixels: the scene behind `nibiru_pins.json` has +x east and +y north, every pin carries its scene position (`world`), and the scene → image transform is fitted on those. The origin, metres per scene unit and bearing are estimates: calibrate them on site.
-- **Off-site, on web, or without permission** the player is simulated and starts at the entrance (Acces Rapid Nord). The drawer shows the GPS status.
-- **WALK** (HUD) or the drawer's Walk Mode switch: tap or hold the map to walk the dot there, or use the arrow keys / WASD on web. Real GPS is ignored while it's on. Tapping a marker still opens it.
-- Unlock proofs sent to the backend: `{ "method": "GEOFENCE", "location": {...} }` with real GPS, `{ "method": "DEMO" }` when simulated.
+**Calibration** (`src/utils/gpsCalibration.ts`): five surveyed ground control points tie GPS to the 2400×1500 render. Their pixels are on the render's ground plane (the orthographic camera, fitted on `nibiru_pins.json` world → px to 0.04 px, so marker heights don't skew them). A least-squares affine fit misses by up to 28.8 m, over the 18 m limit, so the mapper is a thin-plate spline through the GCPs, and map → GPS is its exact (Newton-refined) inverse:
+
+| GCP | lat, lng | px | affine residual | TPS residual |
+|---|---|---|---|---|
+| North Entrance (railway side) | 43.9668347, 28.6411579 | 86.5, 593.3 | 25.7 m | 0.000 m |
+| Lidl roof centre | 43.9643928, 28.6467993 | 1616.9, 193.0 | 25.3 m | 0.000 m |
+| East Entrance (Str. Emil Costinescu) | 43.9617452, 28.6455836 | 1932.4, 710.3 | 28.8 m | 0.000 m |
+| SW corner (railway, below Big Top) | 43.9638240, 28.6393488 | 684.7, 1247.1 | 20.3 m | 0.000 m |
+| X-plaza roundabout | 43.9641851, 28.6435474 | 1161.6, 637.1 | 9.6 m | 0.000 m |
+
+Exports: `gpsToMap(lat, lng)`, `mapToGps(xPercent, yPercent)`, `distanceMeters(...)` (haversine) and `isInsideFestivalBounds(xPercent, yPercent)` (ray casting against the exact fence from `nibiru_build.py`, so the sea and the streets are outside).
+
+- **Live GPS** (`useFestivalLocation`): asks for foreground permission, then `watchPositionAsync` (BestForNavigation, every 2 s / 3 m). Readings worse than 25 m accuracy are dropped and the rest are smoothed (EMA), so the dot glides. Inside the fence (or within 30 m of it, since the entrances sit on the fence line) GPS drives the player: the trail grows every 1.5 % of the map width (36 px ≈ 13 m) inside the fence, and pins unlock within their real-world proximity.
+- **Off-site** (e.g. at a hackathon in Bucharest): an `OFF-SITE` pill shows in the HUD, the dot stays put, and Walk Mode keeps working. With no permission or no geolocation (e.g. desktop web, plain-http LAN) the player is simulated.
+- **Anchor GPS here** (DEMO drawer): your current real position becomes the North Entrance, and one real metre counts 25 m on the map by default (presets 10x / 25x / 50x; switching keeps the dot where it is), so a short walk in a room crosses Nibiru with live GPS. The HUD shows `ANCHOR 25X`. **Re-anchor here** resets the origin to where you stand. While anchored, GPS uses the indoor `GPS_ANCHOR` profile (`config.ts`): fused High accuracy (BestForNavigation can stall waiting for satellites indoors on Android), every 0.5 s with no distance filter, readings up to 150 m accepted (only spikes dropped) and no smoothing, and the dot glides to each fix in 350 ms. Real festival GPS keeps the strict `GPS_ONSITE` profile (BestForNavigation, 2 s / 3 m, ≤ 25 m, EMA). The drawer's diagnostics line (`GPS ANCHOR: 0.4s ago · ±18m · os 0.2s · dropped 0`) tells app delay from hardware delay: `ago` is time since the last accepted fix, `os` how old that fix already was when it reached the app.
+- **WALK** (HUD) or the drawer's Walk Mode switch: tap or hold the map to walk the dot there, or use the arrow keys / WASD on web. GPS is ignored while it's on. Tapping a marker still opens it.
+- **Saved progress:** the walked trail (and Unlock 100 %) and the demo backend's state (unlocked zones, XP, quests, packages) are saved with AsyncStorage (localStorage on web), so they survive reloads. **Reset Fog** clears both.
+- Unlock proofs sent to the backend: `{ "method": "GEOFENCE", "location": {...} }` with real on-site GPS, `{ "method": "DEMO" }` when simulated or anchored.
+
+### Selly, the festival host
+
+`src/selly/` adds a voiced host on top of the map. The first time the map opens, her **briefing card** slides up above the tab bar and zoom buttons. It shows Romanian captions timed to `briefing.mp3`, an equalizer that moves only while you can hear her, mute / replay / ✕ controls, and three daily task pills (Main Stage, 1 Hidden Package, 25 % of the map) that tick off live. Tapping a pill folds the card and flies the map to that goal. A flag in AsyncStorage (`valmax-map/selly-intro/v1`) stops the briefing from replaying on every visit, and Reset Fog clears it.
+
+While the briefing plays, the camera pans to the nearest Hidden Package at 6.6 s and to Main Stage (pin `A`, `MAIN_STAGE_PIN_ID`) with a pulsing ring at 8.7 s, then returns to the player. Any drag, pinch, wheel or zoom button press cancels the remaining moves (`onUserGesture` on `MapViewport`), and the audio keeps going. After the briefing, Selly sits as a round **co-pilot** avatar under the HUD (below the banner lane). Tapping it replays the briefing. Landmark unlocks and package collects (`ctl.achievements`, an event log read by nonce so events in the same tick aren't lost) play `zone-unlock.mp3` / `package-found.mp3`, pulse her ring and show a 3-second speech bubble that never takes touches.
+
+`sellyAssets.ts` loads exactly `selly-avatar.png`, `briefing.mp3`, `zone-unlock.mp3` and `package-found.mp3` from `assets/selly/` with `require.context`, so any of them may be missing. Names must match exactly; `selly-avatar.png.jpeg`, for example, is ignored. The avatar is shown cropped to a circle, so use a square head-and-shoulders photo. Without the avatar, a neon "S" shows instead. Without a clip, captions run on a timer. Dropping a file in picks it up with no code change. All Selly audio goes through one module-level channel in `useSellyVoice`, so two clips can never play together, even with two maps mounted. A new clip first stops the old player with `pause()`, `remove()` and `release()`; on native, `remove()` alone does not stop playback. Each clip holds a token, so late callbacks are ignored. Reactions never interrupt each other. While one plays, a different one waits in a one-slot queue and starts 250 ms after the first ends. A repeat of the same line is dropped, as is the same line within 2.5 s of the last. Replay, ✕, Mute and leaving the tab clear the queue. The voice plays with the iPhone silent switch on (`playsInSilentMode`) and, on web, shows "tap ▶" instead of trying blocked autoplay. Captions, tour cues and copy live in `sellyScript.ts`.
 
 ### Use the pieces directly
 
-`index.ts` also exports `useValmaxMap`, `usePlayerLocation`, `useExploration`, `MapViewport`, `PlayerDot`, `FogOfWarLayer`, `PinOverlay`, `SecretDropsLayer`, `VenueBottomSheet`, `ValmaxHud`, `UnlockBanner`, `DemoDrawer`, the model (`DEFAULT_MAP_MODEL`, `buildMapModel`, `FESTIVAL_GROUNDS`, `createGeoMapper`), the images (`MAP_IMAGES`), the palette (`VALMAX_COLORS`) and every type.
+`index.ts` also exports `useValmaxMap`, `useFestivalLocation`, `useSimulatedWalk`, `useExploration`, `MapViewport`, `PlayerDot`, `FogOfWarLayer`, `PinOverlay`, `SecretDropsLayer`, `VenueBottomSheet`, `ValmaxHud`, `UnlockBanner`, `DemoDrawer`, the model (`DEFAULT_MAP_MODEL`, `buildMapModel`, `FESTIVAL_GROUNDS`), the calibration (`gpsToMap`, `mapToGps`, `distanceMeters`, `isInsideFestivalBounds`, `GROUND_CONTROL_POINTS`, `CALIBRATION`), the images (`MAP_IMAGES`), the palette (`VALMAX_COLORS`) and every type.
 
 ## 3. How the map works
 
-- **One canvas box.** The viewport computes a single whole-pixel box locked to `nibiru_pins.json` (2400 / 1500). The neon map, the fog SVG (`viewBox="0 0 2400 1500"`), ripples, pins, packages and the player dot all live in that one container (`overflow: hidden`), and only it is panned and zoomed, so layers can never drift apart. (On web an `<Image>` without an explicit size takes the asset's intrinsic 2400×1500, which used to spill past the fog.) Pan is clamped so every edge of the map can reach, but never leave, the edge of the visible area.
-- **Pins are placed by percentage** of that canvas, so they land on the right pixel on any screen. Markers shrink by 1 ÷ zoom, so they stay the same size on screen while the map zooms underneath.
+- **Smooth gestures.** Pan and pinch are explicit worklets on the UI thread that only write shared values (translate + scale of the canvas); `onUpdate` never calls into JS. The pinch zooms around the midpoint between the fingers, starts from the scale Android reports at activation (not 1), skips the frame where a finger lifts (its focal point jumps) and re-bases when the finger count changes, so nothing jumps. While it runs it owns the translation; the pan (one finger only, with its own baseline) re-bases afterwards. React only hears about the zoom when it settles (`onZoomEnd`). Pins, labels, packages and the player dot are not in the scaled canvas: they live in a screen-space overlay at native scale (sharp text and icons on Retina screens at any zoom), each placed on the UI thread from the camera's translate / scale (`components/mapCamera.ts`). The canvas holds a static layer (map, fog) and a live layer (ripples): on Android the static layer is cached as a GPU texture (`renderToHardwareTextureAndroid`) only while a gesture runs, so it composites at 60 fps but stays crisp when zoomed at rest, and the animated live layer never invalidates it.
+- **Floating UI never traps the map.** The HUD (bar + status row) and the bottom bars (`bottomOverlay` + safe area) float over the map. The map fills the screen behind them (`#0A0814` around it), and the pan range lets every edge of the map reach the unobstructed area between them, at every zoom: drag the top-right corner (Central Stage B, Lidl) down below the HUD, or the bottom venues up above a tab bar.
+- **Venue sheet.** It opens in a transparent `<Modal>` (above any tab bar, padded for the system navigation bar), closes with ✕, the backdrop, a downward drag or Android back, and unmounts once it has slid away, so nothing peeks while it's closed.
+- **One canvas box.** The viewport computes a single whole-pixel box locked to `nibiru_pins.json` (2400 / 1500). The neon map, the fog SVG (`viewBox="0 0 2400 1500"`), ripples, pins, packages and the player dot all live in that one container (`overflow: hidden`), and only it is panned and zoomed, so layers can never drift apart. (On web an `<Image>` without an explicit size takes the asset's intrinsic 2400×1500, which used to spill past the fog.) Pan is clamped as described above: every edge of the map can reach, but never pass, the edge of the unobstructed area.
+- **Pins are placed by percentage** of the canvas and projected to the screen through the camera, so they land on the right pixel on any screen and keep their size while the map zooms underneath.
 - **Unlock radii** (`config.ts`) are fractions of the map's short side (1500 px):
 
   | zone type | which pins | radius | unlocks within | XP |
   |---|---|---|---|---|
-  | `DISTRICT` | `tier: "primary"` (Arena, Hype Play, Berăria, Promenade, Funfair, Central Stage…) | 0.20 → 300 px | 90 px | 250 |
-  | `LOCAL` | `tier: "secondary"` | 0.09 → 135 px | 52 px | 75 |
-  | `GATE` | `acces_*` entrances | 0.18 → 270 px | 90 px | 0 |
+  | `DISTRICT` | `tier: "primary"` (Arena, Hype Play, Berăria, Promenade, Funfair, Central Stage…) | 0.20 → 300 px | 30 m | 250 |
+  | `LOCAL` | `tier: "secondary"` | ≤ 0.035 → 52 px (see below) | ≤ 12 m | 75 |
+  | `GATE` | `acces_*` entrances | 0.18 → 270 px | 30 m | 0 |
 
-- **Walking clears fog.** Every player position adds a trail circle (105 px) once the player is 52 px away from earlier ones; spots already uncovered add nothing, so the SVG mask stays small. Walking within the proximity above unlocks a pin automatically: landmarks play the shockwave and the `ZONE UNLOCKED` toast, small spots just ripple. Walking up to a Hidden Package collects it.
-- **% DISCOVERED** samples the map on a 120×75 grid and counts only the cells inside the festival fence (`data/grounds.ts`), so sea, roads and car parks never count and every cell can be reached on foot. A cell is discovered once it falls inside the inner 80 % of a revealed circle (trail, zone or package). From 96 % it snaps to 100 % and the fog fades out. Measured on the bundled data: a fresh session (only `acces_N`) is **3.5 %**, every landmark gives **87.5 %**, and walking the rest reaches 100 %. The trail is client-side (not sent to the backend).
+  Distances are real-world metres (through the GPS calibration) to the pin's ground point: markers float above their landmark on the tilted render, so zones, proximity and "Walk here" use the point under them.
+
+  Minor spots only uncover their own building (`logic/spotFootprints.ts`): a stall's reveal radius is 55 % of the distance to its nearest venue, between 26 px (the building is always fully revealed) and 52 px, and its unlock proximity 45 % of that distance in metres, between 6 m and 12 m. Large structures listed in `data/spotFootprints.ts` (Big Top, the station, the shipwreck, camping, the X-path park, the kart track, Magazin Lidl, the geodesic dome) use their measured footprint radius and unlock at its edge. Measured on the bundled data: unlocking any one spot reveals no other pin, and no stall's position triggers another stall.
+
+- **Walking clears fog.** Inside the fence, the player drops a trail circle (105 px ≈ 40 m) every 1.5 % of the map width (36 px ≈ 13 m) away from earlier ones; spots already uncovered add nothing, so the SVG mask stays small. Walking within the proximity above unlocks a pin automatically: landmarks play the shockwave and the `ZONE UNLOCKED` toast, small spots just ripple. Walking up to a Hidden Package collects it.
+- **% DISCOVERED** samples the map on a 120×75 grid and counts only the cells inside the festival fence (`data/grounds.ts`), so sea, roads and car parks never count and every cell can be reached on foot. A cell is discovered once it falls inside the inner 80 % of a revealed circle (trail, zone or package). From 96 % it snaps to 100 % and the fog fades out. Measured on the bundled data: a fresh session (only `acces_N`) is **3.1 %**, every landmark gives **89.7 %**, and walking the rest reaches 100 %. The trail is client-side (saved locally, not sent to the backend).
 - **Discovered vs. unlocked.** A pin is *discovered* when it sits inside any revealed area (you can see it). It is *unlocked* once you walked up to it; that grants the zone XP, reveals its full radius and makes its quests claimable.
-- **Clutter rules.** With the `ALL` filter you see primary hubs and live drops, and secondary pins only once zoom ≥ 1.8. `QUESTS` shows pins with open quests. `DROPS` shows only packages. A category chip shows that whole category at any zoom.
-- **Hidden Packages** render above the fog as pulsing `?` radar pings, so they pull people into fogged areas without revealing the building underneath. Collecting one clears fog in a 135 px radius around it. Package spots are tied to official pins in `data/dropSpots.ts`: Planet Park, Zone C, Funfair, Lidl / East strip, Big Top and Magazin Lidl.
+- **Clutter rules.** With the `ALL` filter you see primary hubs and live drops, and secondary pins only once zoom ≥ 1.8. `QUESTS` shows pins with open quests. `DROPS` shows only packages. A category chip shows that whole category at any zoom. Text labels are for primary landmarks only (minor spots stay icon-only; their name is in the sheet): placed in screen space, selected first, then unlocked zones, then the rest when zoomed in, skipping any that would overlap another label or landmark, with the font growing slightly with zoom.
+- **Hidden Packages** render above the fog as compact pulsing `?` radar badges (no text banner), so they pull people into fogged areas without revealing the building underneath. Collecting one clears fog in a 135 px radius around it. Package spots are tied to official pins in `data/dropSpots.ts`: Planet Park, Zone C, Funfair, Lidl / East strip, Big Top and Magazin Lidl.
 - **Fog rendering.** The neon map is a native `<Image>` (crisp when zoomed to 6x) and the fog is an SVG image above it with an inverted mask of soft radial holes. Only the fog loses sharpness when zoomed, since an SVG layer is rasterized at its 1x size.
 - **`code` vs. `zone`.** The current `nibiru_pins.json` stores the legend letter in `code` (A–V, partner letters, `17`), and older exports used `zone`. The model exposes `pin.zone = zone ?? code`.
 
@@ -257,7 +293,7 @@ The quests in `src/data/questSeeds.ts` (77 tasks across the official venues and 
 
 ## 6. Pitch demo script
 
-1. Open the map. The whole festival fits on screen; only Acces Rapid Nord is revealed (**3.5 % DISCOVERED**) and the player dot stands at the entrance.
+1. Open the map. The whole festival fits on screen; only Acces Rapid Nord is revealed (**3.1 % DISCOVERED**) and the player dot stands at the entrance. Selly's briefing plays (replay it anytime from **DEMO → REPLAY SELLY BRIEFING**; **TEST UNLOCK VOICE** / **TEST PACKAGE VOICE** fire her reactions).
 2. Tap **WALK**, then tap next to **Nibiru Arena**. The dot walks there, clearing a trail through the fog; zones it passes unlock on the way, and at the Arena a shockwave plays and the toast reads `ZONE UNLOCKED // NIBIRU ARENA +250 XP`.
 3. Tap the Arena pin, claim a quest, then complete it (`TASK COMPLETE … +150 XP`).
 4. Tap **DEMO**, then **SIMULATE CROWD BOTTLENECK AT ARENA → SPAWN SECRET DROP**. The map flies to a new pulsing **SECRET DROP** (2X XP + FREE DRINK) in a fogged area.

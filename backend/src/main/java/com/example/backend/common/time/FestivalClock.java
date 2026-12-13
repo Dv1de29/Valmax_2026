@@ -22,11 +22,13 @@ public class FestivalClock {
 
     public static final ZoneId ZONE = ZoneId.of("Europe/Bucharest");
 
-    private final Clock clock = Clock.system(ZONE);
+    private final Clock clock;
     private final FestivalProperties festival;
 
-    public FestivalClock(FestivalProperties festival) {
+    /** {@code clock} is the system clock ({@link TimeConfig}); tests swap in one they can move. */
+    public FestivalClock(FestivalProperties festival, Clock clock) {
         this.festival = festival;
+        this.clock = clock.withZone(ZONE);
     }
 
     public Instant now() {

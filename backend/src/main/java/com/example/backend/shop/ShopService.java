@@ -31,15 +31,15 @@ import com.example.backend.prize.WonPrize;
 @Service
 public class ShopService {
 
-    /** The featured sponsor offer first, then the grid. All stands are fictional test data. */
+    /** Featured offers first (the carousel above the grid), then the grid. All stands are fictional test data. */
     private static final List<Item> CATALOG = List.of(
+            new Item("official-tshirt", "Official Nibiru T‑Shirt", ShopCategory.MERCH, "Merch Tent, Main Gate", 900, ShopIcon.SHIRT, true),
             new Item("sponsor-2for1", "2 drinks for the price of 1", ShopCategory.DRINKS, "Bar Laguna, Beach Stage", 250, ShopIcon.DRINK, true),
-            new Item("food-truck-20", "20% off at the food truck", ShopCategory.FOOD, "Food Court", 150, ShopIcon.FOOD, false),
-            new Item("bar-fast-lane", "Bar fast lane, 1 hour", ShopCategory.DRINKS, "All bars", 300, ShopIcon.FAST_LANE, false),
-            new Item("official-tshirt", "Official T-shirt", ShopCategory.MERCH, "Merch Tent, Main Gate", 900, ShopIcon.SHIRT, false),
-            new Item("merch-priority", "Priority queue at merch", ShopCategory.PERKS, "Merch Tent, Main Gate", 400, ShopIcon.QUEUE, false),
-            new Item("neon-frame", "Neon profile frame", ShopCategory.PERKS, "In the app", 120, ShopIcon.FRAME, false),
-            new Item("free-soft-drink", "Free soft drink", ShopCategory.DRINKS, "Fizz Corner, Food Court", 100, ShopIcon.DRINK, false));
+            new Item("merch-priority", "Priority queue at merch", ShopCategory.PERKS, "Merch Tent, Main Gate", 400, ShopIcon.QUEUE, true),
+            new Item("food-truck-20", "20% off at the food truck", ShopCategory.FOOD, "Food Court", 200, ShopIcon.FOOD, false),
+            new Item("bar-fast-lane", "Bar fast lane, 1 hour", ShopCategory.DRINKS, "All bars", 400, ShopIcon.FAST_LANE, false),
+            new Item("neon-frame", "Neon photo frame", ShopCategory.PERKS, "In the app area", 120, ShopIcon.FRAME, false),
+            new Item("free-soft-drink", "Free soft drink", ShopCategory.DRINKS, "Food Court", 100, ShopIcon.DRINK, false));
 
     private static final Map<String, Item> BY_ID = CATALOG.stream().collect(Collectors.toMap(Item::id, Function.identity()));
 

@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BOTTLENECK_SOURCE_PIN_ID, DROP_REWARDS, EXPLORE } from '../config';
 import { DEFAULT_MAP_MODEL, dropRevealRadiusPx, type MapModel } from '../data/pins';
-import { distanceToSegment, type Point } from '../logic/geometry';
+import { closestPointOnSegment, type Point } from '../logic/geometry';
 import type { ValmaxMapApi } from '../services/apiTypes';
 import { valmaxMapApi } from '../services/valmaxMapApi';
 import { VX, shortName } from '../theme';
+import { metersBetweenPx } from '../utils/gpsCalibration';
 import type {
   BannerItem,
   FestivalTaskDto,
+  MapAchievement,
   MapFilter,
   MapPin,
   MapStateDto,
@@ -59,6 +61,7 @@ export interface ValmaxMapController {
   ripples: RippleItem[];
   removeRipple: (id: string) => void;
   focusRequest: FocusRequest | null;
+  achievements: MapAchievement[];
   actions: {
     refresh: () => Promise<void>;
     /** Feed every player position here: clears fog along the path, unlocks zones and collects packages in reach. */
@@ -72,6 +75,8 @@ export interface ValmaxMapController {
     focusOn: (xPercent: number, yPercent: number, zoom?: number) => void;
   };
 }
+
+const ACHIEVEMENT_LOG_SIZE = 8;
 
 function errorMessage(e: unknown): string {
   if (e instanceof Error) return e.message;
@@ -91,6 +96,7 @@ export function useValmaxMap(options: UseValmaxMapOptions = {}): ValmaxMapContro
   const [banners, setBanners] = useState<BannerItem[]>([]);
   const [ripples, setRipples] = useState<RippleItem[]>([]);
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
+  const [achievements, setAchievements] = useState<MapAchievement[]>([]);
   const seq = useRef(0);
   const mounted = useRef(true);
   /** Pins / drops already reached by the player (unlock in flight or done), so each fires once. */
@@ -110,6 +116,7 @@ export function useValmaxMap(options: UseValmaxMapOptions = {}): ValmaxMapContro
   const pushRipple = useCallback((r: Omit<RippleItem, 'id'>) => setRipples((q) => [...q, { ...r, id: nextId('ripple') }]), [nextId]);
   const dismissBanner = useCallback((id: string) => setBanners((q) => q.filter((b) => b.id !== id)), []);
   const removeRipple = useCallback((id: string) => setRipples((q) => q.filter((r) => r.id !== id)), []);
+  const pushAchievement = useCallback((event: MapAchievement) => setAchievements((log) => [...log.slice(1 - ACHIEVEMENT_LOG_SIZE), event]), []);
   const focusOn = useCallback(
     (xPercent: number, yPercent: number, zoom?: number) => setFocusRequest({ kind: 'focus', xPercent, yPercent, zoom, nonce: ++seq.current }),
     [],
@@ -172,8 +179,8 @@ export function useValmaxMap(options: UseValmaxMapOptions = {}): ValmaxMapContro
         if (!mounted.current) return;
         setState((s) => (s ? { ...s, unlockedPinIds: res.unlockedPinIds, totalXp: res.totalXp } : s));
         pushRipple({
-          xPercent: pin.xPercent,
-          yPercent: pin.yPercent,
+          xPercent: (100 * pin.groundX) / model.width,
+          yPercent: (100 * pin.groundY) / model.height,
           radiusPx: pin.unlockRadiusPx,
           color: pin.radiusType === 'DISTRICT' ? VX.magenta : VX.cyan,
         });
@@ -181,11 +188,12 @@ export function useValmaxMap(options: UseValmaxMapOptions = {}): ValmaxMapContro
         if (pin.tier === 'primary') {
           pushBanner({ kind: 'ZONE', title: 'ZONE UNLOCKED', subtitle: shortName(pin, 28).toUpperCase(), xp: res.xpAwarded });
         }
+        if (pin.radiusType === 'DISTRICT') pushAchievement({ kind: 'zone', pinId: pin.id, nonce: ++seq.current });
       } catch (e) {
         fail(key, 'UNLOCK FAILED', e);
       }
     },
-    [api, fail, pushBanner, pushRipple],
+    [api, fail, model, pushAchievement, pushBanner, pushRipple],
   );
 
   const autoCollect = useCallback(
@@ -203,11 +211,12 @@ export function useValmaxMap(options: UseValmaxMapOptions = {}): ValmaxMapContro
           subtitle: res.drop.perk ? `${res.drop.areaName} · ${res.drop.perk}` : res.drop.areaName,
           xp: res.xpAwarded,
         });
+        pushAchievement({ kind: 'package', dropId: drop.id, nonce: ++seq.current });
       } catch (e) {
         fail(key, 'COLLECT FAILED', e);
       }
     },
-    [api, fail, model, pushBanner, pushRipple],
+    [api, fail, model, pushAchievement, pushBanner, pushRipple],
   );
 
   const { walk } = exploration;
@@ -219,16 +228,20 @@ export function useValmaxMap(options: UseValmaxMapOptions = {}): ValmaxMapContro
       lastPos.current = to;
       walk(from, to);
       if (!ready) return;
+      /** Real-world distance from the walked segment to (x, y), against `meters`. */
+      const inReach = (x: number, y: number, meters: number) => {
+        const q = closestPointOnSegment(x, y, from, to);
+        // cheap pre-filter: the map is ~2.4–2.5 px per metre, so anything beyond 4 px/m is out of reach
+        if (Math.hypot(q.x - x, q.y - y) > meters * 4) return false;
+        return metersBetweenPx(q, { x, y }) <= meters;
+      };
       for (const pin of model.pins) {
         if (unlockedPinIds.has(pin.id) || reached.current.has(`pin:${pin.id}`)) continue;
-        if (distanceToSegment(pin.xPx, pin.yPx, from, to) <= pin.proximityPx) void autoUnlock(pin, fix.proof);
+        if (inReach(pin.groundX, pin.groundY, pin.proximityM)) void autoUnlock(pin, fix.proof);
       }
-      const dropReach = EXPLORE.dropProximity * model.shortSide;
       for (const d of activeDrops) {
         if (reached.current.has(`drop:${d.id}`)) continue;
-        const dx = (d.xPercent / 100) * model.width;
-        const dy = (d.yPercent / 100) * model.height;
-        if (distanceToSegment(dx, dy, from, to) <= dropReach) void autoCollect(d, fix.proof);
+        if (inReach((d.xPercent / 100) * model.width, (d.yPercent / 100) * model.height, EXPLORE.dropProximityM)) void autoCollect(d, fix.proof);
       }
     },
     [walk, ready, model, unlockedPinIds, activeDrops, autoUnlock, autoCollect],
@@ -328,6 +341,7 @@ export function useValmaxMap(options: UseValmaxMapOptions = {}): ValmaxMapContro
     ripples,
     removeRipple,
     focusRequest,
+    achievements,
     actions: { refresh, explore, claimTask, completeTask, spawnBottleneckDrop, revealAll, resetFog, focusOn },
   };
 }

@@ -1,11 +1,12 @@
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { UserPlus, X } from 'lucide-react-native';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { useTabBarScroll } from '@/components/tab-bar/TabBarCollapse';
 import { ThemedView } from '@/components/ThemedView';
-import { Spacing } from '@/constants/theme';
+import { ScreenPadding, Spacing } from '@/constants/theme';
+import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
 import { ROUTES } from '@/navigation/routes';
 import type { FriendshipApiResponse, UserSearchResultApiResponse } from '@/services/api/api.types';
 import {
@@ -78,23 +79,18 @@ export function FriendsPage() {
   const openSearch = () => router.push(ROUTES.friendSearch);
 
   // Coming back to the tab (e.g. from search, where requests may have been sent or accepted)
-  // reloads every list. The first focus is the mount, which loads anyway.
-  const hasFocusedBefore = useRef(false);
-  useFocusEffect(
-    useCallback(() => {
-      if (hasFocusedBefore.current) {
-        setFriendsKey((key) => key + 1);
-        setRequestsKey((key) => key + 1);
-        setSuggestionsKey((key) => key + 1);
-      }
-      hasFocusedBefore.current = true;
-    }, []),
-  );
+  // reloads every list. Not on mount: each list loads itself then.
+  const reloadLists = useCallback(() => {
+    setFriendsKey((key) => key + 1);
+    setRequestsKey((key) => key + 1);
+    setSuggestionsKey((key) => key + 1);
+  }, []);
+  useLoadOnFocus(reloadLists, { onMount: false });
 
   return (
     <ThemedView style={styles.container}>
-      <ScreenHeader title="Friends" />
-      <ScrollView {...scrollProps} contentContainerStyle={[styles.content, { paddingBottom: Spacing.five + bottomSpace }]}>
+      <ScreenHeader eyebrow="Your people" title="Friends" />
+      <ScrollView {...scrollProps} showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, { paddingBottom: Spacing.five + bottomSpace }]}>
         <View style={styles.searchRow}>
           <SearchBar placeholder="Search friends" onPressBar={openSearch} />
         </View>
@@ -144,8 +140,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    paddingHorizontal: Spacing.three,
-    gap: Spacing.four,
+    paddingHorizontal: ScreenPadding,
+    gap: Spacing.five - 4,
   },
   searchRow: {
     flexDirection: 'row',

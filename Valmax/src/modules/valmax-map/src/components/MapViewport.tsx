@@ -1,18 +1,10 @@
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, {
-  Easing,
-  runOnJS,
-  useAnimatedReaction,
-  useAnimatedStyle,
-  useSharedValue,
-  withDecay,
-  withTiming,
-  type SharedValue,
-} from 'react-native-reanimated';
+import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withDecay, withTiming, type SharedValue } from 'react-native-reanimated';
 import { ZOOM } from '../config';
 import { FONT, VX } from '../theme';
+import type { CanvasFrame, MapCamera } from './mapCamera';
 
 export interface CanvasSize {
   width: number;
@@ -24,7 +16,7 @@ export interface MapViewportHandle {
   zoomOut: () => void;
   recenter: () => void;
   /** Centre the given map point (percent of the image) in the visible area, optionally zooming. */
-  focusOn: (xPercent: number, yPercent: number, zoom?: number) => void;
+  focusOn: (xPercent: number, yPercent: number, zoom?: number, durationMs?: number) => void;
 }
 
 export interface MapPressEvent {
@@ -34,55 +26,90 @@ export interface MapPressEvent {
   canvasScreenWidth: number;
 }
 
+export interface MapPoint {
+  xPercent: number;
+  yPercent: number;
+}
+
+/** auto: cover on portrait / narrow screens (no empty bars), contain on wide ones (no awkward cropping). */
+export type MapFit = 'auto' | 'cover' | 'contain';
+
 export interface MapViewportProps {
   /** Image width / height from nibiru_pins.json (2400 / 1500). The canvas is locked to it. */
   aspectRatio: number;
-  /** Zoom shared value (owned by the parent so overlays can counter-scale markers). */
+  /** Zoom shared value (1 = fitted), owned by the parent. */
   scale: SharedValue<number>;
-  /** contain (default) = whole map visible at 1x, cover = fill the visible area (pan to see the rest). */
-  fit?: 'cover' | 'contain';
+  fit?: MapFit;
   /**
-   * Floating UI over the viewport (HUD on top, bars at the bottom). At 1x the map fits between them, and panning
-   * can bring every edge of the map to the edge of that visible area.
+   * Floating UI over the viewport: HUD at the top, tab bar / system bar at the bottom. Cover fills the whole
+   * viewport (the UI floats over the map); contain fits the whole map between the insets. Either way, panning
+   * can bring every edge of the map into the unobstructed area between them.
    */
   insets?: { top?: number; bottom?: number };
   minZoom?: number;
-  maxZoom?: number;
+  /** Max zoom relative to the cover size, whatever the fit. */
+  maxZoomOverCover?: number;
   zoomStep?: number;
-  zoomThreshold?: number;
-  onZoomThresholdChange?: (above: boolean) => void;
+  /** Where the map opens and where Recenter goes (e.g. the player). Defaults to the map centre. */
+  homeTarget?: () => MapPoint;
+  /** Called with the final scale whenever a zoom settles (end of pinch, buttons, wheel, focus). */
+  onZoomEnd?: (scale: number) => void;
   /** Tap or long-press on the map (Walk Mode). The gestures are off while this is undefined. */
   onMapPress?: (e: MapPressEvent) => void;
+  onUserGesture?: () => void;
   showControls?: boolean;
   controlsStyle?: StyleProp<ViewStyle>;
   style?: StyleProp<ViewStyle>;
+  /** Static map content (base map, fog, pins). On Android it is cached as one GPU texture while a gesture runs. */
   renderCanvas: (size: CanvasSize) => React.ReactNode;
+  /** Live, animated canvas content (ripples), drawn above the static layer and never cached. */
+  renderLive?: (size: CanvasSize) => React.ReactNode;
+  /**
+   * Screen-space overlay (pins, labels, packages, the player): drawn at native scale above the canvas, so text and
+   * icons stay sharp at any zoom; position each item on the UI thread from `camera` (see mapCamera.ts).
+   */
+  renderOverlay?: (camera: MapCamera, size: CanvasSize) => React.ReactNode;
 }
 
-/** Canvas size, visible area size and the canvas centre on screen (= centre of the visible area). */
-interface Dims {
-  cw: number;
-  ch: number;
-  vw: number;
-  vh: number;
-  cx: number;
-  cy: number;
+type Dims = CanvasFrame;
+
+interface Bounds {
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
 }
 
 const TIMING = { duration: 280, easing: Easing.out(Easing.cubic) };
 const WHEEL_TIMING = { duration: 140, easing: Easing.out(Easing.quad) };
 /** Wheel ticks closer than this chain onto the previous target instead of the mid-animation value. */
 const WHEEL_CHAIN_MS = 250;
+const CENTER: MapPoint = { xPercent: 50, yPercent: 50 };
+const CONTROL_SIZE = 46;
+const CONTROLS_RIGHT = 14;
+export const CONTROLS_GUTTER = CONTROLS_RIGHT + CONTROL_SIZE + 10;
 
 function clampW(v: number, lo: number, hi: number): number {
   'worklet';
   return Math.min(Math.max(v, lo), hi);
 }
 
-/** Max |translation| so the zoomed canvas can reach, but never leave, the edges of the visible area. */
-function limitsW(s: number, d: Dims): { mx: number; my: number } {
+/** One axis: the map edges may reach, but never pass, the area's edges; a map smaller than the area is centred. */
+function axisW(centre: number, size: number, lo: number, hi: number): [number, number] {
   'worklet';
-  return { mx: Math.max(0, (d.cw * s - d.vw) / 2), my: Math.max(0, (d.ch * s - d.vh) / 2) };
+  const min = hi - (centre + size / 2); // far edge stays at or past `hi`
+  const max = lo - (centre - size / 2); // near edge stays at or before `lo`
+  if (min <= max) return [min, max];
+  const mid = (lo + hi) / 2 - centre;
+  return [mid, mid];
+}
+
+/** Translation range at scale s that keeps every edge of the map reachable in the unobstructed area. */
+function boundsW(s: number, d: Dims): Bounds {
+  'worklet';
+  const [minX, maxX] = axisW(d.cx, d.cw * s, d.left, d.right);
+  const [minY, maxY] = axisW(d.cy, d.ch * s, d.top, d.bottom);
+  return { minX, maxX, minY, maxY };
 }
 
 /** One whole-pixel box locked to the image aspect ratio. */
@@ -97,63 +124,125 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
   {
     aspectRatio,
     scale,
-    fit = 'contain',
+    fit = 'auto',
     insets,
     minZoom = ZOOM.min,
-    maxZoom = ZOOM.max,
+    maxZoomOverCover = ZOOM.maxOverCover,
     zoomStep = ZOOM.step,
-    zoomThreshold = ZOOM.secondaryPinsAt,
-    onZoomThresholdChange,
+    homeTarget,
+    onZoomEnd,
     onMapPress,
+    onUserGesture,
     showControls = true,
     controlsStyle,
     style,
     renderCanvas,
+    renderLive,
+    renderOverlay,
   },
   ref,
 ) {
   const rootRef = useRef<React.ComponentRef<typeof View>>(null);
   const [view, setView] = useState({ w: 0, h: 0 });
-  const insetTop = insets?.top ?? 0;
-  const visibleH = Math.max(0, view.h - insetTop - (insets?.bottom ?? 0));
-  const canvas = useMemo(() => fitCanvas(view.w, visibleH, aspectRatio, fit), [view.w, visibleH, aspectRatio, fit]);
+  // the unobstructed area between the HUD and the bottom bars
+  const clearTop = Math.min(insets?.top ?? 0, view.h);
+  const clearBottom = Math.max(clearTop, view.h - (insets?.bottom ?? 0));
+  const clearH = clearBottom - clearTop;
+  const mode = fit === 'auto' ? (view.w / Math.max(1, clearH) < aspectRatio ? 'cover' : 'contain') : fit;
+  // cover fills the whole viewport (UI floats over the map); contain keeps the whole map in the clear area
+  const rectTop = mode === 'cover' ? 0 : clearTop;
+  const rectH = mode === 'cover' ? view.h : clearH;
+  const canvas = useMemo(() => fitCanvas(view.w, rectH, aspectRatio, mode), [view.w, rectH, aspectRatio, mode]);
+  const coverWidth = useMemo(() => fitCanvas(view.w, view.h, aspectRatio, 'cover').width, [view.w, view.h, aspectRatio]);
+  const maxZoom = canvas.width > 0 ? Math.max(minZoom, (maxZoomOverCover * coverWidth) / canvas.width) : maxZoomOverCover;
   const left = Math.round((view.w - canvas.width) / 2);
-  const top = Math.round(insetTop + (visibleH - canvas.height) / 2);
+  const top = Math.round(rectTop + (rectH - canvas.height) / 2);
 
-  const dims = useSharedValue<Dims>({ cw: 0, ch: 0, vw: 0, vh: 0, cx: 0, cy: 0 });
+  const dims = useSharedValue<Dims>({ cw: 0, ch: 0, cx: 0, cy: 0, left: 0, right: 0, top: 0, bottom: 0 });
   const tx = useSharedValue(0);
   const ty = useSharedValue(0);
+  // pinch baseline: scale / gesture scale / translation / focal point when it (re)started, and the finger count
   const s0 = useSharedValue(1);
+  const e0 = useSharedValue(1);
   const tx0 = useSharedValue(0);
   const ty0 = useSharedValue(0);
   const fx0 = useSharedValue(0);
   const fy0 = useSharedValue(0);
+  const pointers = useSharedValue(0);
+  // pan baseline, separate from the pinch's
+  const px0 = useSharedValue(0);
+  const py0 = useSharedValue(0);
+  /** While two fingers pinch, the pinch owns the translation; the pan re-bases once it ends. */
+  const pinching = useSharedValue(false);
+  const rebasePan = useSharedValue(false);
+  const panActive = useSharedValue(false);
+  /** Android: cache the static canvas as a GPU texture while a gesture runs (off at rest, so zoom stays crisp). */
+  const [gpuLayer, setGpuLayer] = useState(false);
   const wheelTarget = useRef<{ s: number; tx: number; ty: number; at: number } | null>(null);
+  const placed = useRef(false);
+
+  /** Translation that puts `p` (percent of the image) in the middle of the clear area at scale `s`, clamped. */
+  const translationFor = useCallback(
+    (p: MapPoint, s: number) => {
+      const d = dims.value;
+      const b = boundsW(s, d);
+      return {
+        x: clampW((d.left + d.right) / 2 - d.cx - s * (p.xPercent / 100 - 0.5) * d.cw, b.minX, b.maxX),
+        y: clampW((d.top + d.bottom) / 2 - d.cy - s * (p.yPercent / 100 - 0.5) * d.ch, b.minY, b.maxY),
+      };
+    },
+    [dims],
+  );
 
   useEffect(() => {
-    dims.value = { cw: canvas.width, ch: canvas.height, vw: view.w, vh: visibleH, cx: left + canvas.width / 2, cy: top + canvas.height / 2 };
-    // keep the current view valid after rotation / resize / HUD changes
-    const L = limitsW(scale.value, dims.value);
-    tx.value = clampW(tx.value, -L.mx, L.mx);
-    ty.value = clampW(ty.value, -L.my, L.my);
-  }, [canvas.width, canvas.height, view.w, visibleH, left, top, dims, scale, tx, ty]);
+    dims.value = {
+      cw: canvas.width,
+      ch: canvas.height,
+      cx: left + canvas.width / 2,
+      cy: top + canvas.height / 2,
+      left: 0,
+      right: view.w,
+      top: clearTop,
+      bottom: clearBottom,
+    };
+    if (canvas.width <= 0) return;
+    if (!placed.current) {
+      // open on the home target (the player) at the fitted scale
+      placed.current = true;
+      const t = translationFor(homeTarget?.() ?? CENTER, scale.value);
+      tx.value = t.x;
+      ty.value = t.y;
+      return;
+    }
+    // keep the current view valid after rotation / resize / fit / inset changes
+    const b = boundsW(scale.value, dims.value);
+    tx.value = clampW(tx.value, b.minX, b.maxX);
+    ty.value = clampW(ty.value, b.minY, b.maxY);
+  }, [canvas.width, canvas.height, view.w, clearTop, clearBottom, left, top, dims, homeTarget, scale, translationFor, tx, ty]);
 
   const onLayout = useCallback((e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
     setView((v) => (v.w === width && v.h === height ? v : { w: width, h: height }));
   }, []);
 
-  /** Animate to a scale + translation (translation is clamped to the visible area). */
-  const animateTo = useCallback(
-    (target: number, ntx: number, nty: number) => {
-      const s = clampW(target, minZoom, maxZoom);
-      const L = limitsW(s, dims.value);
-      wheelTarget.current = null;
-      scale.value = withTiming(s, TIMING);
-      tx.value = withTiming(clampW(ntx, -L.mx, L.mx), TIMING);
-      ty.value = withTiming(clampW(nty, -L.my, L.my), TIMING);
+  /** Animate scale + translation (clamped) and report the final zoom. */
+  const settleAt = useCallback(
+    (s: number, ntx: number, nty: number, timing: typeof TIMING) => {
+      const b = boundsW(s, dims.value);
+      scale.value = withTiming(s, timing);
+      tx.value = withTiming(clampW(ntx, b.minX, b.maxX), timing);
+      ty.value = withTiming(clampW(nty, b.minY, b.maxY), timing);
+      onZoomEnd?.(s);
     },
-    [dims, maxZoom, minZoom, scale, tx, ty],
+    [dims, onZoomEnd, scale, tx, ty],
+  );
+
+  const animateTo = useCallback(
+    (target: number, ntx: number, nty: number, timing: typeof TIMING = TIMING) => {
+      wheelTarget.current = null;
+      settleAt(clampW(target, minZoom, maxZoom), ntx, nty, timing);
+    },
+    [maxZoom, minZoom, settleAt],
   );
 
   /** Zoom by `factor` keeping the screen point (fx, fy) — relative to the canvas centre — fixed. */
@@ -164,20 +253,27 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
       const base = wheel && w && now - w.at < WHEEL_CHAIN_MS ? w : { s: scale.value, tx: tx.value, ty: ty.value };
       const s = clampW(base.s * factor, minZoom, maxZoom);
       const k = s / base.s;
-      const L = limitsW(s, dims.value);
-      const ntx = clampW(fx - k * (fx - base.tx), -L.mx, L.mx);
-      const nty = clampW(fy - k * (fy - base.ty), -L.my, L.my);
+      const b = boundsW(s, dims.value);
+      const ntx = clampW(fx - k * (fx - base.tx), b.minX, b.maxX);
+      const nty = clampW(fy - k * (fy - base.ty), b.minY, b.maxY);
       wheelTarget.current = wheel ? { s, tx: ntx, ty: nty, at: now } : null;
-      const timing = wheel ? WHEEL_TIMING : TIMING;
-      scale.value = withTiming(s, timing);
-      tx.value = withTiming(ntx, timing);
-      ty.value = withTiming(nty, timing);
+      settleAt(s, ntx, nty, wheel ? WHEEL_TIMING : TIMING);
     },
-    [dims, maxZoom, minZoom, scale, tx, ty],
+    [dims, maxZoom, minZoom, scale, settleAt, tx, ty],
   );
 
-  const zoomBy = useCallback((factor: number) => zoomAround(factor, 0, 0), [zoomAround]);
-  const recenter = useCallback(() => animateTo(minZoom, 0, 0), [animateTo, minZoom]);
+  /** Buttons zoom around the middle of the clear area. */
+  const zoomBy = useCallback(
+    (factor: number) => {
+      const d = dims.value;
+      zoomAround(factor, (d.left + d.right) / 2 - d.cx, (d.top + d.bottom) / 2 - d.cy);
+    },
+    [dims, zoomAround],
+  );
+  const recenter = useCallback(() => {
+    const t = translationFor(homeTarget?.() ?? CENTER, minZoom);
+    animateTo(minZoom, t.x, t.y);
+  }, [animateTo, homeTarget, minZoom, translationFor]);
 
   useImperativeHandle(
     ref,
@@ -185,15 +281,13 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
       zoomIn: () => zoomBy(zoomStep),
       zoomOut: () => zoomBy(1 / zoomStep),
       recenter,
-      focusOn: (xPercent: number, yPercent: number, zoom?: number) => {
-        const d = dims.value;
+      focusOn: (xPercent: number, yPercent: number, zoom?: number, durationMs?: number) => {
         const target = clampW(zoom ?? Math.max(scale.value, 2), minZoom, maxZoom);
-        const dx = (xPercent / 100 - 0.5) * d.cw;
-        const dy = (yPercent / 100 - 0.5) * d.ch;
-        animateTo(target, -target * dx, -target * dy);
+        const t = translationFor({ xPercent, yPercent }, target);
+        animateTo(target, t.x, t.y, durationMs ? { duration: durationMs, easing: Easing.inOut(Easing.cubic) } : TIMING);
       },
     }),
-    [animateTo, dims, maxZoom, minZoom, recenter, scale, zoomBy, zoomStep],
+    [animateTo, maxZoom, minZoom, recenter, scale, translationFor, zoomBy, zoomStep],
   );
 
   // mouse wheel / trackpad pinch (web), zooming around the cursor
@@ -203,6 +297,7 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
     if (!node || typeof node.addEventListener !== 'function') return;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      onUserGesture?.();
       const rect = node.getBoundingClientRect();
       const d = dims.value;
       const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * rect.height : e.deltaY;
@@ -211,7 +306,7 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
     };
     node.addEventListener('wheel', onWheel, { passive: false });
     return () => node.removeEventListener('wheel', onWheel);
-  }, [dims, zoomAround]);
+  }, [dims, onUserGesture, zoomAround]);
 
   /** Screen point → percent of the image; outside the canvas is ignored. */
   const handlePress = useCallback(
@@ -228,50 +323,99 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
   );
 
   const pressEnabled = !!onMapPress;
+  // Every pan / pinch callback is an explicit worklet: it runs on the UI thread and only writes shared values, so a
+  // gesture never touches React. The marker counter-scale and the zoom report happen once, when the zoom settles.
   const gesture = useMemo(() => {
+    /** (Re)start the pinch from the current transform, so a finger joining or leaving never jumps the map. */
+    const basePinch = (focalX: number, focalY: number, gestureScale: number, fingers: number) => {
+      'worklet';
+      s0.value = scale.value;
+      e0.value = gestureScale;
+      tx0.value = tx.value;
+      ty0.value = ty.value;
+      fx0.value = focalX - dims.value.cx;
+      fy0.value = focalY - dims.value.cy;
+      pointers.value = fingers;
+    };
+
     const pinch = Gesture.Pinch()
       .onStart((e) => {
-        s0.value = scale.value;
-        tx0.value = tx.value;
-        ty0.value = ty.value;
-        fx0.value = e.focalX - dims.value.cx;
-        fy0.value = e.focalY - dims.value.cy;
+        'worklet';
+        pinching.value = true;
+        // Android reports the scale already reached when the pinch activates, not 1: start from it
+        basePinch(e.focalX, e.focalY, e.scale, e.numberOfPointers);
+        runOnJS(setGpuLayer)(true);
+        if (onUserGesture) runOnJS(onUserGesture)();
       })
       .onUpdate((e) => {
-        const s = clampW(s0.value * e.scale, minZoom * 0.8, maxZoom * 1.25);
+        'worklet';
+        // the frame where a finger lifts has a focal point that jumps to the remaining finger: skip it
+        if (e.numberOfPointers < 2) return;
+        if (e.numberOfPointers !== pointers.value) basePinch(e.focalX, e.focalY, e.scale, e.numberOfPointers);
+        const s = clampW(s0.value * (e.scale / e0.value), minZoom * 0.85, maxZoom * 1.2);
         const k = s / s0.value;
         const fx = e.focalX - dims.value.cx;
         const fy = e.focalY - dims.value.cy;
-        // keep the canvas point under the fingers fixed while scaling (and follow two-finger drags)
+        // the canvas point that was under the fingers' midpoint stays under it (zoom + two-finger drag together)
         tx.value = fx - k * (fx0.value - tx0.value);
         ty.value = fy - k * (fy0.value - ty0.value);
         scale.value = s;
       })
       .onEnd(() => {
+        'worklet';
         const target = clampW(scale.value, minZoom, maxZoom);
         const k = target / scale.value;
-        const L = limitsW(target, dims.value);
+        const b = boundsW(target, dims.value);
         scale.value = withTiming(target, TIMING);
-        tx.value = withTiming(clampW(tx.value * k, -L.mx, L.mx), TIMING);
-        ty.value = withTiming(clampW(ty.value * k, -L.my, L.my), TIMING);
+        tx.value = withTiming(clampW(tx.value * k, b.minX, b.maxX), TIMING);
+        ty.value = withTiming(clampW(ty.value * k, b.minY, b.maxY), TIMING);
+        if (onZoomEnd) runOnJS(onZoomEnd)(target);
+      })
+      .onFinalize(() => {
+        'worklet';
+        pinching.value = false;
+        rebasePan.value = true;
+        if (!panActive.value) runOnJS(setGpuLayer)(false);
       });
 
     const pan = Gesture.Pan()
+      .minPointers(1)
       .maxPointers(1)
       .minDistance(4)
       .onStart(() => {
-        tx0.value = tx.value;
-        ty0.value = ty.value;
+        'worklet';
+        panActive.value = true;
+        px0.value = tx.value;
+        py0.value = ty.value;
+        rebasePan.value = false;
+        runOnJS(setGpuLayer)(true);
+        if (onUserGesture) runOnJS(onUserGesture)();
       })
       .onUpdate((e) => {
-        const L = limitsW(scale.value, dims.value);
-        tx.value = clampW(tx0.value + e.translationX, -L.mx, L.mx);
-        ty.value = clampW(ty0.value + e.translationY, -L.my, L.my);
+        'worklet';
+        if (pinching.value) return;
+        if (rebasePan.value) {
+          // a pinch moved the map meanwhile: continue from where it left it, without a jump
+          px0.value = tx.value - e.translationX;
+          py0.value = ty.value - e.translationY;
+          rebasePan.value = false;
+        }
+        const b = boundsW(scale.value, dims.value);
+        tx.value = clampW(px0.value + e.translationX, b.minX, b.maxX);
+        ty.value = clampW(py0.value + e.translationY, b.minY, b.maxY);
       })
       .onEnd((e) => {
-        const L = limitsW(scale.value, dims.value);
-        tx.value = withDecay({ velocity: e.velocityX, clamp: [-L.mx, L.mx] });
-        ty.value = withDecay({ velocity: e.velocityY, clamp: [-L.my, L.my] });
+        'worklet';
+        if (pinching.value) return;
+        const b = boundsW(scale.value, dims.value);
+        tx.value = withDecay({ velocity: e.velocityX, clamp: [b.minX, b.maxX] });
+        ty.value = withDecay({ velocity: e.velocityY, clamp: [b.minY, b.maxY] });
+      })
+      .onFinalize(() => {
+        'worklet';
+        if (!panActive.value) return;
+        panActive.value = false;
+        if (!pinching.value) runOnJS(setGpuLayer)(false);
       });
 
     // Walk Mode: tap or hold to walk there (whichever of pan / hold / tap activates first wins)
@@ -289,15 +433,13 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
       .onStart((e) => handlePress(e.x, e.y));
 
     return Gesture.Simultaneous(pinch, Gesture.Race(pan, hold, tap));
-  }, [dims, fx0, fy0, handlePress, maxZoom, minZoom, pressEnabled, s0, scale, tx, tx0, ty, ty0]);
+  }, [dims, e0, fx0, fy0, handlePress, maxZoom, minZoom, onUserGesture, onZoomEnd, panActive, pinching, pointers, pressEnabled, px0, py0, rebasePan, s0, scale, tx, tx0, ty, ty0]);
 
-  useAnimatedReaction(
-    () => scale.value >= zoomThreshold,
-    (above, prev) => {
-      if (above !== prev && onZoomThresholdChange) runOnJS(onZoomThresholdChange)(above);
-    },
-    [zoomThreshold, onZoomThresholdChange],
-  );
+  const camera = useMemo<MapCamera>(() => ({ tx, ty, scale, frame: dims }), [dims, scale, tx, ty]);
+  const byUser = (action: () => void) => () => {
+    onUserGesture?.();
+    action();
+  };
 
   const canvasStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: tx.value }, { translateY: ty.value }, { scale: scale.value }],
@@ -308,19 +450,28 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
       <GestureDetector gesture={gesture}>
         <View style={StyleSheet.absoluteFill} collapsable={false}>
           {canvas.width > 0 ? (
-            // the ONE canvas box: base map, fog, ripples, pins, drops and the player all live in here
+            // the ONE canvas box: base map, fog and ripples share it; only it is panned and zoomed
             <Animated.View style={[styles.canvas, { left, top, width: canvas.width, height: canvas.height }, canvasStyle]}>
-              {renderCanvas(canvas)}
+              <View style={StyleSheet.absoluteFill} pointerEvents="box-none" collapsable={false} renderToHardwareTextureAndroid={gpuLayer}>
+                {renderCanvas(canvas)}
+              </View>
+              {renderLive?.(canvas)}
             </Animated.View>
+          ) : null}
+          {/* screen-space overlay: inside the gesture area (dragging from a pin still pans), never scaled */}
+          {canvas.width > 0 && renderOverlay ? (
+            <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+              {renderOverlay(camera, canvas)}
+            </View>
           ) : null}
         </View>
       </GestureDetector>
 
       {showControls ? (
         <View style={[styles.controls, controlsStyle]} pointerEvents="box-none">
-          <ControlButton label="+" onPress={() => zoomBy(zoomStep)} accessibilityLabel="Zoom in" />
-          <ControlButton label="−" onPress={() => zoomBy(1 / zoomStep)} accessibilityLabel="Zoom out" />
-          <ControlButton label="◎" small onPress={recenter} accessibilityLabel="Recenter map" />
+          <ControlButton label="+" onPress={byUser(() => zoomBy(zoomStep))} accessibilityLabel="Zoom in" />
+          <ControlButton label="−" onPress={byUser(() => zoomBy(1 / zoomStep))} accessibilityLabel="Zoom out" />
+          <ControlButton label="◎" small onPress={byUser(recenter)} accessibilityLabel="Recenter map" />
         </View>
       ) : null}
     </View>
@@ -344,10 +495,10 @@ function ControlButton({ label, onPress, small, accessibilityLabel }: { label: s
 const styles = StyleSheet.create({
   root: { flex: 1, overflow: 'hidden', backgroundColor: VX.obsidian, userSelect: 'none' },
   canvas: { position: 'absolute', overflow: 'hidden' },
-  controls: { position: 'absolute', right: 14, bottom: 32, gap: 10 },
+  controls: { position: 'absolute', right: CONTROLS_RIGHT, bottom: 32, gap: 10 },
   ctrl: {
-    width: 46,
-    height: 46,
+    width: CONTROL_SIZE,
+    height: CONTROL_SIZE,
     borderRadius: 14,
     backgroundColor: VX.glass,
     borderWidth: 1,

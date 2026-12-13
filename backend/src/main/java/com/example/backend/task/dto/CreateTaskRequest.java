@@ -24,3 +24,4 @@ public record CreateTaskRequest(
         Instant endsAt,
         Boolean active) {
 }
+

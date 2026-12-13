@@ -32,7 +32,7 @@ export function MultiplierTiers({ tiers, active }: MultiplierTiersProps) {
             <View
               key={tier.minMembers}
               accessibilityLabel={`${formatMultiplier(tier.multiplier)} with ${tier.minMembers}${isLast ? ' or more' : ''} people${isActive ? ', current' : ''}`}
-              style={[styles.chip, { backgroundColor: isActive ? colors.accent.solid : colors.surface.top }]}>
+              style={[styles.chip, { backgroundColor: isActive ? colors.accent.solid : colors.surface.underground }]}>
               <ThemedText type="smallBold" style={[styles.multiplier, { color: textColor }]}>
                 {formatMultiplier(tier.multiplier)}
               </ThemedText>

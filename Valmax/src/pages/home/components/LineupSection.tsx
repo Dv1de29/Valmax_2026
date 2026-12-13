@@ -1,41 +1,37 @@
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Music2 } from 'lucide-react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { ThemedText } from '@/components/ThemedText';
-import { Spacing } from '@/constants/theme';
+import { ScreenPadding, Spacing } from '@/constants/theme';
 import type { LineupArtistApiResponse } from '@/services/api/api.types';
+import { EmptyState, SectionHeader } from '@/ui-components';
 
 import { LineupCard } from './LineupCard';
-import { SectionHeader, SectionPill } from './SectionHeader';
 
-const CARD_GAP = Spacing.three;
+const CARD_WIDTH = 232;
+const CARD_GAP = Spacing.three - 4;
 
 interface LineupSectionProps {
   artists: LineupArtistApiResponse[];
   onToggleSave: (artist: LineupArtistApiResponse) => void;
 }
 
-/** "After dark · Festival lineup": the sets as cards you swipe through sideways. */
+/** "Festival lineup": performances as cards you swipe through sideways, edge to edge. */
 export function LineupSection({ artists, onToggleSave }: LineupSectionProps) {
-  const { width } = useWindowDimensions();
-  // Show most of one card and a peek of the next, so it reads as swipeable.
-  const cardWidth = Math.min(width - Spacing.three * 2 - 40, 360);
+  const saved = artists.filter((artist) => artist.saved).length;
 
   return (
     <View style={styles.section}>
       <SectionHeader
-        kicker="AFTER DARK"
+        eyebrow={saved > 0 ? `After dark · ${saved} saved` : 'After dark'}
         title="Festival lineup"
-        right={<SectionPill label={`${artists.length} ${artists.length === 1 ? 'artist' : 'artists'}`} />}
       />
       {artists.length === 0 ? (
-        <ThemedText type="small" themeColor="tertiary">
-          The line-up will be announced soon.
-        </ThemedText>
+        <EmptyState icon={Music2} title="Lineup coming soon" message="The artists will be announced here." />
       ) : (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          snapToInterval={cardWidth + CARD_GAP}
+          snapToInterval={CARD_WIDTH + CARD_GAP}
           decelerationRate="fast"
           style={styles.scroller}
           contentContainerStyle={styles.row}>
@@ -43,7 +39,7 @@ export function LineupSection({ artists, onToggleSave }: LineupSectionProps) {
             <LineupCard
               key={artist.id}
               artist={artist}
-              width={cardWidth}
+              width={CARD_WIDTH}
               variant={index}
               onToggleSave={() => onToggleSave(artist)}
             />
@@ -59,10 +55,10 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
   },
   scroller: {
-    marginHorizontal: -Spacing.three,
+    marginHorizontal: -ScreenPadding,
   },
   row: {
     gap: CARD_GAP,
-    paddingHorizontal: Spacing.three,
+    paddingHorizontal: ScreenPadding,
   },
 });

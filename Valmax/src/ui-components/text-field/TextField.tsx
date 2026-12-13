@@ -2,7 +2,7 @@ import { type ComponentRef, type Ref, useState } from 'react';
 import { StyleSheet, TextInput, type TextInputProps, View } from 'react-native';
 
 import { ThemedText } from '@/components/ThemedText';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing, Type } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
 
 export type TextFieldRef = ComponentRef<typeof TextInput>;
@@ -25,11 +25,11 @@ export function TextField({ ref, label, error, onFocus, onBlur, ...inputProps }:
   const colors = useColors();
   const [isFocused, setIsFocused] = useState(false);
 
-  const borderColor = error ? colors.negative.solid : isFocused ? colors.accent.solid : colors.border.default;
+  const borderColor = error ? colors.negative.solid : isFocused ? colors.accent.solid : colors.border.strong;
 
   return (
     <View style={styles.container}>
-      <ThemedText type="smallBold" themeColor="secondary">
+      <ThemedText themeColor="secondary" style={Type.label}>
         {label}
       </ThemedText>
       <TextInput
@@ -47,11 +47,11 @@ export function TextField({ ref, label, error, onFocus, onBlur, ...inputProps }:
         }}
         style={[
           styles.input,
-          { color: colors.text.primary, backgroundColor: colors.surface.selected, borderColor },
+          { color: colors.text.primary, backgroundColor: colors.surface.top, borderColor },
         ]}
       />
       {error ? (
-        <ThemedText type="small" style={{ color: colors.negative.solid }}>
+        <ThemedText type="small" style={{ color: colors.negative.text }}>
           {error}
         </ThemedText>
       ) : null}
@@ -61,13 +61,14 @@ export function TextField({ ref, label, error, onFocus, onBlur, ...inputProps }:
 
 const styles = StyleSheet.create({
   container: {
-    gap: Spacing.one,
+    gap: Spacing.two,
   },
   input: {
-    height: 52,
-    paddingHorizontal: Spacing.three,
-    borderRadius: 16,
+    height: 56,
+    paddingHorizontal: Spacing.three + 2,
+    borderRadius: Radius.md,
     borderWidth: 1.5,
     fontSize: 16,
+    fontWeight: '500',
   },
 });

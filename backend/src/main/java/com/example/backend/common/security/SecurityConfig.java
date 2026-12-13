@@ -58,6 +58,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/auth/**", "/api/health", "/h2-console/**", "/error").permitAll()
+                        // The app's socket: the handshake is open, the socket then authenticates with a
+                        // token message (see UserSocketHandler).
+                        .requestMatchers("/ws").permitAll()
                         // Uploaded images (random names) load in plain <Image> tags, without a token.
                         .requestMatchers(HttpMethod.GET, "/api/files/**").permitAll()
                         // Stand staff redeem vouchers; customers only see their own prizes.

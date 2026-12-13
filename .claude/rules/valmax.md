@@ -48,8 +48,9 @@ src/
 app/
   _layout.tsx          Providers + root <Stack> (headerShown: false)
   (tabs)/_layout.tsx   <AppTabs />: screens in (tabs)/ show the tab bar
-  (tabs)/index.tsx     /          -> HomePage: top bar (avatar, search, wheel with a spin badge, prizes), progress hero,
-                                    festival line-up (Save set), map teaser, compact squad card (tap → Profile)
+  (tabs)/index.tsx     /          -> HomePage: header (avatar, greeting, coins → Shop, Scan), level-ring hero,
+                                    Explore Nibiru map card, festival line-up (Save set), squad card (→ Profile),
+                                    rewards row (Daily spin → wheel, My prizes)
   (tabs)/map.tsx       /map       -> MapPage (festival map)
   (tabs)/friends.tsx   /friends   -> FriendsPage
   (tabs)/shop.tsx      /shop      -> ShopPage: coins, category chips, sponsor offer, 2-column grid, buy sheet, voucher QR
@@ -58,23 +59,24 @@ app/
   settings/index.tsx      /settings            -> SettingsPage, pushed over the tabs (no tab bar)
   settings/developer/index.tsx   /settings/developer         -> DeveloperPage, __DEV__ only (Stack.Protected)
   settings/developer/colors.tsx  /settings/developer/colors  -> ColorsPage (token preview), __DEV__ only
+  settings/developer/task-codes.tsx  /settings/developer/task-codes  -> TaskCodesPage (org's task QRs), __DEV__ only
   settings/developer/map.tsx     /settings/developer/map     -> MapPage pushed (back button), __DEV__ only
   (modals)/spin-wheel.tsx        /spin-wheel                 -> SpinWheelPage, slide-up modal (round wheel button, top right of Home)
   (modals)/prizes/index.tsx      /prizes                     -> PrizesPage: won prizes, status Active/Used/Expired (gift button next to it)
   (modals)/prizes/[id].tsx       /prizes/:id                 -> VoucherPage: QR of the voucher code, stand, expiry; polls until it's used
 ```
 
-- The `settings/developer/*` screens sit outside the signed-in guard (only `__DEV__` guards them), so in dev builds they open signed out too: Login shows a "Developer menu" link. Use this to test features without logging in or running Spring.
+- The `settings/developer/*` screens sit outside the signed-in guard (only `__DEV__` guards them), so in dev builds they open signed out too: Login shows a "Developer menu" link. Use this to test features without logging in or running Spring. Its "Open main app (demo tabs)" row signs in a demo session (`startDemoSession`: no tokens, no profile, like offline) and opens the tab shell; with a Spring backend running, its first 401 signs you out, so log in normally there.
 - `GestureHandlerRootView` wraps the whole app in `app/_layout.tsx`. Reanimated needs no Babel config: `babel-preset-expo` adds the worklets plugin by itself.
 
 - Route files are thin, about 5 lines: `export default function XRoute() { return <XPage /> }`. They only turn URL params (always strings) into typed props, e.g. `<TaskPage taskId={Number(taskId)} />`. The UI lives in `pages/`.
 - **New screen:** create `pages/<name>/<Name>Page.tsx` and a route file. Put it in `app/(tabs)/` if it should show the tab bar, or directly in `app/` to push over the tabs with a back button. Register a root-level screen as `<Stack.Screen name="..." />` in `app/_layout.tsx`.
-- **New tab:** add the route in `app/(tabs)/` and one entry in `src/navigation/tabs.ts` (name, href, title, Lucide icon). Both tab bars (`AppTabs.tsx` for iOS/Android, `AppTabs.web.tsx` for web) read that list; never hardcode tabs in them.
+- **New tab:** add the route in `app/(tabs)/` and one entry in `src/navigation/tabs.ts` (name, href, title, Lucide icon). The tab bar (`AppTabs.tsx` with `components/tab-bar/FloatingTabBar`, the same on iOS, Android and web) reads that list; never hardcode tabs in it.
 - The phone tab bar uses JS tabs (`expo-router/js-tabs`), not `native-tabs`: on iOS 26+ the system draws native tab bars as Liquid Glass and ignores custom colors, while ours is `surface.background`. Screens sit above the bar, so they need no extra bottom padding for it.
 - **Modals:** add an `app/(modals)/` group with a Stack layout, registered in the root stack with `options={{ presentation: 'modal' }}`.
 - **Auth (later):** wrap groups in `<Stack.Protected guard={...}>` in the root layout, e.g. `(auth)` when logged out and `(tabs)` when logged in.
 - Confirmations ("are you sure?") use `ConfirmDialog` from `@/ui-components` (a themed modal with Cancel + confirm, `destructive` for red), not `Alert.alert`, which has no buttons on web.
-- Headers: navigation headers are off. Every page starts with `<ScreenHeader title="..." />` from `@/ui-components` (`showBack` on pushed screens, `right` for `IconButton` actions). It handles the notch and status-bar inset.
+- Headers: navigation headers are off. Every page starts with `<ScreenHeader title="..." />` from `@/ui-components` (`eyebrow` for the small uppercase line above the title, `subtitle`, `showBack` on pushed screens, `right` for `IconButton` actions). It handles the notch and status-bar inset. Exceptions: Home (its own `HomeHeader`) and Map (full-bleed, no header).
 - Navigate with `useRouter()` from `expo-router` and the URLs in `src/navigation/routes.ts`: `router.push(ROUTES.settings)`, `router.back()`. Don't write URL strings inline. Typed routes are on, but they mistype index screens (`/settings/index` instead of `/settings`), so `ROUTES` is the one place that types URLs. Add an entry for every new screen.
 - Sub-pages of a screen live inside its page folder and may use its components: `pages/settings/developer/DeveloperPage.tsx` uses `pages/settings/components/`. Once a component is needed by unrelated pages, move it to `ui-components/`.
 - Dev-only UI: gate it with `__DEV__` in the page **and** wrap its route in `<Stack.Protected guard={__DEV__}>` so a production build can't reach it even by deep link.
@@ -90,6 +92,7 @@ app/
 - One component per file, except tiny private helpers. Split a file once it passes ~200 lines or does two things.
 - Keep state local first. Move it to a Redux slice in `src/store/` when several screens share it or it must survive an app restart.
 - Handle loading, empty and error states for anything that fetches data.
+- Screen data that should refresh when you come back to it: `useLoadOnFocus(load)` (`@/hooks/use-load-on-focus`), not `useFocusEffect` alone. It loads on mount and on every refocus, once even when both fire. Pass `{ onMount: false }` when the content already loads itself on mount and only needs a refresh on return (Friends' lists, Profile's squad section). Home, Shop, Prizes, Friends and the squad section use it. A focus-only loader on the first screen (Home after launch or login) never runs, because that initial focus event doesn't arrive.
 
 ## Theme and colors
 
@@ -99,6 +102,15 @@ app/
 - `AppearancePicker` (`@/components/AppearancePicker`) is the light/dark/system switch, used on the Settings screen.
 - To try new colors, use Settings → Developer menu → Colors: tap a token, type a hex or pick a preset, and the page re-renders with it. The changes are listed as `group.token: '#HEX'` lines to copy into `theme/colors.ts`. This works through `ColorsOverrideProvider` (`src/theme/`), which makes `useColors()` return an overridden palette inside it. Only that page uses it.
 - `ThemedText` (`themeColor`: a `text` token, e.g. `"secondary"`) and `ThemedView` (`type`: a `surface` token, e.g. `"top"`) read the same tokens. `src/constants/theme.ts` holds only fonts, spacing and layout constants, no colors.
+
+## Design system
+
+- Look: a premium music/event app, not a gaming UI. Light mode is the reference (#F7F6FC background, white cards, #EAE8F1 hairlines); dark mode is neutral graphite (#101116 / #191B23 / #22252F), not purple. Purple (`accent`) and pink (`streak`) are accents only: selected tab, primary CTA, XP progress, special rewards, small status dots. Coins keep their warm tone (`caution`).
+- Surfaces are solid. The one brand gradient (`colors.brand.gradientStart → gradientEnd`) is allowed only on primary buttons, XP progress (bar, level ring), the voucher ticket and the logo mark; plus the dark fade on the map card's image. No page glows, no gradient cards, no neon borders; shadows only from `Elevation` (kept faint).
+- Layout constants in `constants/theme.ts`: `ScreenPadding` (20, the side margin of every screen), `Radius` (sm 12, md 18, lg 24 for cards, xl 32 for sheets, pill), `Type` (display, title, heading, subheading, body, caption, label = small uppercase eyebrow, button), `Elevation`, `IconSize`.
+- Artwork (map card, line-up art) stays dark in both modes: use `colors.festival` (`night`, `glass`, `veil`, `cyan`, `neon`, `onArt`, `onArtMuted`) on it, never `text.*`/`surface.*`, which flip with the mode. `colors.brand.glass` is only the floating tab bar.
+- Building blocks in `@/ui-components` (reuse them before styling by hand): `Card` (default / sunken), `SectionHeader` (eyebrow, title, action), `PressableScale` (spring press + optional haptic; `outerStyle={{ flex: 1 }}` to fill a row), `GradientFill` (for the allowed cases above), `StatusBadge`, `CoinBalance`, `XpBar`, `LevelBadge`, `EmptyState`, plus `ElevatedButton`, `TextField`, `SearchBar`, `BottomSheet`, `ConfirmDialog`, `IconButton`. `ScreenHeader` puts `right` actions on the title row (next to Back on pushed screens), so they never float alone.
+- Motion: Reanimated, short springs, staggered `FadeInDown` on Home; every animation respects `useReducedMotion()`. On web, entering animations are skipped (they freeze half-way there). An absolute `Svg` needs `width="100%" height="100%"` or web draws it 300×150.
 
 ## Calling the backend
 
@@ -141,10 +153,11 @@ app/
 ## Festival map
 
 - `src/modules/valmax-map/` is the vendored `valmax-map-rn` module (Nibiru 2026: pan/zoom, fog of war, quests, Hidden Packages, organizer demo drawer). Its `README.md` documents the props and the Spring Boot JSON contract for `/api/map/*`, `/api/tasks/*` and `/api/drops/*`.
-- `pages/map/MapPage` renders `<ScreenHeader title="Map" />` plus `<ValmaxFestivalMap />`, and passes the bottom inset: 0 under the tab bar (it never overlaps the screen), the home-indicator inset when `pushed`. Pass `safeAreaInsets`, don't rely on the module's hardcoded defaults.
+- `pages/map/MapPage` renders `<ValmaxFestivalMap />` full-bleed (no `ScreenHeader`: the HUD sits at the status-bar inset, lower when pushed, next to a floating back button), and passes `safeAreaInsets` (top = that HUD offset, the system bottom inset) plus `bottomOverlay`: the floating tab bar's height + gaps (`useTabBarScroll().bottomSpace` minus the safe area), 0 when `pushed`. The map runs under the bar and the HUD, and can always be dragged clear of both; the venue sheet opens in a transparent `Modal` above the bar. Don't rely on the module's hardcoded inset defaults.
 - It runs on the module's in-memory demo backend (`USE_MOCK_API = true` in `src/services/valmaxMapApi.ts`), so it needs no login or Spring. Its HTTP client uses `fetch` and its own base URL. Once the backend has these endpoints, give `<ValmaxFestivalMap api={...} />` an adapter built on `services/api/client.ts` (a `map.api.ts` implementing `ValmaxMapApi`), instead of flipping `USE_MOCK_API`.
-- Discovery is location-based, no QR: `usePlayerLocation` follows the GPS (`expo-location`, native only, calibrated by `GEO_REFERENCE` in the module's `config.ts`) or a simulated walk (WALK in the HUD: tap/hold the map, arrows/WASD on web; "Walk here (demo)" in a sheet). Every position goes to `ctl.actions.explore`, which clears a fog trail and auto-unlocks pins / collects packages in reach. % DISCOVERED counts only the festival fence (`data/grounds.ts`) and snaps to 100 at 96 %. The DEMO drawer has Unlock 100% Map and Reset Fog.
-- At 1x the whole map fits between the HUD bar and the bottom inset (`fit="contain"`); everything is drawn in one canvas box that alone pans/zooms (no double-tap; wheel zoom on web).
+- Discovery is location-based, no QR: `useFestivalLocation` follows the GPS (`expo-location`, filtered at 25 m accuracy + EMA-smoothed), mapped by `utils/gpsCalibration.ts` (5 surveyed GCPs → thin-plate spline, exact fence polygon from the Blender build in `data/grounds.ts`), or a simulated walk (WALK in the HUD: tap/hold the map, arrows/WASD on web; "Walk here (demo)" in a sheet). Off-site shows an OFF-SITE pill; the DEMO drawer's "Anchor GPS here" (10x / 25x / 50x, default 25x, "Re-anchor here") maps real steps from the North Entrance for indoor demos, with an indoor `GPS_ANCHOR` profile (High accuracy, 0.5 s / 0 m, ≤ 150 m, no smoothing, 350 ms glide) while real GPS keeps `GPS_ONSITE` (BestForNavigation, 2 s / 3 m, ≤ 25 m, EMA); the drawer's diagnostics line shows fix age, accuracy, OS delay and dropped readings. GPS ticks never set React state (positions and diagnostics are refs read on demand). Every position goes to `ctl.actions.explore`, which clears a fog trail inside the fence and auto-unlocks pins within real-world metres (30 m landmarks) / collects packages. % DISCOVERED counts only the fence and snaps to 100 at 96 %. Trail and demo-backend state are saved with AsyncStorage (localStorage on web); Reset Fog clears them.
+- `fit="auto"`: full-bleed cover on portrait phones (the HUD floats over the map, no black bars, opens centred on the player), the whole map below the HUD on wide screens; max zoom 3.5× the cover size. Only the canvas box pans/zooms (no double-tap; wheel zoom on web). Pan/pinch are explicit UI-thread worklets that only write shared values (pinch re-bases on finger-count changes, pan is one-finger only); React learns the zoom only when a zoom settles (`onZoomEnd`), so a pinch never re-renders anything. The canvas holds only the map, fog (a GPU texture on Android during gestures) and ripples; pins, labels, packages and the player dot live in a screen-space overlay at native scale (crisp on Retina), placed on the UI thread from the camera (`mapCamera.ts`). Text labels: primary landmarks only, decluttered. Minor spots reveal / unlock only their own footprint, clamped by neighbour spacing (`logic/spotFootprints.ts`, `data/spotFootprints.ts`).
+- Selly (`src/selly/`, `expo-audio`): a voiced host. Her briefing card plays once on the first map visit (AsyncStorage flag, cleared by Reset Fog). It has timed Romanian captions, task pills and a camera tour that stops when the user drags or zooms. Afterwards she becomes a co-pilot avatar under the HUD that reacts to landmark unlocks and packages (`ctl.achievements` event log). All audio goes through one module-level channel in `useSellyVoice`: one clip at a time, and old players are always stopped with `pause()` + `release()` (`remove()` alone keeps playing on native). Different reactions queue (one slot, 250 ms gap); the same line is deduped, with a 2.5 s cooldown. `MapPage` passes `active={useIsFocused()}` so she stops off-screen. Clips and avatar are optional files in `assets/selly/` (`require.context`, no code change to swap). Copy and timings are in `sellyScript.ts`; DEMO drawer → Replay Selly Briefing / Test … Voice.
 - The module keeps its own neon palette and file layout. App style rules (tokens, `@/` imports) don't apply inside it. Local patches: `StyleSheet.absoluteFillObject` → `absoluteFill` (removed in RN 0.88); the location-based discovery, compact HUD and viewport rework above (documented in its README).
 
 ## Squads
@@ -155,3 +168,34 @@ app/
 - Removing things (kick, and later unfriend, delete, …) is optimistic, as in `useMySquad.kick`: update the UI at once, call the API, put the old state back with an error on failure, then refetch to match the server. Never add timed delays before refetching: the backend commits before it responds, so the next GET already sees the change.
 - Invite screen `pages/profile/squad-invite/SquadInvitePage` (`/squad/invite`): search plus a paged `UserListSection` of `GET /api/squads/me/invitable` (your friends not in your squad) and an "n spots left" line. Rows with `canInvite` get `InviteFriendButton` (Invite → Invited, which sends an invite; they join by accepting). `ALREADY_INVITED` shows "Invited". `IN_SQUAD` shows no button, just a red note "Already in a squad" under the username (`UserRow` `note` with `tone: 'error'`, via `UserListSection` `getNote`).
 - Not in a squad: `MySquad` shows "No squad yet" in the squad-name style and two buttons side by side: **Create squad** (`CreateSquadSheet`, name 1-40 chars) and **Join with code** (`JoinSquadSheet`, code; case and a `VALMAX-` prefix are fine). Both are thin configs of `components/single-field-sheet/SingleFieldSheet` (one field + submit, resets on open, API field/code errors shown under the field) and call `useMySquad().create` / `.join`, which switch the card to the squad. Drawers use `BottomSheet` from `@/ui-components` (slides up over a scrim, stays above the keyboard, `showCloseButton` adds a ✕ left of the title). It also lists pending invites (`useMySquad().invites`, from `GET /api/squads/invites`) as `SquadInviteRow`s with ✕ (optimistic decline) and Accept, which joins and switches the card to the squad.
+
+## QR tasks
+
+- A task QR holds `valmax://tasks/qr/<token>`. Route `app/tasks/qr/[token].tsx` → `pages/tasks/qr/TaskSuccessPage`, which sends the token to `POST /api/tasks/qr/complete` (`tasks.api.ts` `completeQrTask`) and shows the XP earned (squad bonus noted), "Already completed" or the error. The app never decides success itself. `useCompleteQrTask` sends once per token, since the server answers `already_completed` to a repeat.
+- That route sits outside the auth guards, so a link opened while signed out shows "Log in to complete this task" instead of being dropped; the request is sent once signed in.
+- In-app scanner: `pages/tasks/scan/ScanTaskPage` (`/tasks/scan`, full-screen modal, Scan button in Home's top bar) uses `expo-camera` (works in Expo Go; the camera permission text is in `app.json`). `utils/task-links.ts` `parseTaskLink()` recognizes `tasks/qr/<token>` (opens `TaskSuccessPage`) and `tasks/activity/claim/<code>` (opens the staff confirm screen) in `valmax://`, `exp://…/--/` or `https://` forms. Phone-camera deep links (`valmax://`) only work in a dev or store build; use the in-app scanner in Expo Go.
+- Task QR codes are a dev tool: Settings → Developer menu → Task QR codes (`pages/settings/developer/task-codes/TaskCodesPage`, route `/settings/developer/task-codes` in the `__DEV__` group, row shown only while signed in; dev-only `GET /api/dev/tasks/qr/codes`, any signed-in user) with a QR per task to show and scan from another phone. The QR's link comes from `qrTaskLink(qrToken)` (`utils/task-links.ts`, `Linking.createURL`), not the backend's `link`: in Expo Go it's `exp://<dev-machine>:8081/--/tasks/qr/<token>`, which the phone camera opens in Expo Go (same Wi-Fi as the dev server); in a build it's `valmax://tasks/qr/<token>`. Codes shown in Expo Go only work while that dev server runs, so print real ones from a build. QR colors are `colors.qr` (dark on white in both modes: inverted QRs don't scan).
+- Result screens use `Outcome` from `@/ui-components` (big icon, title, subtitle, buttons). Task completions also use `pages/tasks/components/TaskReward` ("Task completed!", +XP, squad bonus, level, Done).
+
+## Activities and the socket
+
+- Player: `pages/tasks/activity/ActivityQrPage` (`/tasks/activity/<taskId>`, entry for now: Developer menu → Activities). It calls `startActivity` and shows the one-time QR (`activityClaimLink(claimCode)`, `colors.qr`) with a 15-minute countdown (`useCountdown`) and "Get a new code" once expired.
+- Staff: scanning a player's QR in the in-app scanner (or its link) opens `StaffClaimPage` (`/tasks/activity/claim/<code>`). It shows the preview (avatar, name, activity, points), then Confirm → "Confirmed!" with "Scan the next player". Server errors (not staff, expired, used, own QR) show as messages.
+- Socket: `services/realtime/task-socket.ts` keeps one WebSocket to `<API_HOST>/ws` while signed in (`useTaskSocket` in the root layout). It authenticates with the access token as its first message, and a 1008 (rejected token) triggers one API call to refresh it. It reconnects with backoff (1 s up to 30 s) and immediately when the app returns to the foreground. `onSocketEvent` / `onSocketReady` subscribe.
+- `TASK_COMPLETED` (staff confirmed my activity) opens `ActivityResultPage` (`/tasks/activity/session/<sessionId>`) from anywhere in the app. That page loads the session from the server, so it also works after a missed event. Done → `router.dismissTo(home)`.
+- Sockets miss events while down. Any screen waiting for one must re-check the server on `onSocketReady` and on returning to the foreground (see `use-activity-claim.ts`). Push notifications for a closed app come later.
+
+## Pop battles
+
+- **Entry for now:** Settings → Developer menu → Pop battles (`pages/settings/developer/pop-battles/PopBattlesPage`). It lists the variants and "n of 3 battles left today" (`battles.api.ts`).
+- **Host:** `pages/battles/pop/HostBattlePage` (`/battles/pop/host/<taskId>`, hook `use-host-battle.ts`). One `hostPopBattle` call, then the join QR (`battleJoinLink`, `colors.qr`) with a 2-minute countdown, "Get a new code" and Cancel.
+  - It opens the battle on the socket's `BATTLE_STARTING`, or on re-checking `getPopBattle` after a reconnect or return to the foreground.
+  - Leaving without cancelling is fine: the code expires.
+- **Opponent:** Home's Scan reads the battle QR (`parseTaskLink` kind `battleJoin`) and opens `JoinBattlePage` (`/battles/pop/join/<code>`). It joins once and replaces itself with the battle.
+- **Battle:** `PopBattlePage` (`/battles/pop/<battleId>`, swipe-back off). The logic is in `use-pop-battle.ts`:
+  - **Taps:** counted locally in a ref (`PopBubble` counts on `onPressIn`, with a Reanimated squash and a light haptic). **Never one request per tap.**
+  - **Reporting:** the running total goes up every second, at once on reaching the target, and once more when time is up.
+  - **Time:** phases (countdown → playing → deciding → finished) come from the server's `startsAt`/`endsAt` plus the offset from `serverNow`, not the phone's clock.
+  - **Updates:** the opponent's bar and the result come from `BATTLE_PROGRESS`/`BATTLE_FINISHED`. Each report's response and a reload on reconnect, on foreground, and 2 s after the end cover missed events.
+  - **Result:** "You won!" / "You lost" / "It's a draw!", with both counts and the XP. Done → `dismissTo(home)`.
+

@@ -2,15 +2,15 @@ import { NextResponse } from 'next/server';
 import { promises as fs } from 'fs';
 import path from 'path';
 import { getAdminSession } from '@/lib/adminSession';
-import { executeMcpTool, MCP_TOOLS, MUTATING_MCP_TOOLS } from '@/lib/mcpTools';
-import { TASK_TYPES } from '@/types/task';
+import { executeMcpTool, MCP_TOOLS } from '@/lib/mcpTools';
+import { TASK_CATEGORIES, TASK_TYPES, type TaskCategory, type TaskDraft, type TaskType } from '@/types/task';
 
-export interface AssistantChatMessage {
+interface AssistantChatMessage {
   role: 'user' | 'assistant';
   text: string;
 }
 
-export interface ExecutedToolTrace {
+interface ExecutedToolTrace {
   name: string;
   ok: boolean;
 }
@@ -41,41 +41,154 @@ interface GeminiResponse {
 }
 
 const DEFAULT_MODEL = 'gemini-3.1-flash-lite-preview';
-const MAX_TOOL_ROUNDS = 6;
+const MAX_TOOL_ROUNDS = 5;
 
-const SYSTEM_INSTRUCTION = [
-  'You are the BP!F VI Festival Operations AI Assistant embedded in the BP!F VI Admin Console.',
-  'You manage live festival tasks in the database through MCP tools: list_tasks, get_task, create_task, update_task, and delete_task.',
-  `Allowed task types (exact strings): ${TASK_TYPES.map((t) => `"${t}"`).join(', ')}.`,
-  'When the admin refers to an existing task by title or asks to modify/deactivate/delete tasks without providing UUIDs, call list_tasks first to look up the exact taskId.',
-  'Keep responses concise, clear, and action-oriented, summarizing what you created, updated, deleted, or found.',
-].join(' ');
+const POPULATE_TASK_FORM_TOOL = {
+  name: 'populate_task_form',
+  description:
+    'Fill in the Task Inserter form fields in the admin UI with a drafted task WITHOUT saving it to the database. The admin will review the fields and click Insert Task manually.',
+  parameters: {
+    type: 'object',
+    properties: {
+      type: {
+        type: 'string',
+        enum: [...TASK_TYPES],
+        description: 'Task kind (must be one of the 5 allowed backend TaskType strings).',
+      },
+      category: {
+        type: 'string',
+        enum: [...TASK_CATEGORIES],
+        description: 'Task category: "main" or "optional".',
+      },
+      title: { type: 'string', description: 'Short task title (max 120 characters).' },
+      description: { type: 'string', description: 'Clear player instructions (max 2000 characters).' },
+      points: { type: 'integer', description: 'XP points awarded on completion (>= 0).' },
+      minParticipants: { type: 'integer', description: 'Minimum participants (>= 1, default 1).' },
+      maxParticipants: { type: 'integer', description: 'Maximum participants (>= minParticipants, default 1).' },
+      locationId: { type: 'string', description: 'Optional map_locations UUID (omit if unknown).' },
+      startsAt: {
+        type: 'string',
+        description: 'Required ISO-8601 UTC start timestamp for the task availability window (e.g. 2026-12-13T16:00:00Z).',
+      },
+      endsAt: {
+        type: 'string',
+        description: 'Required ISO-8601 UTC end timestamp after startsAt (e.g. 2026-12-13T22:00:00Z).',
+      },
+      active: { type: 'boolean', description: 'Whether the task should be active (default true).' },
+    },
+    required: ['type', 'title', 'description', 'points', 'startsAt', 'endsAt'],
+  },
+};
+
+const READ_ONLY_MCP_TOOLS = MCP_TOOLS.filter((t) => t.name === 'list_tasks' || t.name === 'get_task').map((tool) => ({
+  name: tool.name,
+  description: tool.description,
+  parameters: tool.inputSchema,
+}));
+
+const GEMINI_FUNCTION_DECLARATIONS = [...READ_ONLY_MCP_TOOLS, POPULATE_TASK_FORM_TOOL];
+
+function buildSystemInstruction(): string {
+  const nowIso = new Date().toISOString();
+  return [
+    'You are the BP!F VI Festival Operations AI Assistant embedded in the BP!F VI Admin Console.',
+    `Current UTC time: ${nowIso}.`,
+    'You can inspect existing tasks using list_tasks / get_task, and you can draft a new task into the admin UI using populate_task_form.',
+    'NEVER claim that a task was saved to the database — populate_task_form only fills the form fields so the admin can review and click "Insert Task" manually.',
+    `Allowed task types (exact strings): ${TASK_TYPES.map((t) => `"${t}"`).join(', ')}.`,
+    'Allowed categories: "main" or "optional".',
+    'Always fill in a clear, creative festival title, description, appropriate points, realistic participant counts, AND both startsAt and endsAt ISO-8601 UTC timestamps (with endsAt after startsAt, defaulting to starting at the next hour and lasting 4 hours if the admin did not specify dates/times).',
+    'Keep your reply concise and remind the admin to review the populated fields and click Insert Task to save.',
+  ].join(' ');
+}
+
+async function readKeyFromEnvFile(filePath: string, keyNames: string[]): Promise<string | null> {
+  try {
+    const raw = await fs.readFile(filePath, 'utf-8');
+    for (const line of raw.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#')) continue;
+      for (const keyName of keyNames) {
+        if (trimmed.startsWith(`${keyName}=`)) {
+          const val = trimmed.slice(keyName.length + 1).trim();
+          if (val) return val;
+        }
+      }
+    }
+  } catch {
+    // file absent
+  }
+  return null;
+}
 
 async function resolveGeminiApiKey(): Promise<string | null> {
   const envKey = process.env.GEMINI_API_KEY?.trim();
   if (envKey) return envKey;
 
-  try {
-    const backendEnvPath = path.resolve(process.cwd(), '..', 'backend', '.env');
-    const raw = await fs.readFile(backendEnvPath, 'utf-8');
-    for (const line of raw.split(/\r?\n/)) {
-      const trimmed = line.trim();
-      if (trimmed.startsWith('app.gemini.api-key=')) {
-        const key = trimmed.slice('app.gemini.api-key='.length).trim();
-        if (key) return key;
-      }
-    }
-  } catch {
-    // ignore if ../backend/.env is absent
-  }
-  return null;
+  const localEnvKey = await readKeyFromEnvFile(path.resolve(process.cwd(), '.env.local'), ['GEMINI_API_KEY']);
+  if (localEnvKey) return localEnvKey;
+
+  return readKeyFromEnvFile(path.resolve(process.cwd(), '..', 'backend', '.env'), ['app.gemini.api-key']);
 }
 
-const GEMINI_FUNCTION_DECLARATIONS = MCP_TOOLS.map((tool) => ({
-  name: tool.name,
-  description: tool.description,
-  parameters: tool.inputSchema,
-}));
+function sanitizeDraft(args: Record<string, unknown>): TaskDraft {
+  const draft: TaskDraft = {};
+
+  if (typeof args.type === 'string') {
+    const matched = TASK_TYPES.find((t) => t.toLowerCase() === args.type!.toString().trim().toLowerCase());
+    if (matched) draft.type = matched as TaskType;
+  }
+  if (typeof args.category === 'string') {
+    const matched = TASK_CATEGORIES.find((c) => c === args.category!.toString().trim().toLowerCase());
+    if (matched) draft.category = matched as TaskCategory;
+  }
+  if (typeof args.title === 'string' && args.title.trim()) {
+    draft.title = args.title.trim().slice(0, 120);
+  }
+  if (typeof args.description === 'string') {
+    draft.description = args.description.trim().slice(0, 2000);
+  }
+  if (args.points !== undefined && Number.isFinite(Number(args.points))) {
+    draft.points = Math.max(0, Math.round(Number(args.points)));
+  }
+  if (typeof args.locationId === 'string') {
+    draft.locationId = args.locationId.trim();
+  }
+  if (args.minParticipants !== undefined && Number.isFinite(Number(args.minParticipants))) {
+    draft.minParticipants = Math.max(1, Math.round(Number(args.minParticipants)));
+  }
+  if (args.maxParticipants !== undefined && Number.isFinite(Number(args.maxParticipants))) {
+    const minP = draft.minParticipants ?? 1;
+    draft.maxParticipants = Math.max(minP, Math.round(Number(args.maxParticipants)));
+  } else if (draft.minParticipants !== undefined) {
+    draft.maxParticipants = draft.minParticipants;
+  }
+  const rawStartsAt = args.startsAt ?? args.start_date;
+  const rawEndsAt = args.endsAt ?? args.end_date;
+
+  const parsedStart =
+    typeof rawStartsAt === 'string' && rawStartsAt.trim() && !Number.isNaN(Date.parse(rawStartsAt))
+      ? new Date(rawStartsAt)
+      : new Date(Math.ceil(Date.now() / 3_600_000) * 3_600_000);
+
+  let parsedEnd =
+    typeof rawEndsAt === 'string' && rawEndsAt.trim() && !Number.isNaN(Date.parse(rawEndsAt))
+      ? new Date(rawEndsAt)
+      : new Date(parsedStart.getTime() + 4 * 3_600_000);
+
+  if (parsedEnd.getTime() <= parsedStart.getTime()) {
+    parsedEnd = new Date(parsedStart.getTime() + 4 * 3_600_000);
+  }
+
+  draft.startsAt = parsedStart.toISOString();
+  draft.endsAt = parsedEnd.toISOString();
+
+  if (typeof args.active === 'boolean') {
+    draft.active = args.active;
+  }
+
+  return draft;
+}
 
 export async function POST(request: Request) {
   const session = await getAdminSession();
@@ -86,7 +199,10 @@ export async function POST(request: Request) {
   const apiKey = await resolveGeminiApiKey();
   if (!apiKey) {
     return NextResponse.json(
-      { error: 'Gemini API key is not configured (set GEMINI_API_KEY in adminpanel/.env.local or app.gemini.api-key in backend/.env).' },
+      {
+        error:
+          'Gemini API key is not configured (set GEMINI_API_KEY in adminpanel/.env.local or app.gemini.api-key in backend/.env).',
+      },
       { status: 503 },
     );
   }
@@ -116,7 +232,7 @@ export async function POST(request: Request) {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
   const toolCalls: ExecutedToolTrace[] = [];
-  let mutated = false;
+  let draftTask: TaskDraft | null = null;
 
   for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
     let geminiRes: Response;
@@ -128,7 +244,7 @@ export async function POST(request: Request) {
           'x-goog-api-key': apiKey,
         },
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+          systemInstruction: { parts: [{ text: buildSystemInstruction() }] },
           contents,
           tools: [{ functionDeclarations: GEMINI_FUNCTION_DECLARATIONS }],
           generationConfig: { temperature: 0.2 },
@@ -152,7 +268,7 @@ export async function POST(request: Request) {
       return NextResponse.json({
         reply: 'No response returned by the AI model.',
         toolCalls,
-        mutated,
+        draftTask,
       });
     }
 
@@ -168,7 +284,7 @@ export async function POST(request: Request) {
       return NextResponse.json({
         reply: reply || 'Done.',
         toolCalls,
-        mutated,
+        draftTask,
       });
     }
 
@@ -178,11 +294,26 @@ export async function POST(request: Request) {
     const responseParts: GeminiPart[] = [];
     for (const fc of functionCalls) {
       const args = (fc.args ?? {}) as Record<string, unknown>;
+
+      if (fc.name === 'populate_task_form') {
+        draftTask = sanitizeDraft(args);
+        toolCalls.push({ name: 'populate_task_form', ok: true });
+        responseParts.push({
+          functionResponse: {
+            name: fc.name,
+            response: {
+              populated: true,
+              saved: false,
+              draft: draftTask,
+              note: 'Task Inserter form fields populated for manual admin review. Not saved to database yet.',
+            },
+          },
+        });
+        continue;
+      }
+
       const result = await executeMcpTool(fc.name, args, session.accessToken);
       toolCalls.push({ name: fc.name, ok: !result.isError });
-      if (!result.isError && MUTATING_MCP_TOOLS.has(fc.name)) {
-        mutated = true;
-      }
       const responseObj = Array.isArray(result.data)
         ? { items: result.data }
         : typeof result.data === 'object' && result.data !== null
@@ -204,8 +335,10 @@ export async function POST(request: Request) {
   }
 
   return NextResponse.json({
-    reply: 'Completed the requested tool operations.',
+    reply: draftTask
+      ? 'Populated the Task Inserter fields. Review them and click Insert Task to save.'
+      : 'Completed.',
     toolCalls,
-    mutated,
+    draftTask,
   });
 }

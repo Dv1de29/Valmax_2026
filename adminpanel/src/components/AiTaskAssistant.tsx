@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import type { TaskDraft } from '@/types/task';
 import styles from './AiTaskAssistant.module.css';
 
 interface ExecutedToolTrace {
@@ -15,20 +16,20 @@ interface ChatTurn {
 }
 
 interface AiTaskAssistantProps {
-  onTasksMutated: () => void;
+  onPopulateDraft: (draft: TaskDraft) => void;
 }
 
 const QUICK_PROMPTS = [
+  'Draft a Snapshot Challenge at Mainstage worth 200 points',
+  'Draft a group Crew Task for 2-5 friends worth 300 points',
   'List all current tasks',
-  'Create a Snapshot Challenges task "Mainstage Crowd Selfie" worth 200 points',
-  'Create 2 Treasure Hunt tasks worth 150 points each',
 ];
 
-export function AiTaskAssistant({ onTasksMutated }: AiTaskAssistantProps) {
+export function AiTaskAssistant({ onPopulateDraft }: AiTaskAssistantProps) {
   const [turns, setTurns] = useState<ChatTurn[]>([
     {
       role: 'assistant',
-      text: 'Connected to BP!F VI MCP tools (list_tasks, get_task, create_task, update_task, delete_task). Tell me what tasks to create, update, toggle, or delete.',
+      text: 'Describe a festival task and I will populate the Task Inserter fields for you to review and save manually. I can also list existing tasks via MCP.',
     },
   ]);
   const [input, setInput] = useState('');
@@ -66,8 +67,8 @@ export function AiTaskAssistant({ onTasksMutated }: AiTaskAssistantProps) {
             toolCalls: Array.isArray(data.toolCalls) ? data.toolCalls : [],
           },
         ]);
-        if (data.mutated) {
-          onTasksMutated();
+        if (data.draftTask) {
+          onPopulateDraft(data.draftTask as TaskDraft);
         }
       }
     } catch {
@@ -86,9 +87,9 @@ export function AiTaskAssistant({ onTasksMutated }: AiTaskAssistantProps) {
     <section className={styles.card}>
       <div className={styles.header}>
         <div>
-          <div className={styles.mcpBadge}>MCP AI COPILOT</div>
+          <div className={styles.mcpBadge}>MCP FORM COPILOT · REVIEW BEFORE SAVE</div>
           <h2 className={styles.title}>AI Task Assistant</h2>
-          <p className={styles.subtitle}>Manage festival tasks in natural language via MCP tool calls.</p>
+          <p className={styles.subtitle}>Populates the Task Inserter fields for your review — never auto-saves.</p>
         </div>
         <button
           type="button"
@@ -98,7 +99,7 @@ export function AiTaskAssistant({ onTasksMutated }: AiTaskAssistantProps) {
             setTurns([
               {
                 role: 'assistant',
-                text: 'Chat cleared. Ready for your next task instruction.',
+                text: 'Chat cleared. Describe the next task you want me to draft into the form.',
               },
             ]);
           }}
@@ -143,7 +144,7 @@ export function AiTaskAssistant({ onTasksMutated }: AiTaskAssistantProps) {
             <div className={styles.bubbleText}>{turn.text}</div>
           </div>
         ))}
-        {sending && <div className={styles.thinkingRow}>Running MCP tools...</div>}
+        {sending && <div className={styles.thinkingRow}>Drafting task fields...</div>}
       </div>
 
       {error && (
@@ -158,11 +159,11 @@ export function AiTaskAssistant({ onTasksMutated }: AiTaskAssistantProps) {
           className={styles.input}
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="e.g. Raise Mainstage Sunset Photo to 300 points..."
+          placeholder="e.g. Draft a Treasure Hunt task near the neon arch for 150 XP..."
           disabled={sending}
         />
         <button type="submit" className={styles.sendBtn} disabled={sending || !input.trim()}>
-          Send
+          Draft
         </button>
       </form>
     </section>

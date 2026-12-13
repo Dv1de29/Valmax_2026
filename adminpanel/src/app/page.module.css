@@ -36,7 +36,13 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
-  max-width: 1160px;
+  max-width: 1200px;
+}
+
+.workspaceStack {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
 }
 
 .dashboardGrid {
@@ -46,16 +52,15 @@
   align-items: start;
 }
 
-@media (min-width: 992px) {
+@media (min-width: 768px) {
   .dashboardGrid {
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
   }
-}
 
-.sideStack {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+  .stickyAssistant {
+    position: sticky;
+    top: 78px;
+  }
 }
 
 .heroHeader {

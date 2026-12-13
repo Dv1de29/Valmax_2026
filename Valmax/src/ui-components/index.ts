@@ -1,12 +1,22 @@
-/** Reusable custom UI components. Import from `@/ui-components`. */
+/** Reusable custom UI components (the Valmax design system). Import from `@/ui-components`. */
 export * from './avatar';
 export * from './bottom-sheet';
+export * from './card';
+export * from './coin-balance';
 export * from './confirm-dialog';
 export * from './elevated-button';
+export * from './empty-state';
+export * from './gradient-fill';
 export * from './icon-button';
+export * from './level-badge';
+export * from './outcome';
+export * from './pressable-scale';
 export * from './row-button';
 export * from './screen-header';
 export * from './search-bar';
+export * from './section-header';
+export * from './status-badge';
 export * from './text-field';
 export * from './user-list-section';
 export * from './user-row';
+export * from './xp-bar';

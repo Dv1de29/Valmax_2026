@@ -1,68 +1,109 @@
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshCw } from 'lucide-react-native';
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTabBarScroll } from '@/components/tab-bar/TabBarCollapse';
-import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
-import { Spacing } from '@/constants/theme';
+import { ScreenPadding, Spacing } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
+import { useRouter } from 'expo-router';
+import { ROUTES } from '@/navigation/routes';
 import { useAppSelector } from '@/store';
 import { selectCurrentUser } from '@/store/auth/auth.slice';
-import { ElevatedButton } from '@/ui-components';
+import { ElevatedButton, EmptyState, SectionHeader } from '@/ui-components';
+import { activeTier } from '@/utils/squad-multiplier';
 
-import { HomeTopBar } from './components/HomeTopBar';
+import { ExploreCard } from './components/ExploreCard';
+import { HomeHeader } from './components/HomeHeader';
 import { LineupSection } from './components/LineupSection';
-import { MapTeaserCard } from './components/MapTeaserCard';
 import { ProgressHero } from './components/ProgressHero';
-import { SectionHeader } from './components/SectionHeader';
+import { RewardsRow } from './components/RewardsRow';
 import { SquadTodayCard } from './components/SquadTodayCard';
 import { useHome } from './use-home';
 import { useMapDiscovery } from './use-map-discovery';
 
 /**
- * Home, top to bottom: top bar (profile, search, wheel, prizes), progress hero, the line-up,
- * the map teaser, and a compact squad summary (tap it to manage the squad on Profile).
+ * Sections fade up one after another on first load: a short, calm stagger. Native only: on web,
+ * Reanimated's entering animations can stop half-way, leaving sections faded out.
+ */
+const enter = (index: number) => (Platform.OS === 'web' ? undefined : FadeInDown.duration(420).delay(70 * index));
+
+/**
+ * Home, the entrance to the Nibiru universe. Top to bottom, by importance: who you are and how far
+ * you've come (header + progress hero), the main action (explore the map), tonight's lineup, your
+ * squad, and today's rewards.
  */
 export function HomePage() {
   const colors = useColors();
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const { scrollProps, bottomSpace } = useTabBarScroll();
   const user = useAppSelector(selectCurrentUser);
   const home = useHome();
   const discovery = useMapDiscovery();
 
+  const multiplier = home.squad ? (activeTier(home.squad.multiplierTiers, home.squad.members.length)?.multiplier ?? null) : null;
+
   return (
     <ThemedView style={styles.container}>
       <ScrollView
         {...scrollProps}
+        showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.content,
-          { paddingTop: insets.top + Spacing.two, paddingBottom: Spacing.five + bottomSpace },
+          { paddingTop: insets.top + Spacing.three, paddingBottom: Spacing.five + bottomSpace },
         ]}>
-        <HomeTopBar name={user?.displayName ?? ''} avatarUrl={user?.avatarUrl ?? null} canSpin={home.canSpin} />
+        <HomeHeader
+          name={user?.displayName ?? ''}
+          avatarUrl={user?.avatarUrl ?? null}
+          coins={home.progress?.coins ?? null}
+        />
 
         {home.isLoading && !home.progress ? (
           <ActivityIndicator color={colors.accent.solid} style={styles.loader} />
         ) : home.error && !home.progress ? (
-          <View style={styles.errorBox}>
-            <ThemedText themeColor="secondary" style={styles.center}>
-              {home.error}
-            </ThemedText>
-            <ElevatedButton variant="secondary" onPress={home.reload}>
-              Try again
-            </ElevatedButton>
-          </View>
+          <EmptyState
+            icon={RefreshCw}
+            title="Couldn't reach Nibiru"
+            message={home.error}
+            action={
+              <ElevatedButton variant="secondary" onPress={home.reload}>
+                Try again
+              </ElevatedButton>
+            }
+          />
         ) : (
           <>
-            {home.progress && <ProgressHero progress={home.progress} />}
-            <LineupSection artists={home.lineup} onToggleSave={home.toggleSave} />
-            <MapTeaserCard discovery={discovery} />
-            {user && (
-              <View style={styles.section}>
-                <SectionHeader title="Your squad today" />
+            {home.progress ? (
+              <Animated.View entering={enter(0)}>
+                <ProgressHero progress={home.progress} multiplier={multiplier} />
+              </Animated.View>
+            ) : null}
+
+            <Animated.View entering={enter(1)}>
+              <ExploreCard discovery={discovery} />
+            </Animated.View>
+
+            <Animated.View entering={enter(2)}>
+              <LineupSection artists={home.lineup} onToggleSave={home.toggleSave} />
+            </Animated.View>
+
+            {user ? (
+              <Animated.View entering={enter(3)} style={styles.section}>
+                <SectionHeader
+                  eyebrow="Together"
+                  title="Your squad"
+                  action={{ label: home.squad ? 'Manage' : 'Set up', onPress: () => router.push(ROUTES.profile) }}
+                />
                 <SquadTodayCard squad={home.squad} myUserId={user.id} />
-              </View>
-            )}
+              </Animated.View>
+            ) : null}
+
+            <Animated.View entering={enter(4)} style={styles.section}>
+              <SectionHeader eyebrow="Daily" title="Rewards" />
+              <RewardsRow canSpin={home.canSpin} nextSpinAt={home.nextSpinAt} activePrizes={home.activePrizes} />
+            </Animated.View>
           </>
         )}
       </ScrollView>
@@ -75,19 +116,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    paddingHorizontal: Spacing.three,
-    gap: Spacing.four,
+    paddingHorizontal: ScreenPadding,
+    gap: Spacing.five - 4,
   },
   loader: {
     marginVertical: Spacing.six,
-  },
-  errorBox: {
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingVertical: Spacing.five,
-  },
-  center: {
-    textAlign: 'center',
   },
   section: {
     gap: Spacing.three,

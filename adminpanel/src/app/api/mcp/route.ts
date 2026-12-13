@@ -141,3 +141,4 @@ export async function POST(request: Request) {
 
   return rpcError(id, -32601, `Method not found: ${String(method)}`);
 }
+

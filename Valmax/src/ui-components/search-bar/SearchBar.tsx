@@ -3,7 +3,7 @@ import { type ComponentRef, type Ref } from 'react';
 import { Pressable, StyleSheet, TextInput, type TextInputProps, View } from 'react-native';
 
 import { ThemedText } from '@/components/ThemedText';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
 
 export interface SearchBarProps extends Omit<TextInputProps, 'style' | 'ref'> {
@@ -27,7 +27,7 @@ export interface SearchBarProps extends Omit<TextInputProps, 'style' | 'ref'> {
  */
 export function SearchBar({ ref, onPressBar, onClear, placeholder, value, ...inputProps }: SearchBarProps) {
   const colors = useColors();
-  const barStyle = [styles.bar, { backgroundColor: colors.surface.top }];
+  const barStyle = [styles.bar, { backgroundColor: colors.surface.top, borderColor: colors.border.default }];
 
   if (onPressBar) {
     return (
@@ -73,14 +73,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
-    height: 48,
-    paddingHorizontal: Spacing.three,
-    borderRadius: 24,
+    height: 52,
+    paddingHorizontal: Spacing.three + 2,
+    borderRadius: Radius.pill,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   input: {
     flex: 1,
     height: '100%',
     fontSize: 16,
+    fontWeight: '500',
   },
   placeholder: {
     flex: 1,

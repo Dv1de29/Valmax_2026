@@ -89,8 +89,11 @@ export interface MapPin {
   radiusType: RadiusType;
   /** Unlock radius in source-image pixels. */
   unlockRadiusPx: number;
-  /** Walking this close (source-image pixels) unlocks the zone automatically. */
-  proximityPx: number;
+  /** Ground point under the marker (source-image px): markers float above the ground on the tilted render. */
+  groundX: number;
+  groundY: number;
+  /** Walking this close (real-world metres) unlocks the zone automatically. */
+  proximityM: number;
   /** XP awarded the first time this pin's zone is unlocked. */
   unlockXp: number;
 }
@@ -194,8 +197,11 @@ export interface ClaimDropResponseDto {
 }
 
 // ---------------------------------------------------------------- player location
-/** Where the player position comes from: simulated walking (Walk Mode, off-site, web) or the device GPS. */
-export type LocationSource = 'demo' | 'gps';
+/**
+ * Where the player position comes from: simulated walking (Walk Mode, off-site, no GPS), the device GPS on site,
+ * or the device GPS anchored to the North Entrance with scaled deltas ("Anchor GPS here").
+ */
+export type LocationSource = 'demo' | 'gps' | 'anchor';
 
 export type GpsStatus = 'locating' | 'denied' | 'unavailable' | 'offsite' | 'onsite';
 
@@ -229,3 +235,5 @@ export interface RippleItem {
 }
 
 export type SheetTarget = { kind: 'pin'; pinId: string } | { kind: 'drop'; dropId: string };
+
+export type MapAchievement = { kind: 'zone'; pinId: string; nonce: number } | { kind: 'package'; dropId: string; nonce: number };

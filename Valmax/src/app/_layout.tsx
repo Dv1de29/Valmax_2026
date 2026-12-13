@@ -9,6 +9,7 @@ import { PersistGate } from 'redux-persist/integration/react';
 
 import { AnimatedSplashOverlay } from '@/components/AnimatedIcon';
 import { useAppBootstrap } from '@/hooks/use-app-bootstrap';
+import { useTaskSocket } from '@/hooks/use-task-socket';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { persistor, store, useAppSelector } from '@/store';
 import { selectAuthStatus } from '@/store/auth/auth.slice';
@@ -36,6 +37,8 @@ function ThemedApp() {
   useAppBootstrap();
   const authStatus = useAppSelector(selectAuthStatus);
   const isSignedIn = authStatus === 'signedIn';
+  // Live events from the backend while signed in (e.g. staff confirmed my activity → its result screen).
+  useTaskSocket(isSignedIn);
 
   // Paint navigation backgrounds from our tokens, else react-navigation's
   // default white/black shows through behind screens.
@@ -60,6 +63,15 @@ function ThemedApp() {
           settings/developer/  -> dev builds only, signed in or out (opened from Settings or Login), so
                                   dev tools work without a backend; unreachable (even by deep link) in production
           (modals)/            -> signed in: slide-up screens (spin-wheel, prizes)
+          tasks/scan           -> signed in: in-app QR scanner for tasks (QR tasks and players' activity QRs)
+          tasks/activity/[taskId]            -> signed in: start an activity, show my QR for staff
+          tasks/activity/claim/[code]        -> signed in: staff confirm a scanned player QR
+          tasks/activity/session/[sessionId] -> signed in: my activity's result (from the socket event)
+          battles/pop/host/[taskId]  -> signed in: host a pop battle, show my join QR
+          battles/pop/join/[code]    -> signed in: what a battle QR opens: join it
+          battles/pop/[battleId]     -> signed in: the battle (gestures off, so a swipe can't leave mid-battle)
+          tasks/qr/[token]     -> signed in or out: what a task QR opens (signed out it asks to log in
+                                  first, so a scanned link isn't lost)
           When the auth status flips, the guards swap groups and Expo Router navigates by itself.
           Nothing renders while the saved session is being checked (the splash covers it). */}
       {authStatus !== 'unknown' && (
@@ -73,11 +85,22 @@ function ThemedApp() {
             <Stack.Screen name="squad/invite" />
             <Stack.Screen name="settings/index" />
             <Stack.Screen name="(modals)" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="tasks/scan" options={{ presentation: 'fullScreenModal' }} />
+            <Stack.Screen name="tasks/activity/[taskId]" />
+            <Stack.Screen name="tasks/activity/claim/[code]" />
+            <Stack.Screen name="tasks/activity/session/[sessionId]" />
+            <Stack.Screen name="battles/pop/host/[taskId]" />
+            <Stack.Screen name="battles/pop/join/[code]" />
+            <Stack.Screen name="battles/pop/[battleId]" options={{ gestureEnabled: false }} />
           </Stack.Protected>
+          <Stack.Screen name="tasks/qr/[token]" />
           <Stack.Protected guard={__DEV__}>
             <Stack.Screen name="settings/developer/index" />
             <Stack.Screen name="settings/developer/colors" />
             <Stack.Screen name="settings/developer/map" />
+            <Stack.Screen name="settings/developer/task-codes" />
+            <Stack.Screen name="settings/developer/activities" />
+            <Stack.Screen name="settings/developer/pop-battles" />
           </Stack.Protected>
         </Stack>
       )}

@@ -6,7 +6,7 @@ import java.util.UUID;
 import com.example.backend.task.Task;
 import com.example.backend.task.TaskType;
 
-/** Public/admin representation of a {@link Task}. */
+/** Admin/API representation of a {@link Task}. */
 public record TaskResponse(
         UUID id,
         TaskType type,

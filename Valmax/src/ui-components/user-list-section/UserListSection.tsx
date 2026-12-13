@@ -1,8 +1,8 @@
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ThemedText } from '@/components/ThemedText';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing, Type } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
 import { apiErrorMessage } from '@/services/api/api-error';
 import type { PageApiResponse, UserSummaryApiResponse } from '@/services/api/api.types';
@@ -148,7 +148,9 @@ export function UserListSection<T extends HasUser>({
   return (
     <View style={styles.section}>
       <View style={styles.titleRow}>
-        <ThemedText style={styles.title}>{title}</ThemedText>
+        <Text style={[Type.heading, styles.title, { color: colors.text.primary }]} accessibilityRole="header">
+          {title}
+        </Text>
         {hasMore ? (
           <Pressable
             accessibilityRole="button"
@@ -159,15 +161,13 @@ export function UserListSection<T extends HasUser>({
             {isLoadingMore ? (
               <ActivityIndicator size="small" color={colors.text.interactive} />
             ) : (
-              <ThemedText type="smallBold" themeColor="interactive">
-                {strings.showMore ?? 'Show more'}
-              </ThemedText>
+              <Text style={[Type.button, styles.showMore, { color: colors.accent.text }]}>{strings.showMore ?? 'Show more'}</Text>
             )}
           </Pressable>
         ) : null}
       </View>
 
-      <View style={[styles.card, { backgroundColor: colors.surface.selected }]}>
+      <View style={[styles.card, { backgroundColor: colors.surface.top, borderColor: colors.border.default }]}>
         {header}
         {status === 'loading' ? (
           <ActivityIndicator style={styles.placeholder} color={colors.text.secondary} />
@@ -192,7 +192,7 @@ export function UserListSection<T extends HasUser>({
               />
             )}
             ItemSeparatorComponent={() => (
-              <View style={[styles.divider, { backgroundColor: colors.surface.background }]} />
+              <View style={[styles.divider, { backgroundColor: colors.border.default }]} />
             )}
             ListEmptyComponent={
               <ThemedText type="small" themeColor="secondary" style={[styles.placeholder, styles.centered]}>
@@ -216,17 +216,19 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   title: {
-    fontSize: 20,
-    lineHeight: 26,
-    fontWeight: 700,
+    flexShrink: 1,
+  },
+  showMore: {
+    fontSize: 14,
   },
   card: {
-    borderRadius: 24,
+    borderRadius: Radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
     paddingVertical: Spacing.one,
   },
   divider: {
-    height: StyleSheet.hairlineWidth * 2,
+    height: StyleSheet.hairlineWidth,
     marginHorizontal: USER_ROW_PADDING,
   },
   placeholder: {
