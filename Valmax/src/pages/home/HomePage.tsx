@@ -125,6 +125,7 @@ export function HomePage() {
               <LineupSection
                 artists={home.lineup}
                 onToggleSave={home.toggleSave}
+                onOpenSaved={() => router.push(ROUTES.myLineup)}
               />
             </Animated.View>
 

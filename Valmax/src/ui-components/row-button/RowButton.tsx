@@ -4,9 +4,10 @@ import { ElevatedButton, type ElevatedButtonProps } from '../elevated-button';
 
 /**
  * Small pill for list-row actions ("Accept", "Add"): the app's `ElevatedButton`
- * at row size. `accent` by default; `flat` for passive states like "Requested".
+ * at row size. Solid `pink` by default (no gradient, like the Quests buttons); `flat` for passive states
+ * like "Requested".
  */
-export function RowButton({ variant = 'accent', ...props }: ElevatedButtonProps) {
+export function RowButton({ variant = 'pink', ...props }: ElevatedButtonProps) {
   return (
     <ElevatedButton
       variant={variant}

@@ -25,6 +25,8 @@ import { PinQuests } from './components/PinQuests';
 type MapPageProps = {
   /** Pushed over the stack (Developer menu shortcut) instead of shown as a tab: back button, no tab bar to clear. */
   pushed?: boolean;
+  /** A pin to glide to and open, e.g. from a quest's "Show on map" (see `ROUTES.mapPin`). */
+  focusPin?: { pinId: string; key: string } | null;
 };
 
 /**
@@ -36,7 +38,7 @@ type MapPageProps = {
  * own cards (`PinQuests`, from the quest board), so both show the same quests and actions. Without a profile (dev demo session, offline) it falls back to the module's on-phone demo
  * backend.
  */
-export function MapPage({ pushed = false }: MapPageProps) {
+export function MapPage({ pushed = false, focusPin = null }: MapPageProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const user = useAppSelector(selectCurrentUser);
@@ -126,6 +128,7 @@ export function MapPage({ pushed = false }: MapPageProps) {
         demoActions={demoActions}
         renderPinQuests={api ? renderPinQuests : undefined}
         sheetPalette={sheetPalette}
+        focusPin={focusPin}
       />
       {pushed ? (
         <View style={[styles.back, { top: insets.top + Spacing.two }]}>

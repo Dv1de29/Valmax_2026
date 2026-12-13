@@ -333,5 +333,6 @@ The quests in `src/data/questSeeds.ts` (77 tasks across the official venues and 
 
 - **`onOpenTask?: (task) => void`** on `<ValmaxFestivalMap>`, plus an optional **`actionLabel`** on `FestivalTaskDto`. When both are set, a task's card shows one button with that label in place of Claim / Complete; it closes the venue sheet (a `Modal`), then calls `onOpenTask` about 300 ms later so the host can push its own screen. "Walk here to unlock" still comes first.
 - **`refreshSignal?: number`**: change it to reload the map state from the API (the first value is ignored; the map loads on mount).
+- **`focusPin?: { pinId, key } | null`**: glide to that pin (zoom 2.4) and open its sheet, once per `key` and only while `active`. Pass a new `key` to focus the same pin again.
 - The Valmax app passes its own `api` (`FestivalMapApi`): unlocks, pin XP and shared hidden packages from Spring, and the app's real tasks on pins.
 - **Packages:** no perks (the crowd-control package's "FREE DRINK" is gone), and collecting pays `rewardXp × multiplier`: crowd-control is 200 × 2 = 400, also in the demo backend (`DROP_REWARDS`).

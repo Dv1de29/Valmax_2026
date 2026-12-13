@@ -12,6 +12,8 @@ export const ROUTES = {
   register: '/register' as Href,
   home: '/' as Href,
   map: '/map' as Href,
+  /** The Map tab, gliding to this pin and opening it ("Show on map"); `at` makes each tap a new request. */
+  mapPin: (pinId: string) => `/map?pin=${encodeURIComponent(pinId)}&at=${Date.now()}` as Href,
   friends: '/friends' as Href,
   shop: '/shop' as Href,
   quests: '/quests' as Href,
@@ -28,6 +30,8 @@ export const ROUTES = {
   developerActivities: '/settings/developer/activities' as Href,
   /** The hearing check without its daily time limits (dev only). */
   developerHearing: '/settings/developer/hearing' as Href,
+  /** My saved sets (Home → Festival lineup → My saved). */
+  myLineup: '/my-lineup' as Href,
   /** Daily and festival XP rankings (Profile → Leaderboard). */
   leaderboard: '/leaderboard' as Href,
   beNibiruCapture: '/benibiru/capture' as Href,

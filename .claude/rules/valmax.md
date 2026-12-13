@@ -49,7 +49,7 @@ app/
   _layout.tsx          Providers + root <Stack> (headerShown: false)
   (tabs)/_layout.tsx   <AppTabs />: screens in (tabs)/ show the tab bar
   (tabs)/index.tsx     /          -> HomePage: header (avatar, greeting, coins → Shop, Scan), level-ring hero,
-                                    Explore Nibiru map card, festival line-up (Save set), squad card (→ Profile),
+                                    Explore Nibiru map card, festival line-up (Save set; "My saved" → /my-lineup), squad card (→ Profile),
                                     rewards row (Daily spin → wheel, My prizes)
   (tabs)/map.tsx       /map       -> MapPage (festival map)
   (tabs)/quests.tsx    /quests    -> QuestsPage: the player's quest log, see "Quests" below
@@ -65,6 +65,7 @@ app/
   (modals)/spin-wheel.tsx        /spin-wheel                 -> SpinWheelPage, slide-up modal (round wheel button, top right of Home)
   (modals)/prizes/index.tsx      /prizes                     -> PrizesPage: won prizes, status Active/Used/Expired (gift button next to it)
   (modals)/prizes/[id].tsx       /prizes/:id                 -> VoucherPage: QR of the voucher code, stand, expiry; polls until it's used
+  my-lineup.tsx                  /my-lineup                  -> MyLineupPage (pages/home/my-lineup): my saved sets as Home's LineupCards, one per row; a heart removes one
   tasks/hearing/[taskId].tsx     /tasks/hearing/:id          -> HearingTaskPage: the hearing check (swipe-back off)
   settings/developer/hearing.tsx /settings/developer/hearing -> DevHearingPage: the same without time limits, __DEV__ only
   benibiru/capture.tsx           /benibiru/capture           -> BeNibiruCaptureModal (fullScreenModal): back + front photo, auto-publish, share for rewards
@@ -152,7 +153,7 @@ app/
 - `pages/friends/FriendsPage` (Friends tab) holds three `UserListSection`s: "Friend requests" (hidden when empty), "Your friends", and "Suggested for you" (`GET /api/friends/suggested`, reshuffled each time the tab is focused), plus a search bar and an "Add a friend" row that open `pages/friends/search/FriendSearchPage`. The search page shows suggestions while the box is empty and debounced results (`useDebouncedValue`) while typing.
 - `UserListSection` (`@/ui-components`; with `UserRow`, `RowButton` and `asSinglePage`) is the reusable people list, used by Friends and the squad invite screen. Pass `strings` (`title`, `empty`, `showMore`) and `fetchPage(page)` returning a `PageApiResponse<T>` with `T` having a `user`. It renders a non-scrolling FlatList (the page scrolls, so there's no nested-list warning) of one page (10 by default), shows "{title} · {total}", and "Show more" appends the next page. Row buttons go in `renderAction(item, { removeItem, reload })`. Change `reloadKey` to reload it from outside.
 - Paged endpoints take `?page=0&size=10` and return `{ items, page, size, totalItems, hasMore }`. Non-paged lists (search, suggestions) are wrapped with `asSinglePage` from `user-list-section`.
-- Row parts: `UserRow` and `RowButton` in `@/ui-components`; friends-only parts in `pages/friends/components`: `RelationshipButton` (Add / Requested / Accept / Friends from a search result's `relationship`), and `ActionRow` (icon row like "Add a friend").
+- Row parts: `UserRow` and `RowButton` (solid pink `ElevatedButton` variant `pink`, `colors.quest.pink`, no gradient, like the Quests buttons) in `@/ui-components`; friends-only parts in `pages/friends/components`: `RelationshipButton` (Add / Requested / Accept / Friends from a search result's `relationship`), and `ActionRow` (icon row like "Add a friend").
 - Initials avatars get a pastel from `colors.avatar` picked by name (same person, same color).
 
 ## Festival map
@@ -173,7 +174,7 @@ app/
 - Day/Night artwork follows the device clock (`hooks/useDayNightVariant.ts`, hours in `DAY_NIGHT` in `config.ts`: day 07:00–19:59). It is checked every minute and when the app comes back to the foreground. The HUD ☀/☾ button pins a theme for the session. DEMO drawer → Map theme → AUTO, or Reset Fog, goes back to local time. Only the base image changes, so pan/zoom, the fog trail and Selly are kept.
 - HUD filter chips (ALL, QUESTS, DROPS, categories) are open by default (`filtersOpen` state in `ValmaxFestivalMap`); ≡ hides or shows them, and picking a chip keeps them open. The chips row and the status row (OFF-SITE / ANCHOR / Walk Mode) show together. `hudClearance(topInset, filtersOpen)` places banners, the DEMO drawer and Selly's avatar, which animates to its new spot. The viewport's pan inset always uses the open height, so toggling never moves the map.
 - Restaurant Mode (`RESTAURANTE` chip) is a separate layer: it hides every quest, landmark and package marker and shows only the 8 restaurants (`data/restaurants.ts`), with the live average, a full list (sort: Rating / Preț / Nr. recenzii) and a details sheet. You can post your own review (AsyncStorage `valmax-map/restaurant-reviews/v1`). The "Rezumat AI din recenzii" is written on the device by an aspect-based analyzer (`utils/reviewSummaryAi.ts` + `reviewLexicon.ts`; the app has no LLM endpoint), recomputed from every review, with a 500 ms update state. It never touches quests, fog, % DISCOVERED, Selly or BeNibiru. Documented in the module README.
-- The module keeps its own neon palette and file layout. App style rules (tokens, `@/` imports) don't apply inside it. Local patches: `StyleSheet.absoluteFillObject` → `absoluteFill` (removed in RN 0.88); the location-based discovery, compact HUD and viewport rework above (documented in its README); `onOpenTask` + `FestivalTaskDto.actionLabel` (one host-run button per task; the sheet closes first, since it's a Modal) and `refreshSignal`.
+- The module keeps its own neon palette and file layout. App style rules (tokens, `@/` imports) don't apply inside it. Local patches: `StyleSheet.absoluteFillObject` → `absoluteFill` (removed in RN 0.88); the location-based discovery, compact HUD and viewport rework above (documented in its README); `onOpenTask` + `FestivalTaskDto.actionLabel` (one host-run button per task; the sheet closes first, since it's a Modal) and `refreshSignal`; `focusPin` (glide to a pin and open it).
 
 ## BeNibiru
 
@@ -238,6 +239,7 @@ app/
 - Actions never fake anything: they route to the existing flows (`quest-meta.ts` `primaryAction`): QR → scanner, activity → `ROUTES.activity` (QR for staff), battle → host / scan to join, hearing check → `ROUTES.hearing`, daily spin → wheel.
 - Look: `colors.quest` (white cards on the light background, graphite in dark), pink accent, sky-blue secondary, no purple, no gradients. The starfield behind the header shows in dark mode only; orbit lines are thin SVG, not glow.
 - The same quests live on the map: each quest's `pinId` (its `MapLocation.pinId`) is a `nibiru_pins.json` pin id. Signed in, `MapPage` passes the map `renderPinQuests`, so a pin's sheet lists `PinQuests`: the Quests tab's own `QuestCard` / `SecretQuestCard`. Their `onAction` gets the map's `leave(go)`, which closes the sheet (a Modal) and navigates once it's gone. Quests without a pin (pop battles) aren't on the map.
+- **Show on map:** an expanded `QuestCard` with a `pinId` has an outline "Show on map" button under its action (not on the map's own sheet: `PinQuests` passes `showOnMap={false}`). It navigates to `ROUTES.mapPin(pinId)` (`/map?pin=<id>&at=<now>`); the map route turns that into `focusPin`, and the module (`focusPin` prop) glides to the pin at zoom 2.4 and opens its sheet once per `key`, after a short wait for layout.
 - The venue / package sheet (`VenueBottomSheet`) is drawn in solid colours from a `SheetPalette` (`sheetPalette.ts`; default: neutral dark). `MapPage` passes one built from `colors.quest`, so in light mode it's the app's light background with white cards, and graphite in dark: no gradients, glow, italics or all-caps there. Its own `TaskCard` (used without `renderPinQuests`, e.g. the demo session) follows the same palette.
 
 ## QR tasks
