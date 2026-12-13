@@ -667,6 +667,8 @@ export interface QuestApiResponse {
   /** The presenting brand, when the task's organization is a sponsor. */
   sponsorName: string | null;
   locationName: string | null;
+  /** The map pin it happens at (`nibiru_pins.json` id, e.g. `A`), or `null` if anywhere. */
+  pinId: string | null;
   startsAt: string | null;
   endsAt: string | null;
   status: QuestStatusApi;

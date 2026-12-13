@@ -19,7 +19,13 @@ const SEAL = 64;
  * A secret quest not found yet: the server sends no title, only a hint. A sealed "?" tile that invites
  * exploring; scanning its hidden code completes and reveals it.
  */
-export function SecretQuestCard({ quest }: { quest: QuestApiResponse }) {
+interface SecretQuestCardProps {
+  quest: QuestApiResponse;
+  /** Wraps opening the scanner, e.g. to close the map's sheet first and navigate once it's gone. */
+  onAction?: (navigate: () => void) => void;
+}
+
+export function SecretQuestCard({ quest, onAction }: SecretQuestCardProps) {
   const router = useRouter();
   const colors = useColors();
   const q = colors.quest;
@@ -44,7 +50,16 @@ export function SecretQuestCard({ quest }: { quest: QuestApiResponse }) {
         <XpReward points={quest.points} size="sm" />
         {difficulty ? <DifficultyPips level={difficulty.level} /> : null}
       </View>
-      <QuestButton label="Found it" variant="outline" isFullWidth onPress={() => router.push(ROUTES.taskScan)} />
+      <QuestButton
+        label="Found it"
+        variant="outline"
+        isFullWidth
+        onPress={() => {
+          const navigate = () => router.push(ROUTES.taskScan);
+          if (onAction) onAction(navigate);
+          else navigate();
+        }}
+      />
     </View>
   );
 }

@@ -27,6 +27,10 @@ export interface VenueBottomSheetProps {
   onCompleteTask: (taskId: string) => void;
   /** Tasks done through the host app's own flow: a task with an `actionLabel` shows that one button, calling this. */
   onOpenTask?: (task: FestivalTaskDto) => void;
+  /** Host app's quest list for the pin, replacing the built-in task cards (see `ValmaxFestivalMapProps`). */
+  renderPinQuests?: (pin: MapPin, leave: (go: () => void) => void) => React.ReactNode;
+  /** Closes the sheet, then runs `go` once it's gone (it's a Modal, which would cover a pushed screen). */
+  leaveSheet: (go: () => void) => void;
 }
 
 const TASK_LABEL: Record<TaskType, string> = {
@@ -153,7 +157,9 @@ function PinContent(props: VenueBottomSheetProps & { content: Extract<VenueSheet
   const statusColor = unlocked ? VX.success : discovered ? VX.cyan : VX.magenta;
   const statusText = unlocked ? 'ZONE UNLOCKED' : discovered ? 'VISIBLE · NOT VISITED YET' : 'FOGGED';
   const statusHint = unlocked
-    ? 'Quests here are live. Claim one, do it, then complete it for XP.'
+    ? props.renderPinQuests
+      ? 'Zone unlocked. Its quests are below.'
+      : 'Quests here are live. Claim one, do it, then complete it for XP.'
     : 'Walk up to this spot: the zone unlocks by itself when you get close. No QR needed.';
   const done = tasks.filter((t) => t.status === 'COMPLETED').length;
 
@@ -189,10 +195,16 @@ function PinContent(props: VenueBottomSheetProps & { content: Extract<VenueSheet
           {done}/{tasks.length} DONE
         </Text>
       </View>
-      {tasks.length === 0 ? <Text style={styles.empty}>No quests here yet. Check the hubs nearby.</Text> : null}
-      {tasks.map((t) => (
-        <TaskCard key={t.id} task={t} locked={!unlocked} busy={props.busyKey === `task:${t.id}`} anyBusy={!!props.busyKey} onClaim={props.onClaimTask} onComplete={props.onCompleteTask} onOpen={props.onOpenTask} />
-      ))}
+      {props.renderPinQuests ? (
+        props.renderPinQuests(pin, props.leaveSheet)
+      ) : (
+        <>
+          {tasks.length === 0 ? <Text style={styles.empty}>No quests here yet. Check the hubs nearby.</Text> : null}
+          {tasks.map((t) => (
+            <TaskCard key={t.id} task={t} locked={!unlocked} busy={props.busyKey === `task:${t.id}`} anyBusy={!!props.busyKey} onClaim={props.onClaimTask} onComplete={props.onCompleteTask} onOpen={props.onOpenTask} />
+          ))}
+        </>
+      )}
     </ScrollView>
   );
 }

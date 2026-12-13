@@ -19,6 +19,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import com.example.backend.map.MapLocation;
+import com.example.backend.map.MapLocationCategory;
+import com.example.backend.map.MapLocationRepository;
 import com.example.backend.organization.Organization;
 import com.example.backend.organization.OrganizationRepository;
 import com.example.backend.task.ActivityTask;
@@ -45,6 +48,9 @@ class QuestBoardTests {
 
     @Autowired
     private OrganizationRepository organizations;
+
+    @Autowired
+    private MapLocationRepository locations;
 
     private String register(String username) throws Exception {
         String body = mockMvc.perform(post("/api/auth/register")
@@ -143,5 +149,50 @@ class QuestBoardTests {
                 .andExpect(jsonPath(quest(ended.getId().toString())).value(Matchers.empty()))
                 .andExpect(jsonPath(quest(sponsored.getId().toString()) + ".sponsorName").value(Matchers.contains("Fizzy Brand Q3")))
                 .andExpect(jsonPath("$.battles.max").value(3));
+    }
+
+    @Test
+    void questsCarryTheirMapPinAndSecretsHintWhereToLook() throws Exception {
+        String player = register("quest.pin");
+        MapLocation wheel = locations.save(new MapLocation("QH", "Ferris wheel", MapLocationCategory.EXPERIENCE, 0.24, 0.39));
+        Organization organizers = organization("Organizers Q4", false);
+        QrCodeTask ride = new QrCodeTask("Ride at sunset", 180, organizers);
+        ride.setLocation(wheel);
+        ride = qrTasks.save(ride);
+        QrCodeTask hidden = new QrCodeTask("Hidden gondola", 220, organizers);
+        hidden.setLocation(wheel);
+        hidden.setSecret(true);
+        hidden = qrTasks.save(hidden);
+        QrCodeTask anywhere = qr("Anywhere quest", 100, organizers);
+
+        as(player, get("/api/quests"))
+                .andExpect(jsonPath(quest(ride.getId().toString()) + ".pinId").value(Matchers.contains("QH")))
+                .andExpect(jsonPath(quest(ride.getId().toString()) + ".locationName").value(Matchers.contains("Ferris wheel")))
+                .andExpect(jsonPath(quest(hidden.getId().toString()) + ".pinId").value(Matchers.contains("QH")))
+                .andExpect(jsonPath(quest(hidden.getId().toString()) + ".hint").value(Matchers.contains("Ferris wheel")))
+                .andExpect(jsonPath(quest(anywhere.getId().toString()) + ".pinId").value(Matchers.contains((Object) null)));
+    }
+
+    @Test
+    void secretQuestsStayUnnamedOnTheMapUntilFound() throws Exception {
+        String player = register("quest.mapsecret");
+        MapLocation dome = locations.save(new MapLocation("QS", "Dome", MapLocationCategory.EXPERIENCE, 0.6, 0.4));
+        QrCodeTask hidden = new QrCodeTask("Glowing dome", 230, organization("Organizers Q5", false));
+        hidden.setLocation(dome);
+        hidden.setSecret(true);
+        hidden.setDescription("Behind the dome.");
+        hidden = qrTasks.save(hidden);
+        String onMap = "$.tasks[?(@.taskId == '%s')]".formatted(hidden.getId());
+
+        as(player, get("/api/map/state"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(onMap + ".title").value(Matchers.contains("Secret quest")))
+                .andExpect(jsonPath(onMap + ".description").value(Matchers.contains((Object) null)))
+                .andExpect(jsonPath(onMap + ".pinId").value(Matchers.contains("QS")));
+
+        scan(player, hidden);
+
+        as(player, get("/api/map/state"))
+                .andExpect(jsonPath(onMap + ".title").value(Matchers.contains("Glowing dome")));
     }
 }

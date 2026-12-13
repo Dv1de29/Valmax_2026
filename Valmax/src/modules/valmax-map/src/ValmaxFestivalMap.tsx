@@ -51,6 +51,12 @@ export interface ValmaxFestivalMapProps {
   /** Change it to reload the map state from the API (e.g. when the screen regains focus). */
   refreshSignal?: number;
   onDropPress?: (drop: SecretDropDto) => void;
+  /**
+   * The host app's own quest list for a pin, shown in its sheet instead of the built-in task cards (so the
+   * map shows the same quests as the app's quest board). To navigate from it, call `leave(go)`: it closes the
+   * sheet, then runs `go` once it's gone.
+   */
+  renderPinQuests?: (pin: MapPin, leave: (go: () => void) => void) => React.ReactNode;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -75,6 +81,7 @@ export function ValmaxFestivalMap({
   onOpenTask,
   refreshSignal,
   onDropPress,
+  renderPinQuests,
   style,
 }: ValmaxFestivalMapProps) {
   const model = useMemo(() => (pinsFile ? buildMapModel(pinsFile) : DEFAULT_MAP_MODEL), [pinsFile]);
@@ -238,6 +245,10 @@ export function ValmaxFestivalMap({
       }),
     [onOpenTask],
   );
+  const leaveSheet = useCallback((go: () => void) => {
+    setSheet(null);
+    setTimeout(go, SHEET_CLOSE_MS);
+  }, []);
   const { variant, setVariant } = ctl;
   const toggleVariant = useCallback(() => setVariant(variant === 'night' ? 'day' : 'night'), [variant, setVariant]);
   const toggleWalk = useCallback(() => setWalkMode((w) => !w), []);
@@ -425,6 +436,8 @@ export function ValmaxFestivalMap({
         onClaimTask={onClaim}
         onCompleteTask={onComplete}
         onOpenTask={openTask}
+        leaveSheet={leaveSheet}
+        renderPinQuests={renderPinQuests}
       />
 
       {showDemoControls ? (

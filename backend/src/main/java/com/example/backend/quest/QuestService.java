@@ -121,6 +121,7 @@ public class QuestService {
         boolean hidden = task.isSecret() && !isDone;
         PopBattleTask battle = isBattle ? Task.as(task, PopBattleTask.class) : null;
         String locationName = Optional.ofNullable(task.getLocation()).map(MapLocation::getName).orElse(null);
+        String pinId = Optional.ofNullable(task.getLocation()).map(MapLocation::getPinId).orElse(null);
         return Optional.of(new QuestResponse(
                 task.getId(),
                 task.getType(),
@@ -136,6 +137,7 @@ public class QuestService {
                 task.getOrganization().getName(),
                 task.getOrganization().isSponsor() ? task.getOrganization().getName() : null,
                 locationName,
+                pinId,
                 task.getStartsAt(),
                 task.getEndsAt(),
                 status,

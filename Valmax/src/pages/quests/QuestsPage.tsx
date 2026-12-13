@@ -1,5 +1,3 @@
-import { useIsFocused } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -50,7 +48,7 @@ function sections(board: QuestBoardApiResponse) {
 }
 
 /**
- * Quests: an always-dark, game-like quest log. Top to bottom: my standing (HUD), the featured quest,
+ * Quests: a game-like quest log in the app's light or dark theme. Top to bottom: my standing (HUD), the featured quest,
  * limited-time quests with live countdowns, what resets daily, the full list (filter + sort, expandable
  * cards), a discovery area (secret quests, 1v1 battles) and the completed shelf.
  */
@@ -58,7 +56,6 @@ export function QuestsPage() {
   const colors = useColors();
   const q = colors.quest;
   const insets = useSafeAreaInsets();
-  const isFocused = useIsFocused();
   const { scrollProps, bottomSpace } = useTabBarScroll();
   const { board, wheel, isLoading, error, celebration, dismissCelebration, reload } = useQuestBoard();
   const [filter, setFilter] = useState<QuestFilter>('all');
@@ -160,7 +157,6 @@ export function QuestsPage() {
 
   return (
     <View style={[styles.container, { backgroundColor: q.night }]}>
-      {isFocused ? <StatusBar style="light" /> : null}
       <ScrollView
         {...scrollProps}
         showsVerticalScrollIndicator={false}

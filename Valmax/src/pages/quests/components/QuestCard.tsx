@@ -31,7 +31,13 @@ const detailsEntering = Platform.OS === 'web' ? undefined : FadeIn.duration(220)
  * A quest in the main list. Collapsed: kind, title, difficulty/time and the reward. Tap to expand into the
  * description, where it is, who runs it and the action. In progress gets a pink edge; locked is dimmed.
  */
-export function QuestCard({ quest }: { quest: QuestApiResponse }) {
+interface QuestCardProps {
+  quest: QuestApiResponse;
+  /** Wraps the action's navigation, e.g. to close the map's sheet first and navigate once it's gone. */
+  onAction?: (navigate: () => void) => void;
+}
+
+export function QuestCard({ quest, onAction }: QuestCardProps) {
   const router = useRouter();
   const colors = useColors();
   const q = colors.quest;
@@ -106,7 +112,11 @@ export function QuestCard({ quest }: { quest: QuestApiResponse }) {
               label={action.label}
               isFullWidth
               variant={isActive ? 'outline' : 'solid'}
-              onPress={() => router.push(action.href)}
+              onPress={() => {
+                const navigate = () => router.push(action.href);
+                if (onAction) onAction(navigate);
+                else navigate();
+              }}
             />
           ) : null}
         </Animated.View>

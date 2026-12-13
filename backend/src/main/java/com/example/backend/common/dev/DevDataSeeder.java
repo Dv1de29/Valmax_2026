@@ -156,6 +156,7 @@ public class DevDataSeeder implements ApplicationRunner {
         seedDemoProgress();
         seedLeaderboard();
         taskTypeCheck.dropOutdatedCheck(); // before saving a kind of task an older dev database doesn't allow
+        questSeeder.renameOldTasks(); // before seeding, so renamed demo tasks aren't created twice
         seedDemoQrTasks();
         seedDemoActivities();
         seedDemoPopBattles();
@@ -195,10 +196,13 @@ public class DevDataSeeder implements ApplicationRunner {
         }
     }
 
+    static final String DANCE_BATTLE_TITLE = "Dance battle at the Eclipse Music Spot";
+    static final String DANCE_BATTLE_DESCRIPTION =
+            "Join a dance battle at the Eclipse Music Spot; a staff member there scans your QR.";
+
     /** Activities of the organization above; its members (andrei.ionescu, ioana.pop) confirm them. */
     static final List<DemoTask> DEMO_ACTIVITIES = List.of(
-            new DemoTask("Dance battle at the Beach Stage", 200,
-                    "Join a dance battle at the Beach Stage; a staff member there scans your QR.", "R"),
+            new DemoTask(DANCE_BATTLE_TITLE, 200, DANCE_BATTLE_DESCRIPTION, "R"),
             new DemoTask("Silent disco workshop", 120,
                     "Finish the 20-minute silent disco workshop and show your QR to the host.", "T"),
             new DemoTask("Finish a kart lap", 250,

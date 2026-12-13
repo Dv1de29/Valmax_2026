@@ -11,12 +11,15 @@ import { BENIBIRU } from '@/constants/benibiru';
 import { Spacing } from '@/constants/theme';
 import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
 import { useSocketEvent } from '@/hooks/use-socket-event';
-import { type FestivalTaskDto, type MapDemoActionGroup, ValmaxFestivalMap } from '@/modules/valmax-map';
+import { type FestivalTaskDto, type MapDemoActionGroup, type MapPin, ValmaxFestivalMap } from '@/modules/valmax-map';
 import { ROUTES } from '@/navigation/routes';
+import { useQuestBoard } from '@/pages/quests/use-quest-board';
 import { FestivalMapApi, parseMapTaskId } from '@/services/map/festival-map-api';
 import { useAppSelector } from '@/store';
 import { selectCurrentUser } from '@/store/auth/auth.slice';
 import { IconButton } from '@/ui-components';
+
+import { PinQuests } from './components/PinQuests';
 
 type MapPageProps = {
   /** Pushed over the stack (Developer menu shortcut) instead of shown as a tab: back button, no tab bar to clear. */
@@ -28,8 +31,8 @@ type MapPageProps = {
  * map's own floating HUD sits right under the status bar, so the map fills the whole screen.
  *
  * Signed in, it runs on `FestivalMapApi`, all from the backend: unlocked places and pin XP, the shared hidden
- * packages, and the QR tasks and activities on their pins (a task's button opens the Scan screen or my
- * activity QR). Without a profile (dev demo session, offline) it falls back to the module's on-phone demo
+ * packages, and the QR tasks and activities on their pins. A pin's sheet lists its quests with the Quests tab's
+ * own cards (`PinQuests`, from the quest board), so both show the same quests and actions. Without a profile (dev demo session, offline) it falls back to the module's on-phone demo
  * backend.
  */
 export function MapPage({ pushed = false }: MapPageProps) {
@@ -68,6 +71,15 @@ export function MapPage({ pushed = false }: MapPageProps) {
   useLoadOnFocus(refresh, { onMount: false });
   useSocketEvent(['TASK_COMPLETED', 'DROP_SPAWNED', 'DROP_COLLECTED'], refresh);
 
+  // The same quests as the Quests tab, on their pins (`pinId`), with the same cards.
+  const { board } = useQuestBoard();
+  const renderPinQuests = useCallback(
+    (pin: MapPin, leave: (go: () => void) => void) => (
+      <PinQuests quests={board ? board.quests.filter((quest) => quest.pinId === pin.id) : null} onAction={leave} />
+    ),
+    [board],
+  );
+
   const openTask = useCallback(
     (task: FestivalTaskDto) => {
       const ref = parseMapTaskId(task.id);
@@ -89,6 +101,7 @@ export function MapPage({ pushed = false }: MapPageProps) {
         bottomOverlay={tabBarOverlay}
         active={focused}
         demoActions={demoActions}
+        renderPinQuests={api ? renderPinQuests : undefined}
       />
       {pushed ? (
         <View style={[styles.back, { top: insets.top + Spacing.two }]}>

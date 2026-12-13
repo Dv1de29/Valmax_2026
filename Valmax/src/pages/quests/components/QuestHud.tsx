@@ -3,6 +3,7 @@ import { ScanLine } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Radius, ScreenPadding, Spacing } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useColors } from '@/hooks/use-colors';
 import { ROUTES } from '@/navigation/routes';
 import type { QuestBoardApiResponse } from '@/services/api/api.types';
@@ -16,17 +17,19 @@ interface QuestHudProps {
 }
 
 /**
- * The top of the quest log: title over a starfield, a scan shortcut, and my standing as a game HUD —
+ * The top of the quest log: title (over a starfield in dark mode), a scan shortcut, and my standing as a game HUD —
  * quests done (ring), XP earned from quests, and today's battle charges.
  */
 export function QuestHud({ board, topInset }: QuestHudProps) {
   const router = useRouter();
   const colors = useColors();
   const q = colors.quest;
+  // The starfield is a night sky: only in dark mode.
+  const isDark = useColorScheme() === 'dark';
 
   return (
     <View style={[styles.container, { paddingTop: topInset + Spacing.three }]}>
-      <Starfield />
+      {isDark ? <Starfield /> : null}
       <View style={styles.titleRow}>
         <View style={styles.titles}>
           <Text style={[styles.eyebrow, { color: q.sky }]}>Nibiru quest log</Text>

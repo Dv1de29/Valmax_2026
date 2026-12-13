@@ -52,7 +52,7 @@ app/
                                     Explore Nibiru map card, festival line-up (Save set), squad card (→ Profile),
                                     rewards row (Daily spin → wheel, My prizes)
   (tabs)/map.tsx       /map       -> MapPage (festival map)
-  (tabs)/quests.tsx    /quests    -> QuestsPage: the player's quest log (always dark), see "Quests" below
+  (tabs)/quests.tsx    /quests    -> QuestsPage: the player's quest log, see "Quests" below
   (tabs)/friends.tsx   /friends   -> FriendsPage
   (tabs)/shop.tsx      /shop      -> ShopPage: coins, category chips, sponsor offer, 2-column grid, buy sheet, voucher QR
   (tabs)/profile.tsx   /profile   -> ProfilePage
@@ -159,7 +159,7 @@ app/
 - `pages/map/MapPage` renders `<ValmaxFestivalMap />` full-bleed (no `ScreenHeader`: the HUD sits at the status-bar inset, lower when pushed, next to a floating back button), and passes `safeAreaInsets` (top = that HUD offset, the system bottom inset) plus `bottomOverlay`: the floating tab bar's height + gaps (`useTabBarScroll().bottomSpace` minus the safe area), 0 when `pushed`. The map runs under the bar and the HUD, and can always be dragged clear of both; the venue sheet opens in a transparent `Modal` above the bar. Don't rely on the module's hardcoded inset defaults.
 - **Data, signed in:** `MapPage` passes `api={new FestivalMapApi()}` (`services/map/festival-map-api.ts`, implements the module's `ValmaxMapApi`). Never flip `USE_MOCK_API`. Without a profile (dev demo session, offline) it passes nothing, so the module uses its on-phone demo backend (`USE_MOCK_API = true`).
   - **Unlocked places and pin XP:** backend (`map.api.ts` `getMapState`, `unlockMapPin`). Walking up to a place pays real XP once; that's on the leaderboard.
-  - **Tasks on pins:** the backend's QR tasks and activities with a place, with my status. Ids are `qr:<uuid>` / `activity:<uuid>` (`parseMapTaskId`). Each card has one button (`actionLabel`: SCAN QR → `ROUTES.taskScan`; SHOW MY QR / MY QR → `ROUTES.activity(id)`), through the module's `onOpenTask`. Claim / Complete aren't used. **Task XP never goes through the map.**
+  - **Tasks on pins:** the backend's QR tasks and activities with a place, with my status. Ids are `qr:<uuid>` / `activity:<uuid>` (`parseMapTaskId`); they drive the pins' counts. A pin's sheet lists them with the Quests tab's own cards (`renderPinQuests` → `PinQuests`, from the quest board, see "Quests"); without that prop the module's own cards use one button each (`actionLabel`, through `onOpenTask`). Claim / Complete aren't used. **Task XP never goes through the map.**
   - **Hidden packages:** backend too (`claimMapDrop`), one shared set. Walking up to one collects it if nobody was faster, for real XP (`rewardXp × multiplier`, no perks). The demo drawer's crowd bottleneck calls `devSpawnMapDrop` in dev builds and the organizer `spawnMapDrop` otherwise.
   - **The HUD's XP** = pin XP + package XP (map XP), not my total XP and not task XP.
   - **Reset Fog (dev):** `resetMapUnlocks` (`DELETE /api/dev/map/unlocks`). XP already earned stays, and walking up again pays again. Packages are shared, so they stay.
@@ -225,7 +225,8 @@ app/
 - `pages/quests/QuestsPage` (Quests tab) shows `GET /api/quests` (`quests.api.ts` `getQuestBoard`): every playable task (QR, activity, pop battle) with my `status` (`AVAILABLE | IN_PROGRESS | COMPLETED | LOCKED` + `lockReason`), plus totals and today's battles. `use-quest-board.ts` loads it (and the wheel, for the daily row) on focus and again on the socket's `TASK_COMPLETED` / `BATTLE_FINISHED`; a quest that turned completed since the last load triggers `QuestCelebration`.
 - The screen splits the board in `sections()`: featured (`FeaturedQuest`), limited-time with live countdowns (`LimitedQuestCard`, `endsAt` set), daily (`DailyStrip`: spin + battle charges), the main list (`QuestCard`, expandable, with `QuestFilterBar` filters and a cycling sort), discover (`SecretQuestCard` for undiscovered secrets, `BattleQuestCard` for 1v1 battles) and the completed shelf. Each quest shows in exactly one section.
 - Actions never fake anything: they route to the existing flows (`quest-meta.ts` `primaryAction`): QR → scanner, activity → `ROUTES.activity` (QR for staff), battle → host / scan to join, daily spin → wheel.
-- Look: always dark like the map, from `colors.quest` (same in both modes): graphite panels, pink accent, sky-blue secondary, no purple, no gradients. Starfield and orbit lines are thin SVG, not glow.
+- Look: `colors.quest` (white cards on the light background, graphite in dark), pink accent, sky-blue secondary, no purple, no gradients. The starfield behind the header shows in dark mode only; orbit lines are thin SVG, not glow.
+- The same quests live on the map: each quest's `pinId` (its `MapLocation.pinId`) is a `nibiru_pins.json` pin id. Signed in, `MapPage` passes the map `renderPinQuests`, so a pin's sheet lists `PinQuests`: the Quests tab's own `QuestCard` / `SecretQuestCard`. Their `onAction` gets the map's `leave(go)`, which closes the sheet (a Modal) and navigates once it's gone. Quests without a pin (pop battles) aren't on the map.
 
 ## QR tasks
 

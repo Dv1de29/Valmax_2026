@@ -102,6 +102,9 @@ public class MapService {
         return pinIds;
     }
 
+    /** What a secret quest is called on the map until it's found. */
+    static final String SECRET_TITLE = "Secret quest";
+
     private List<MapTaskResponse> mapTasks(UUID me) {
         var now = clock.now();
         List<Task> onMap = tasks.findActiveOnMap().stream().filter(task -> task.isAvailableAt(now)).toList();
@@ -113,9 +116,14 @@ public class MapService {
             statuses.merge((UUID) row[0], statusOf((TaskSessionStatus) row[1]), MapService::furthest);
         }
         return onMap.stream()
-                .map(task -> new MapTaskResponse(task.getId(), MapTaskResponse.Kind.of(task.getType()), task.getLocation().getPinId(),
-                        task.getTitle(), task.getDescription(), task.getPoints(),
-                        statuses.getOrDefault(task.getId(), MapTaskResponse.Status.AVAILABLE)))
+                .map(task -> {
+                    MapTaskResponse.Status status = statuses.getOrDefault(task.getId(), MapTaskResponse.Status.AVAILABLE);
+                    // A secret quest shows on its pin (the pin is the hint) but stays unnamed until I complete it.
+                    boolean hidden = task.isSecret() && status != MapTaskResponse.Status.COMPLETED;
+                    return new MapTaskResponse(task.getId(), MapTaskResponse.Kind.of(task.getType()),
+                            task.getLocation().getPinId(), hidden ? SECRET_TITLE : task.getTitle(),
+                            hidden ? null : task.getDescription(), task.getPoints(), status);
+                })
                 .toList();
     }
 
