@@ -135,7 +135,8 @@ export const MAIN_STAGE_PIN_ID = 'A';
 
 export const DROP_REWARDS = {
   seed: { rewardXp: 300, multiplier: 1, perk: null as string | null },
-  bottleneck: { rewardXp: 400, multiplier: 2, perk: 'FREE DRINK' },
+  /** Pays rewardXp × multiplier = 400. */
+  bottleneck: { rewardXp: 200, multiplier: 2, perk: null as string | null },
   /** Fog cleared around a collected package, as a fraction of the map's short side. */
   revealRadius: 0.09,
 } as const;

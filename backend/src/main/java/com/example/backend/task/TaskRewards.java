@@ -7,6 +7,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.example.backend.leaderboard.XpService;
 import com.example.backend.squad.SquadMemberRepository;
 import com.example.backend.squad.SquadMultipliers;
 import com.example.backend.task.dto.TaskCompletionResponse;
@@ -23,10 +24,12 @@ import com.example.backend.user.User;
 public class TaskRewards {
 
     private final SquadMemberRepository squadMembers;
+    private final XpService xp;
     private final ApplicationEventPublisher events;
 
-    public TaskRewards(SquadMemberRepository squadMembers, ApplicationEventPublisher events) {
+    public TaskRewards(SquadMemberRepository squadMembers, XpService xp, ApplicationEventPublisher events) {
         this.squadMembers = squadMembers;
+        this.xp = xp;
         this.events = events;
     }
 
@@ -47,9 +50,9 @@ public class TaskRewards {
     @Transactional
     public TaskCompletionResponse complete(TaskSession session, User player, Instant now, User validatedBy, double share) {
         double multiplier = squadMultiplier(player.getId());
-        int xp = (int) Math.round(session.getTask().getPoints() * share * multiplier);
-        session.complete(now, validatedBy, xp, multiplier);
-        player.addXp(xp);
+        int earned = (int) Math.round(session.getTask().getPoints() * share * multiplier);
+        session.complete(now, validatedBy, earned, multiplier);
+        xp.award(player, earned, now);
         TaskCompletionResponse result = TaskCompletionResponse.of(session, player);
         if (validatedBy != null) {
             events.publishEvent(new TaskCompletedEvent(player.getId(), result));

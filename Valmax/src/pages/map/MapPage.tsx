@@ -1,6 +1,6 @@
 import { useIsFocused, useRouter } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
-import { useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,7 +9,13 @@ import { useTabBarScroll } from '@/components/tab-bar/TabBarCollapse';
 import { ThemedView } from '@/components/ThemedView';
 import { BENIBIRU } from '@/constants/benibiru';
 import { Spacing } from '@/constants/theme';
-import { type MapDemoActionGroup, ValmaxFestivalMap } from '@/modules/valmax-map';
+import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
+import { useSocketEvent } from '@/hooks/use-socket-event';
+import { type FestivalTaskDto, type MapDemoActionGroup, ValmaxFestivalMap } from '@/modules/valmax-map';
+import { ROUTES } from '@/navigation/routes';
+import { FestivalMapApi, parseMapTaskId } from '@/services/map/festival-map-api';
+import { useAppSelector } from '@/store';
+import { selectCurrentUser } from '@/store/auth/auth.slice';
 import { IconButton } from '@/ui-components';
 
 type MapPageProps = {
@@ -18,14 +24,18 @@ type MapPageProps = {
 };
 
 /**
- * Nibiru 2026 festival map, edge to edge: fog of war, quests, hidden packages. No title bar: the
+ * Nibiru 2026 festival map, edge to edge: fog of war, tasks on pins, hidden packages. No title bar: the
  * map's own floating HUD sits right under the status bar, so the map fills the whole screen.
- * Runs on the module's in-memory demo backend (`USE_MOCK_API` in
- * `modules/valmax-map/src/services/valmaxMapApi.ts`), so it needs no login or Spring.
+ *
+ * Signed in, it runs on `FestivalMapApi`, all from the backend: unlocked places and pin XP, the shared hidden
+ * packages, and the QR tasks and activities on their pins (a task's button opens the Scan screen or my
+ * activity QR). Without a profile (dev demo session, offline) it falls back to the module's on-phone demo
+ * backend.
  */
 export function MapPage({ pushed = false }: MapPageProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const user = useAppSelector(selectCurrentUser);
   // As a tab, the floating tab bar sits over the bottom of the map (bottomSpace = safe area + bar + gaps).
   const { bottomSpace } = useTabBarScroll();
   const tabBarOverlay = pushed ? 0 : Math.max(0, bottomSpace - insets.bottom);
@@ -48,11 +58,38 @@ export function MapPage({ pushed = false }: MapPageProps) {
     [enabled, triggerNow, notifyIn, resetDemo],
   );
 
+  const userId = user?.id;
+  const api = useMemo(() => (userId ? new FestivalMapApi() : undefined), [userId]);
+
+  // Back on the map (e.g. after scanning a task's QR), staff confirmed my activity, or a package appeared or
+  // was taken by someone: reload, so the map shows it.
+  const [refreshSignal, setRefreshSignal] = useState(0);
+  const refresh = useCallback(() => setRefreshSignal((signal) => signal + 1), []);
+  useLoadOnFocus(refresh, { onMount: false });
+  useSocketEvent(['TASK_COMPLETED', 'DROP_SPAWNED', 'DROP_COLLECTED'], refresh);
+
+  const openTask = useCallback(
+    (task: FestivalTaskDto) => {
+      const ref = parseMapTaskId(task.id);
+      if (!ref) return;
+      router.push(ref.kind === 'QR_CODE' ? ROUTES.taskScan : ROUTES.activity(ref.taskId));
+    },
+    [router],
+  );
+
   return (
     <ThemedView style={styles.container}>
       {/* The map runs under the floating tab bar (it can be dragged clear of it), and its bottom sheet
           opens in a modal above the bar, padded for the system navigation bar. */}
-      <ValmaxFestivalMap safeAreaInsets={{ top, bottom: insets.bottom }} bottomOverlay={tabBarOverlay} active={focused} demoActions={demoActions} />
+      <ValmaxFestivalMap
+        api={api}
+        onOpenTask={api ? openTask : undefined}
+        refreshSignal={refreshSignal}
+        safeAreaInsets={{ top, bottom: insets.bottom }}
+        bottomOverlay={tabBarOverlay}
+        active={focused}
+        demoActions={demoActions}
+      />
       {pushed ? (
         <View style={[styles.back, { top: insets.top + Spacing.two }]}>
           <IconButton

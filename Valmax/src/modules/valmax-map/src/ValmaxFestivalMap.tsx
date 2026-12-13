@@ -26,7 +26,7 @@ import { SellySpotlight } from './selly/SellySpotlight';
 import { useSellyStage } from './selly/useSellyStage';
 import type { ValmaxMapApi } from './services/apiTypes';
 import { FONT, VX, categoryColor } from './theme';
-import type { MapDemoActionGroup, MapPin, MapVariantMode, NibiruPinsFile, SecretDropDto, SheetTarget } from './types';
+import type { FestivalTaskDto, MapDemoActionGroup, MapPin, MapVariantMode, NibiruPinsFile, SecretDropDto, SheetTarget } from './types';
 import { metersBetweenPx } from './utils/gpsCalibration';
 
 export interface ValmaxFestivalMapProps {
@@ -46,9 +46,16 @@ export interface ValmaxFestivalMapProps {
   bottomOverlay?: number;
   active?: boolean;
   onPinPress?: (pin: MapPin) => void;
+  /** Tasks with an `actionLabel` show one button calling this (the host app runs the task), instead of Claim / Complete. */
+  onOpenTask?: (task: FestivalTaskDto) => void;
+  /** Change it to reload the map state from the API (e.g. when the screen regains focus). */
+  refreshSignal?: number;
   onDropPress?: (drop: SecretDropDto) => void;
   style?: StyleProp<ViewStyle>;
 }
+
+/** How long the venue sheet takes to slide away before a task's screen opens. */
+const SHEET_CLOSE_MS = 300;
 
 /** On-screen radius (px) around a marker where a Walk Mode tap opens the marker instead of walking. */
 const MARKER_HIT_PX = 22;
@@ -65,11 +72,21 @@ export function ValmaxFestivalMap({
   bottomOverlay = 0,
   active = true,
   onPinPress,
+  onOpenTask,
+  refreshSignal,
   onDropPress,
   style,
 }: ValmaxFestivalMapProps) {
   const model = useMemo(() => (pinsFile ? buildMapModel(pinsFile) : DEFAULT_MAP_MODEL), [pinsFile]);
   const ctl = useValmaxMap({ api, model, initialVariant });
+  const { refresh } = ctl.actions;
+  const firstRefreshSignal = useRef(refreshSignal);
+  useEffect(() => {
+    // The first load already happens on mount; only later changes reload.
+    if (refreshSignal === firstRefreshSignal.current) return;
+    firstRefreshSignal.current = refreshSignal;
+    void refresh();
+  }, [refreshSignal, refresh]);
   const scale = useSharedValue(1);
   const viewport = useRef<MapViewportHandle>(null);
   const selly = useRef<SellyHostHandle>(null);
@@ -211,6 +228,16 @@ export function ValmaxFestivalMap({
   const onClaim = useCallback((id: string) => void claimTask(id), [claimTask]);
   const onComplete = useCallback((id: string) => void completeTask(id), [completeTask]);
   const closeSheet = useCallback(() => setSheet(null), []);
+  // The sheet is a Modal, which would cover a screen the host pushes: close it, then open the task once it's gone.
+  const openTask = useMemo(
+    () =>
+      onOpenTask &&
+      ((task: FestivalTaskDto) => {
+        setSheet(null);
+        setTimeout(() => onOpenTask(task), SHEET_CLOSE_MS);
+      }),
+    [onOpenTask],
+  );
   const { variant, setVariant } = ctl;
   const toggleVariant = useCallback(() => setVariant(variant === 'night' ? 'day' : 'night'), [variant, setVariant]);
   const toggleWalk = useCallback(() => setWalkMode((w) => !w), []);
@@ -397,6 +424,7 @@ export function ValmaxFestivalMap({
         onWalkHere={onWalkHere}
         onClaimTask={onClaim}
         onCompleteTask={onComplete}
+        onOpenTask={openTask}
       />
 
       {showDemoControls ? (

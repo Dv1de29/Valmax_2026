@@ -357,6 +357,38 @@ export interface TaskCompletionApiResponse {
   level: number;
 }
 
+/** What a place on the map is (backend `MapLocationCategory`). */
+export type MapLocationCategoryApi =
+  | 'VENUE'
+  | 'EXPERIENCE'
+  | 'SPORT'
+  | 'MUSIC'
+  | 'FOOD'
+  | 'BAR'
+  | 'FASHION'
+  | 'PARTNER'
+  | 'FACILITY'
+  | 'LANDMARK'
+  | 'OTHER';
+
+/** A place on the festival map (backend `MapLocationResponse`): one pin of the map module's `nibiru_pins.json`. */
+export interface MapLocationApiResponse {
+  /** The pin's `id` in the map file (`A`, `E_kart`, `acces_N`, …). Tasks are placed by it. */
+  pinId: string;
+  name: string;
+  category: MapLocationCategoryApi;
+  /** 0..1 from the map image's left edge. */
+  x: number;
+  /** 0..1 from the map image's top edge. */
+  y: number;
+}
+
+/** Where a task happens (backend `TaskLocationResponse`): the map pin's id and its name. */
+export interface TaskLocationApiResponse {
+  pinId: string;
+  name: string;
+}
+
 /** A QR task with what its QR code holds (backend `QrTaskCodeResponse`; dev-only list). */
 export interface QrTaskCodeApiResponse {
   taskId: string;
@@ -368,6 +400,8 @@ export interface QrTaskCodeApiResponse {
   qrToken: string;
   /** Put this in the QR code: `valmax://tasks/qr/<qrToken>`. */
   link: string;
+  /** Where the QR hangs on the map; `null` when not tied to a place. */
+  location: TaskLocationApiResponse | null;
 }
 
 /** An activity I can start (backend `ActivityTaskResponse`). Staff of its organization confirm it. */
@@ -377,6 +411,8 @@ export interface ActivityTaskApiResponse {
   description: string | null;
   points: number;
   organizationName: string;
+  /** Where it happens on the map; `null` when not tied to a place. */
+  location: TaskLocationApiResponse | null;
 }
 
 /** My started activity with the QR to show staff (backend `ActivityClaimResponse`). */
@@ -495,7 +531,109 @@ export type SocketEventApi =
   | { type: 'BATTLE_STARTING'; battle: PopBattleApiResponse }
   /** Someone reported taps. */
   | { type: 'BATTLE_PROGRESS'; battle: PopBattleApiResponse }
-  | { type: 'BATTLE_FINISHED'; battle: PopBattleApiResponse };
+  | { type: 'BATTLE_FINISHED'; battle: PopBattleApiResponse }
+  /** Someone sent me a friend request. */
+  | { type: 'FRIEND_REQUEST'; from: UserSummaryApiResponse }
+  /** A friend removed me. */
+  | { type: 'FRIEND_REMOVED'; by: UserSummaryApiResponse }
+  /** A friend invited me to their squad. */
+  | { type: 'SQUAD_INVITE'; invite: SquadInviteApiResponse }
+  /** The leader removed me from the squad. */
+  | { type: 'SQUAD_KICKED'; squadName: string; by: UserSummaryApiResponse }
+  /** The leader deleted my squad. */
+  | { type: 'SQUAD_DELETED'; squadName: string; by: UserSummaryApiResponse }
+  /** To everyone: an organizer hid a new package. */
+  | { type: 'DROP_SPAWNED'; drop: MapDropApiResponse }
+  /** To everyone: someone collected a package. */
+  | { type: 'DROP_COLLECTED'; dropId: string };
+
+
+/** Which leaderboard (backend `LeaderboardPeriod`): XP earned today, or all XP over the festival. */
+export type LeaderboardPeriodApi = 'DAILY' | 'FESTIVAL';
+
+/** One player on a leaderboard. Equal XP share a rank (1, 2, 2, 4). */
+export interface LeaderboardEntryApiResponse {
+  rank: number;
+  user: UserSummaryApiResponse;
+  xp: number;
+  /** My own row. */
+  isMe: boolean;
+}
+
+/** A leaderboard (backend `LeaderboardResponse`): the top players, most XP first, and where I stand. */
+export interface LeaderboardApiResponse {
+  period: LeaderboardPeriodApi;
+  /** The festival day (`YYYY-MM-DD`) of a `DAILY` board; `null` for `FESTIVAL`. */
+  day: string | null;
+  entries: LeaderboardEntryApiResponse[];
+  /** My XP on this board; `rank` is `null` while I have none on it. */
+  me: { rank: number | null; xp: number };
+}
+
+/** A task on a map pin with my status (backend `MapTaskResponse`). Done through its own flow, not on the map. */
+export interface MapTaskApiResponse {
+  taskId: string;
+  kind: 'QR_CODE' | 'ACTIVITY';
+  pinId: string;
+  title: string;
+  description: string | null;
+  /** XP before any squad bonus. */
+  points: number;
+  /** `IN_PROGRESS`: an activity QR was issued and is waiting for staff. */
+  status: 'AVAILABLE' | 'IN_PROGRESS' | 'COMPLETED';
+}
+
+/**
+ * A hidden package (backend `MapDropResponse`), the same for every player; shaped like the map module's
+ * `SecretDropDto`. Collecting it pays `rewardXp × multiplier`.
+ */
+export interface MapDropApiResponse {
+  id: string;
+  label: string;
+  areaName: string;
+  xPercent: number;
+  yPercent: number;
+  rewardXp: number;
+  multiplier: number;
+  /** Always `null` (no perks). */
+  perk: string | null;
+  status: 'ACTIVE' | 'COLLECTED' | 'EXPIRED';
+  reason: 'SEED' | 'BOTTLENECK' | 'ORGANIZER';
+  nearPinId: string | null;
+  spawnedAt: string;
+  /** `null`: never expires. */
+  expiresAt: string | null;
+}
+
+/** My map (backend `MapStateResponse`). */
+export interface MapStateApiResponse {
+  /** Places I've walked up to; always includes the entrance. */
+  unlockedPinIds: string[];
+  /** XP from unlocking places (in my total too; task XP is separate). */
+  pinXp: number;
+  /** XP from hidden packages I collected (in my total too). */
+  packageXp: number;
+  tasks: MapTaskApiResponse[];
+  /** Every package still out there, plus the ones I collected. */
+  drops: MapDropApiResponse[];
+}
+
+/** After collecting a hidden package (backend `MapDropClaimResponse`). */
+export interface MapDropClaimApiResponse {
+  drop: MapDropApiResponse;
+  /** 0 when I had already collected it. */
+  xpAwarded: number;
+  packageXp: number;
+}
+
+/** After walking up to a place (backend `MapUnlockResponse`). */
+export interface MapUnlockApiResponse {
+  pinId: string;
+  unlockedPinIds: string[];
+  /** 0 when it was already unlocked (or is an entrance). */
+  xpAwarded: number;
+  pinXp: number;
+}
 
 /** Kinds of task on the quest board (backend `TaskType` JSON values the app can play). */
 export type QuestTypeApi = 'QR Code' | 'Activity' | 'Pop Battle';

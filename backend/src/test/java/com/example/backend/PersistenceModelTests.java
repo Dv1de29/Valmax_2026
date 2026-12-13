@@ -143,9 +143,9 @@ class PersistenceModelTests {
 
     @Test
     void mapCoordinatesMustBeFractionsOfTheImage() {
-        em.persistAndFlush(new MapLocation("Main stage", MapLocationCategory.STAGE, 0.5, 0.25));
+        em.persistAndFlush(new MapLocation("stage", "Main stage", MapLocationCategory.VENUE, 0.5, 0.25));
 
-        assertThatThrownBy(() -> em.persistAndFlush(new MapLocation("Off map", MapLocationCategory.OTHER, 1.5, 0.2)))
+        assertThatThrownBy(() -> em.persistAndFlush(new MapLocation("off", "Off map", MapLocationCategory.OTHER, 1.5, 0.2)))
                 .isInstanceOf(ConstraintViolationException.class);
     }
 
@@ -153,7 +153,7 @@ class PersistenceModelTests {
     void sessionSavesItsMembersAndCreatorJoinsFirst() {
         User ana = user("ana");
         User bob = user("bob");
-        MapLocation stage = em.persistAndFlush(new MapLocation("Main stage", MapLocationCategory.STAGE, 0.5, 0.5));
+        MapLocation stage = em.persistAndFlush(new MapLocation("stage2", "Main stage", MapLocationCategory.VENUE, 0.5, 0.5));
         Task task = new TreasureHuntTask("Dance at the main stage", 50, organization());
         task.setLocation(stage);
         task.setParticipants(2, 4);

@@ -80,7 +80,9 @@ export function usePopBattle(battleId: string, myUserId: string | undefined) {
   useEffect(() => {
     void load();
     const offEvent = onSocketEvent((event) => {
-      if (event.type !== 'TASK_COMPLETED') accept(event.battle);
+      if (event.type === 'BATTLE_STARTING' || event.type === 'BATTLE_PROGRESS' || event.type === 'BATTLE_FINISHED') {
+        accept(event.battle);
+      }
     });
     const offReady = onSocketReady(() => void load());
     const appState = AppState.addEventListener('change', (state) => {
