@@ -19,14 +19,7 @@
   position: absolute;
   inset: 0 0 auto 0;
   height: 3px;
-  background: linear-gradient(
-    90deg,
-    var(--accent-solid),
-    var(--pro-solid),
-    var(--freeze-solid),
-    var(--avatar-lavender),
-    var(--avatar-rose)
-  );
+  background-color: var(--streak-solid, #f4579f);
 }
 
 .sectionHeader {
@@ -176,6 +169,14 @@
   border: 1px solid var(--border-default);
 }
 
+.segmentRowThree {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.segmentRowSix {
+  grid-template-columns: repeat(6, 1fr);
+}
+
 .segmentBtn {
   display: flex;
   align-items: center;
@@ -198,19 +199,15 @@
 }
 
 .segmentBtnActive {
-  background: linear-gradient(135deg, var(--cta-primary), var(--pro-solid));
-  border-color: color-mix(in srgb, var(--accent-text) 45%, transparent);
-  color: var(--accent-on-solid);
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent-solid) 35%, transparent);
+  background-color: var(--streak-solid, #f4579f);
+  border-color: var(--streak-solid, #f4579f);
+  color: var(--streak-on-solid, #ffffff);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--streak-solid, #f4579f) 32%, transparent);
 }
 
 .segmentBtnActive:hover {
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--cta-primary) 85%, var(--accent-on-solid)),
-    var(--pro-solid)
-  );
-  color: var(--accent-on-solid);
+  background-color: color-mix(in srgb, var(--streak-solid, #f4579f) 88%, #ffffff);
+  color: var(--streak-on-solid, #ffffff);
 }
 
 .checkboxRow {
@@ -220,11 +217,7 @@
   padding: 13px 15px;
   border-radius: 12px;
   border: 1px solid var(--border-default);
-  background: linear-gradient(
-    135deg,
-    var(--surface-top),
-    color-mix(in srgb, var(--accent-surface) 35%, var(--surface-background))
-  );
+  background-color: var(--surface-top);
   cursor: pointer;
   transition: border-color 0.15s ease;
 }
@@ -289,13 +282,13 @@
   gap: 8px;
   padding: 12px 22px;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--accent-text) 40%, transparent);
-  background: linear-gradient(135deg, var(--cta-primary), var(--pro-solid));
+  border: 1px solid var(--streak-solid, #f4579f);
+  background-color: var(--streak-solid, #f4579f);
   font-size: 14px;
   font-weight: 700;
-  color: var(--accent-on-solid);
+  color: var(--streak-on-solid, #ffffff);
   cursor: pointer;
-  box-shadow: 0 8px 24px color-mix(in srgb, var(--cta-primary) 40%, transparent);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--streak-solid, #f4579f) 35%, transparent);
   transition: transform 0.14s ease, filter 0.15s ease, box-shadow 0.15s ease;
 }
 

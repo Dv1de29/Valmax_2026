@@ -3,21 +3,6 @@
   display: flex;
   flex-direction: column;
   background-color: var(--surface-underground);
-  background-image:
-    radial-gradient(circle at 18% -5%, color-mix(in srgb, var(--accent-solid) 24%, transparent), transparent 42%),
-    radial-gradient(circle at 86% 6%, color-mix(in srgb, var(--avatar-lavender) 16%, transparent), transparent 36%),
-    radial-gradient(circle at 50% 105%, color-mix(in srgb, var(--freeze-solid) 14%, transparent), transparent 45%),
-    linear-gradient(
-      to right,
-      color-mix(in srgb, var(--border-default) 24%, transparent) 1px,
-      transparent 1px
-    ),
-    linear-gradient(
-      to bottom,
-      color-mix(in srgb, var(--border-default) 24%, transparent) 1px,
-      transparent 1px
-    );
-  background-size: auto, auto, auto, 48px 48px, 48px 48px;
   color: var(--text-primary);
 }
 
@@ -31,34 +16,27 @@
 }
 
 .mainWide {
-  padding-top: 36px;
-  padding-bottom: 64px;
+  padding-top: 32px;
+  padding-bottom: 72px;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 28px;
+  max-width: 1240px;
 }
 
-.workspaceStack {
+.heroBar {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 18px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border-default) 85%, transparent);
 }
 
-.dashboardGrid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 20px;
-  align-items: start;
-}
-
-@media (min-width: 768px) {
-  .dashboardGrid {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-  }
-
-  .stickyAssistant {
-    position: sticky;
-    top: 78px;
+@media (min-width: 860px) {
+  .heroBar {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
   }
 }
 
@@ -79,42 +57,185 @@
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--pro-text);
-  background: color-mix(in srgb, var(--accent-surface) 72%, var(--surface-underground));
-  border: 1px solid color-mix(in srgb, var(--accent-solid) 45%, transparent);
+  color: var(--streak-text, var(--pro-text));
+  background: color-mix(in srgb, var(--streak-surface, var(--accent-surface)) 78%, var(--surface-underground));
+  border: 1px solid color-mix(in srgb, var(--streak-solid, var(--accent-solid)) 42%, transparent);
 }
 
 .festivalBadgeDot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background-color: var(--avatar-rose);
-  box-shadow: 0 0 8px var(--avatar-rose);
+  background-color: var(--streak-solid, var(--avatar-rose));
+  box-shadow: 0 0 8px var(--streak-solid, var(--avatar-rose));
 }
 
 .heroTitle {
-  font-size: clamp(30px, 4.5vw, 42px);
+  font-size: clamp(28px, 4.2vw, 40px);
   font-weight: 900;
   letter-spacing: -0.03em;
   line-height: 1.08;
-  background: linear-gradient(
-    95deg,
-    var(--text-primary) 0%,
-    var(--accent-text) 55%,
-    var(--avatar-lavender) 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--text-primary);
 }
 
 .heroSubtitle {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--text-secondary);
   line-height: 1.5;
-  max-width: 60ch;
+  max-width: 62ch;
+}
+
+.workspaceStack {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+/* Distinct elevated tray for each operational domain (Tasks vs. Profiles) */
+.layerSection {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 22px;
+  border-radius: 24px;
+  background-color: color-mix(in srgb, var(--surface-top) 54%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border-strong) 80%, transparent);
+  box-shadow:
+    0 24px 60px color-mix(in srgb, var(--shadow-dark) 55%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #ffffff 6%, transparent);
+}
+
+@media (min-width: 768px) {
+  .layerSection {
+    padding: 26px;
+  }
+}
+
+.layerHeader {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding-bottom: 14px;
+  border-bottom: 1px dashed color-mix(in srgb, var(--border-strong) 85%, transparent);
+}
+
+.layerMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.layerKicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--streak-text, var(--accent-text));
+}
+
+.layerKickerAlt {
+  color: var(--pro-text, var(--accent-text));
+}
+
+.layerIndex {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 10px;
+  background-color: color-mix(in srgb, var(--streak-solid, var(--accent-solid)) 20%, var(--surface-underground));
+  border: 1px solid color-mix(in srgb, var(--streak-solid, var(--accent-solid)) 45%, transparent);
+}
+
+.layerIndexAlt {
+  background-color: color-mix(in srgb, var(--pro-solid, var(--accent-solid)) 20%, var(--surface-underground));
+  border-color: color-mix(in srgb, var(--pro-solid, var(--accent-solid)) 45%, transparent);
+}
+
+.layerTitle {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.layerDesc {
+  font-size: 13px;
+  color: var(--text-tertiary);
+}
+
+.dashboardGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+@media (min-width: 860px) {
+  .dashboardGrid {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  }
+
+  .stickyPanel {
+    position: sticky;
+    top: 80px;
+  }
+}
+
+.insertersGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .insertersGrid {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  }
 }
 
 .inserterWrap {
   width: 100%;
+}
+
+.modeTabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 14px;
+  background-color: color-mix(in srgb, var(--surface-background) 90%, transparent);
+  border: 1px solid var(--border-strong);
+  flex-wrap: wrap;
+}
+
+.modeTab {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 8px 15px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.modeTab:hover {
+  color: var(--text-primary);
+  background-color: var(--surface-top);
+}
+
+.modeTabActive {
+  background-color: var(--streak-solid, #f4579f);
+  border-color: var(--streak-solid, #f4579f);
+  color: var(--streak-on-solid, #ffffff);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--streak-solid, #f4579f) 32%, transparent);
 }
